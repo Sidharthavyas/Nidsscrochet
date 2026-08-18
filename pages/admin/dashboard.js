@@ -99,7 +99,7 @@ function AdminDashboard() {
 
   const [categoryFormData, setCategoryFormData] = useState({
     name: '',
-    icon: '🎨',
+    icon: '',
     order: 0,
   });
 
@@ -553,14 +553,17 @@ function AdminDashboard() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(categoryFormData),
+        body: JSON.stringify({
+          ...categoryFormData,
+          icon: categoryFormData.icon?.trim() || '🎨',
+        }),
       });
 
       const data = await response.json();
 
       if (data.success) {
         setMessage({ type: 'success', text: '✓ Category added successfully!' });
-        setCategoryFormData({ name: '', icon: '🎨', order: 0 });
+        setCategoryFormData({ name: '', icon: '', order: 0 });
         fetchCategories();
 
         setTimeout(() => {
@@ -1344,14 +1347,13 @@ function AdminDashboard() {
                       </div>
 
                       <div className={styles.formGroup}>
-                        <label>Icon (Emoji) *</label>
+                        <label>Icon (Emoji)</label>
                         <input
                           type="text"
                           name="icon"
                           value={categoryFormData.icon}
                           onChange={handleCategoryInputChange}
-                          placeholder="🌸"
-                          required
+                          placeholder="e.g., 🌸 (optional)"
                         />
                       </div>
                     </div>

@@ -112,8 +112,8 @@ export default function MyOrders() {
       {/* Header */}
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Link href="/" className={styles.wordmark}>
-            Nidss<span>crochet</span>
+          <Link href="/" className={styles.wordmark} aria-label="Nidsscrochet home">
+            Nidsscrochet<span>·</span>
           </Link>
           <Link href="/" className={styles.backLink}>
             <ArrowLeft size={15} /> Back to shop

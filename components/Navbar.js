@@ -1,361 +1,221 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Phone, X, Menu } from 'lucide-react';
-import { useAuth, SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from '@clerk/nextjs';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Menu, Search, UserRound, X } from 'lucide-react';
+import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from '@clerk/nextjs';
 import CartButton from '@/components/CartButton';
 import styles from '../styles/Navbar.module.css';
-import { Pacifico } from 'next/font/google';
 
-const pacifico = Pacifico({
-  subsets: ['latin'],
-  weight: '400',
-  display: 'block', // prevents FOUT flash — font blocks render until loaded
-});
+const cleanPrice = (value) => String(value || '').replace(/[^\d]/g, '');
 
-// ================================================
-// SHARED NAVBAR (used across all pages)
-// Props:
-//   showSearch  {boolean}  — show the search bar (homepage only)
-//   products    {array}    — required when showSearch=true
-// ================================================
 export default function Navbar({ showSearch = false, products = [] }) {
   const router = useRouter();
-  const { isSignedIn } = useAuth();
-
-  const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // Search state (only relevant when showSearch=true)
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchActive, setSearchActive] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [searchSuggestions, setSearchSuggestions] = useState([]);
-  const searchContainerRef = useRef(null);
-  const searchInputRef = useRef(null);
+  const searchRef = useRef(null);
+  const inputRef = useRef(null);
 
-  // Build search index when products change
-  const searchIndex = products.map((p) => ({
-    id: p._id,
-    searchText: `${p.name || ''} ${p.description || ''} ${p.category || ''}`.toLowerCase(),
-    name: p.name,
-    category: p.category,
-    image: p.image || (p.images && p.images[0]),
-    price: p.price,
-    product: p,
-  }));
+  const searchIndex = useMemo(() => products.map((product) => ({
+    id: product._id,
+    name: product.name,
+    category: product.category,
+    image: product.images?.[0] || product.image,
+    price: product.salePrice || product.price,
+    searchText: `${product.name || ''} ${product.category || ''} ${product.description || ''}`.toLowerCase(),
+  })), [products]);
 
-  // Scroll listener for navbar shadow
+  const matches = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return [];
+    return searchIndex.filter((item) => item.searchText.includes(query)).slice(0, 6);
+  }, [searchIndex, searchQuery]);
+
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Close suggestions on scroll (mobile UX)
-  useEffect(() => {
-    if (!showSuggestions) return;
-    const handleScroll = () => setShowSuggestions(false);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [showSuggestions]);
-
-  // Search filtering
-  useEffect(() => {
-    if (!showSearch || !searchQuery.trim()) {
-      setSearchSuggestions([]);
-      setShowSuggestions(false);
-      return;
-    }
-    const query = searchQuery.toLowerCase().trim();
-    const matches = searchIndex.filter((item) => item.searchText.includes(query)).slice(0, 6);
-    setSearchSuggestions(matches);
-    setShowSuggestions(true);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, showSearch]);
-
-  // Click outside closes suggestions
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
-        setShowSuggestions(false);
-        if (window.innerWidth <= 768) setSearchActive(false);
+    const closeOnOutside = (event) => {
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setSearchOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('touchstart', handleClickOutside);
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setSearchOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', closeOnOutside);
+    document.addEventListener('keydown', closeOnEscape);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('mousedown', closeOnOutside);
+      document.removeEventListener('keydown', closeOnEscape);
     };
   }, []);
 
-  const handleSuggestionSelect = useCallback((product) => {
-    setShowSuggestions(false);
-    setSearchQuery('');
-    setSearchActive(false);
-    router.push(`/product/${product._id}`);
-  }, [router]);
+  useEffect(() => {
+    const closeOnRoute = () => {
+      setMobileMenuOpen(false);
+      setSearchOpen(false);
+      setSearchQuery('');
+    };
+    router.events.on('routeChangeStart', closeOnRoute);
+    return () => router.events.off('routeChangeStart', closeOnRoute);
+  }, [router.events]);
 
-  const closeMenu = () => setMobileMenuOpen(false);
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false);
+    setSearchQuery('');
+  };
+
+  const toggleSearch = () => {
+    setSearchOpen((open) => {
+      const next = !open;
+      if (next) window.setTimeout(() => inputRef.current?.focus(), 50);
+      return next;
+    });
+  };
 
   return (
     <>
-      <nav className={`${styles.navbar} ${scrolled ? styles.scrolled : ''}`}>
-        <div className={styles.navWrapper}>
-          <div className={styles.navContent}>
+      <div className={styles.announcement} aria-label="Store highlights">
+        <span className={styles.announcementItem}>HANDMADE IN MUMBAI</span>
+        <span className={styles.announcementDivider} aria-hidden="true">•</span>
+        <span className={styles.announcementItem}>PAN-INDIA DELIVERY</span>
+        <span className={`${styles.announcementDivider} ${styles.announcementOptionalDivider}`} aria-hidden="true">•</span>
+        <span className={`${styles.announcementItem} ${styles.announcementOptional}`}>CUSTOM ORDERS OPEN</span>
+      </div>
+      <header className={styles.header}>
+        <nav className={styles.nav} aria-label="Main navigation">
+          <div className={styles.desktopLinks}>
+            <a href={router.pathname === '/' ? '#shop' : '/#shop'}>Shop</a>
+            <a href={router.pathname === '/' ? '#custom' : '/#custom'}>Custom orders</a>
+            <a href={router.pathname === '/' ? '#story' : '/#story'}>Our story</a>
+          </div>
 
-            {/* ── Brand ── */}
-            <Link href="/" className={styles.navBrand} aria-label="Nidsscrochet home">
-              <span
-                className={pacifico.className}
-                style={{ color: '#e75480', fontSize: '1.35rem', letterSpacing: '0.01em' }}
-              >
-                Nidsscrochet
-              </span>
-            </Link>
+          <Link href="/" className={styles.wordmark} aria-label="Nidsscrochet home">
+            Nidsscrochet<span>·</span>
+          </Link>
 
-            {/* ── Search Bar (homepage only) ── */}
+          <div className={styles.actions}>
             {showSearch && (
-              <div
-                ref={searchContainerRef}
-                className={`${styles.searchContainer} ${searchActive ? styles.searchActive : ''}`}
-              >
-                <button
-                  className={styles.searchIconBtn}
-                  onClick={() => {
-                    setSearchActive(!searchActive);
-                    if (!searchActive && searchInputRef.current) {
-                      setTimeout(() => searchInputRef.current?.focus(), 100);
-                    }
-                    if (searchActive) {
-                      setShowSuggestions(false);
-                      setSearchQuery('');
-                    }
-                  }}
-                  aria-label="Toggle search"
-                >
-                  <Search size={18} strokeWidth={1.5} />
+              <div className={styles.searchWrap} ref={searchRef}>
+                <button type="button" className={styles.iconButton} onClick={toggleSearch} aria-label="Search products" aria-expanded={searchOpen}>
+                  {searchOpen ? <X size={18} /> : <Search size={18} />}
                 </button>
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  className={styles.searchInput}
-                  placeholder="Search products..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => {
-                    setSearchActive(true);
-                    if (searchQuery.trim()) setShowSuggestions(true);
-                  }}
-                  aria-label="Search products"
-                  aria-autocomplete="list"
-                  role="combobox"
-                  aria-expanded={showSuggestions}
-                  aria-controls="search-suggestions-listbox"
-                  aria-haspopup="listbox"
-                />
-                {searchQuery && (
-                  <button
-                    className={styles.searchClear}
-                    onClick={() => {
-                      setSearchQuery('');
-                      setShowSuggestions(false);
-                      searchInputRef.current?.focus();
-                    }}
-                    aria-label="Clear search"
-                  >
-                    <X size={16} strokeWidth={1.5} />
-                  </button>
-                )}
-
-                {/* Suggestions Dropdown */}
                 <AnimatePresence>
-                  {showSuggestions && searchSuggestions.length > 0 && (
+                  {searchOpen && (
                     <motion.div
-                      className={styles.suggestionsDropdown}
-                      initial={{ opacity: 0, y: -8, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                      transition={{ duration: 0.18 }}
-                    >
-                      <div className={styles.suggestionsHeader}>
-                        <span className={styles.suggestionsCount}>
-                          {searchSuggestions.length} result{searchSuggestions.length !== 1 ? 's' : ''}
-                        </span>
-                        <span className={styles.suggestionsHint}>↑↓ navigate · Enter select</span>
-                      </div>
-                      <div className={styles.suggestionsList} role="listbox" id="search-suggestions-listbox">
-                        {searchSuggestions.map((item) => (
-                          <div
-                            key={item.id}
-                            className={styles.suggestionItem}
-                            onClick={() => handleSuggestionSelect(item.product)}
-                            role="option"
-                            aria-selected={false}
-                          >
-                            <div className={styles.suggestionImageWrap}>
-                              {item.image ? (
-                                <img
-                                  src={item.image}
-                                  alt={item.name}
-                                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }}
-                                />
-                              ) : (
-                                <div className={styles.suggestionImagePlaceholder} />
-                              )}
-                            </div>
-                            <div className={styles.suggestionInfo}>
-                              <span className={styles.suggestionName}>{item.name}</span>
-                              <span className={styles.suggestionCategory}>{item.category}</span>
-                            </div>
-                            <div className={styles.suggestionPriceWrap}>
-                              <span className={styles.suggestionPrice}>
-                                ₹{item.price?.toString().replace(/[^\d]/g, '')}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-                  {showSearch && searchActive && searchQuery.trim().length > 0 && searchSuggestions.length === 0 && (
-                    <motion.div
-                      className={styles.suggestionsDropdown}
+                      className={styles.searchPanel}
                       initial={{ opacity: 0, y: -8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.18 }}
+                      transition={{ duration: 0.16 }}
                     >
-                      <div className={styles.noResultsContent}>
-                        <Search size={24} strokeWidth={1} style={{ opacity: 0.3 }} />
-                        <span className={styles.noResultsTitle}>No results for &ldquo;{searchQuery}&rdquo;</span>
-                        <span className={styles.noResultsHint}>Try a different keyword or browse our collections</span>
+                      <div className={styles.searchField}>
+                        <Search size={17} />
+                        <input
+                          ref={inputRef}
+                          value={searchQuery}
+                          onChange={(event) => setSearchQuery(event.target.value)}
+                          placeholder="Search flowers, plushies…"
+                          aria-label="Search products"
+                        />
                       </div>
+                      {searchQuery.trim() && (
+                        <div className={styles.results}>
+                          {matches.length > 0 ? matches.map((item) => (
+                            <Link key={item.id} href={`/product/${item.id}`} className={styles.resultItem}>
+                              <span className={styles.resultImage}>
+                                {item.image ? <img src={item.image} alt="" /> : null}
+                              </span>
+                              <span className={styles.resultCopy}>
+                                <strong>{item.name}</strong>
+                                <small>{item.category}</small>
+                              </span>
+                              <span className={styles.resultPrice}>₹{cleanPrice(item.price)}</span>
+                            </Link>
+                          )) : <div className={styles.noResults}>No matching pieces yet.</div>}
+                        </div>
+                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
             )}
 
-            {/* ── Nav Links (desktop) ── */}
-            <div className={`${styles.navLinks} ${mobileMenuOpen ? styles.navLinksMobile : ''}`}>
-              <motion.a
-                href={router.pathname === '/' ? '#collections' : '/#collections'}
-                whileHover={{ y: -2 }}
-                className={styles.navLink}
-                onClick={closeMenu}
-              >
-                Collections
-              </motion.a>
+            <SignedOut>
+              <SignInButton mode="modal">
+                <button type="button" className={`${styles.iconButton} ${styles.accountButton}`} aria-label="Sign in">
+                  <UserRound size={18} />
+                </button>
+              </SignInButton>
+            </SignedOut>
+            <SignedIn>
+              <div className={styles.userButton}><UserButton afterSignOutUrl="/" /></div>
+            </SignedIn>
 
-              <SignedIn>
-                <Link href="/orders" passHref legacyBehavior>
-                  <motion.a
-                    whileHover={{ y: -2 }}
-                    className={styles.navLink}
-                    onClick={closeMenu}
-                  >
-                    My Orders
-                  </motion.a>
-                </Link>
-              </SignedIn>
+            <div className={styles.desktopCart}><CartButton /></div>
 
-              {/* On desktop, show the default cart button inside navLinks */}
-              <div className={styles.desktopCartWrapper}>
-                <CartButton onClick={closeMenu} />
-              </div>
-              {/* On mobile, show a simple cart link inside the mobile drawer menu */}
-              <div className={styles.mobileCartWrapper}>
-                <CartButton variant="menu" onClick={closeMenu} />
-              </div>
+            <button
+              type="button"
+              className={styles.menuButton}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
+            >
+              {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+            </button>
+          </div>
+        </nav>
 
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              id="mobile-navigation"
+              className={styles.mobileMenu}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              {showSearch && (
+                <div className={styles.mobileSearch}>
+                  <Search size={17} />
+                  <input
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Search products"
+                    aria-label="Search products"
+                  />
+                </div>
+              )}
+              {showSearch && searchQuery.trim() && matches.length > 0 && (
+                <div className={styles.mobileResults}>
+                  {matches.slice(0, 4).map((item) => (
+                    <Link key={item.id} href={`/product/${item.id}`} onClick={closeMobileMenu}>
+                      <span className={styles.mobileResultName}>{item.name}</span>
+                      <span>₹{cleanPrice(item.price)}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              <a href={router.pathname === '/' ? '#shop' : '/#shop'} onClick={closeMobileMenu}>Shop</a>
+              <a href={router.pathname === '/' ? '#custom' : '/#custom'} onClick={closeMobileMenu}>Custom orders</a>
+              <a href={router.pathname === '/' ? '#story' : '/#story'} onClick={closeMobileMenu}>Our story</a>
+              <SignedIn><Link href="/orders">My orders</Link></SignedIn>
+              <div className={styles.mobileCartRow}><CartButton variant="menu" /></div>
               <SignedOut>
-                <div className={styles.authButtons}>
-                  <SignInButton mode="modal">
-                    <motion.button
-                      whileHover={{ y: -2 }}
-                      className={styles.navLink}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 'inherit' }}
-                    >
-                      Sign In
-                    </motion.button>
-                  </SignInButton>
-                  <SignUpButton mode="modal">
-                    <motion.button
-                      whileHover={{ y: -2 }}
-                      className={styles.navLink}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 'inherit' }}
-                    >
-                      Sign Up
-                    </motion.button>
-                  </SignUpButton>
+                <div className={styles.mobileAuth}>
+                  <SignInButton mode="modal"><button type="button">Sign in</button></SignInButton>
+                  <SignUpButton mode="modal"><button type="button">Create account</button></SignUpButton>
                 </div>
               </SignedOut>
-
-              <SignedIn>
-                <div className={styles.navProfileItem}>
-                  <UserButton
-                    afterSignOutUrl="/"
-                    appearance={{ elements: { avatarBox: 'w-8 h-8' } }}
-                  />
-                  <span className={styles.navProfileLabel}>Profile</span>
-                </div>
-              </SignedIn>
-
-              <motion.a
-                href="https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3"
-                target="_blank"
-                rel="noopener noreferrer"
-                whileHover={{ y: -2 }}
-                className={`${styles.navLink} ${styles.desktopHide}`}
-                onClick={closeMenu}
-              >
-                Instagram
-              </motion.a>
-
-              <motion.a
-                href="tel:9029562156"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className={`${styles.navCta} ${styles.desktopHide}`}
-                onClick={closeMenu}
-              >
-                <Phone size={15} strokeWidth={1.5} />
-                Call Us
-              </motion.a>
-            </div>
-
-            {/* ── Mobile Cart Icon (visible only on mobile next to menu toggle) ── */}
-            <div className={styles.mobileNavbarCart}>
-              <CartButton onClick={closeMenu} />
-            </div>
-
-            {/* ── Mobile menu toggle (right side) ── */}
-            <motion.button
-              className={styles.mobileMenuBtn}
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-            >
-              {mobileMenuOpen
-                ? <X size={22} strokeWidth={1.5} />
-                : <Menu size={22} strokeWidth={1.5} />
-              }
-            </motion.button>
-
-          </div>
-        </div>
-      </nav>
-
-      {/* ── Mobile menu backdrop ── */}
-      <div
-        className={`${styles.mobileBackdrop} ${mobileMenuOpen ? styles.active : ''}`}
-        onClick={closeMenu}
-        aria-hidden="true"
-      />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
     </>
   );
 }

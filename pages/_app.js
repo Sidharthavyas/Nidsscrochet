@@ -58,10 +58,13 @@ export default function App({ Component, pageProps }) {
           socialButtonsVariant: "iconButton",
         },
         variables: {
-          colorPrimary: "#FFB6C1",
-          colorBackground: "#FFF5F5",
+          colorPrimary: "#B93561",
+          colorBackground: "#FFFDF9",
           colorInputBackground: "#FFFFFF",
-          colorInputText: "#333333",
+          colorInputText: "#3B1725",
+          colorText: "#3B1725",
+          colorTextSecondary: "#806B73",
+          borderRadius: "14px",
         },
       }}
     >
@@ -72,7 +75,7 @@ export default function App({ Component, pageProps }) {
           <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
           <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         </Head>
-        <main className={poppins.className}>
+        <div className={poppins.className}>
           {/* Google Analytics */}
           <Script
             src="https://www.googletagmanager.com/gtag/js?id=G-09GH5HGWGX"
@@ -91,7 +94,7 @@ export default function App({ Component, pageProps }) {
           </Script>
           <Component {...pageProps} />
           <Analytics />
-        </main>
+        </div>
         </ToastProvider>
       </CartProvider>
     </ClerkProvider>

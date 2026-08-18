@@ -1,87 +1,56 @@
 import { useCart } from '@/context/CartContext';
-import { Minus, Plus, Trash2, IndianRupee } from 'lucide-react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import styles from '../styles/Cart.module.css';
-import { useToast } from '@/components/Toast';
 
 const CartItem = ({ item }) => {
   const { updateQuantity, removeFromCart } = useCart();
-  const { showToast } = useToast();
 
   const handleQuantityChange = (newQuantity) => {
-    if (newQuantity > 0) {
-      updateQuantity(item.id, newQuantity);
-      showToast({ message: `Updated "${item.name}" quantity to ${newQuantity}` });
-    } else {
-      removeFromCart(item.id);
-      showToast({ message: `Removed "${item.name}" from cart` });
-    }
+    if (newQuantity > 0) updateQuantity(item.id, newQuantity);
+    else removeFromCart(item.id);
   };
 
   const safePrice = parseFloat(String(item.price).replace(/[^\d.]/g, '')) || 0;
   const subtotal = safePrice * item.quantity;
 
   return (
-    <div className={styles.cartItem}>
-      {/* Product Image */}
-      <div className={styles.itemImageWrap}>
+    <article className={styles.cartItem}>
+      <Link href={`/product/${item.id}`} className={styles.itemImageWrap} aria-label={`View ${item.name}`}>
         <Image
-          src={item.image}
+          src={item.image || '/rose.webp'}
           alt={item.name}
           fill
-          style={{ objectFit: 'cover' }}
-          sizes="80px"
+          sizes="(max-width: 560px) 88px, 112px"
         />
-      </div>
+      </Link>
 
-      {/* Product Details */}
       <div className={styles.itemInfo}>
-        <h3 className={styles.itemName}>{item.name}</h3>
-        <p className={styles.itemPrice}>
-          <IndianRupee className={styles.itemPriceIcon} />
-          {safePrice.toFixed(2)} each
-        </p>
+        <span className={styles.itemEyebrow}>Handmade piece</span>
+        <Link href={`/product/${item.id}`} className={styles.itemName}>{item.name}</Link>
+        <p className={styles.itemPrice}>₹{safePrice.toFixed(2)} each</p>
       </div>
 
-      {/* Quantity Controls */}
-      <div className={styles.qtyControls}>
-        <button
-          onClick={() => handleQuantityChange(item.quantity - 1)}
-          className={styles.qtyBtn}
-          aria-label="Decrease quantity"
-        >
-          <Minus className={styles.qtyBtnIcon} />
+      <div className={styles.qtyControls} aria-label={`Quantity for ${item.name}`}>
+        <button type="button" onClick={() => handleQuantityChange(item.quantity - 1)} className={styles.qtyBtn} aria-label="Decrease quantity">
+          <Minus size={14} />
         </button>
         <span className={styles.qtyValue}>{item.quantity}</span>
-        <button
-          onClick={() => handleQuantityChange(item.quantity + 1)}
-          className={styles.qtyBtn}
-          aria-label="Increase quantity"
-        >
-          <Plus className={styles.qtyBtnIcon} />
+        <button type="button" onClick={() => handleQuantityChange(item.quantity + 1)} className={styles.qtyBtn} aria-label="Increase quantity">
+          <Plus size={14} />
         </button>
       </div>
 
-      {/* Subtotal */}
       <div className={styles.itemSubtotal}>
-        <p className={styles.itemSubtotalPrice}>
-          <IndianRupee className={styles.subtotalIcon} />
-          {subtotal.toFixed(2)}
-        </p>
+        <span>Item total</span>
+        <strong>₹{subtotal.toFixed(2)}</strong>
       </div>
 
-      {/* Remove Button */}
-      <button
-        onClick={() => {
-          removeFromCart(item.id);
-          showToast({ message: `Removed "${item.name}" from cart` });
-        }}
-        className={styles.removeBtn}
-        aria-label="Remove item"
-      >
-        <Trash2 className={styles.removeBtnIcon} />
+      <button type="button" onClick={() => removeFromCart(item.id)} className={styles.removeBtn} aria-label={`Remove ${item.name}`}>
+        <Trash2 size={16} />
       </button>
-    </div>
+    </article>
   );
 };
 

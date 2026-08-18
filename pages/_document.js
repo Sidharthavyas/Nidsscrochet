@@ -17,9 +17,9 @@ export default function Document() {
         <meta name="google-site-verification" content="googleaf9e83b16acc72ba" />
 
         {/* Theme & Tile */}
-        <meta name="theme-color" content="#FFB6C1" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#FFB6C1" media="(prefers-color-scheme: dark)" />
-        <meta name="msapplication-TileColor" content="#FFB6C1" />
+        <meta name="theme-color" content="#fffaf3" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#fffaf3" media="(prefers-color-scheme: dark)" />
+        <meta name="msapplication-TileColor" content="#fffaf3" />
         <meta name="msapplication-TileImage" content="/icon-192.png" />
         <meta name="application-name" content="Nidsscrochet" />
         <meta name="apple-mobile-web-app-title" content="Nidsscrochet" />
@@ -27,14 +27,6 @@ export default function Document() {
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="format-detection" content="telephone=yes" />
-
-        {/* Google Fonts — Pacifico for brand logo (preconnect must come first) */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap"
-        />
 
         {/* Preconnect critical origins */}
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
@@ -85,7 +77,7 @@ export default function Document() {
               margin-bottom: 8px;
             }
             .noscript-fallback a {
-              color: #c9879a;
+              color: #b93561;
               text-decoration: none;
               font-weight: 600;
             }
@@ -95,7 +87,7 @@ export default function Document() {
             .noscript-fallback .divider {
               width: 48px;
               height: 2px;
-              background: #c9879a;
+              background: #b93561;
               margin: 20px auto;
               border-radius: 2px;
             }

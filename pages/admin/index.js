@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { ArrowLeft, Check, LockKeyhole, ShieldCheck, UserRound } from 'lucide-react';
 import styles from '../../styles/Admin.module.css';
 
 export default function AdminLogin() {
@@ -10,10 +10,9 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const handleLogin = async (event) => {
+    event.preventDefault();
     setError('');
     setLoading(true);
 
@@ -23,7 +22,6 @@ export default function AdminLogin() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
-
       const data = await response.json();
 
       if (data.success) {
@@ -32,7 +30,7 @@ export default function AdminLogin() {
       } else {
         setError(data.message || 'Login failed');
       }
-    } catch (err) {
+    } catch (loginError) {
       setError('Connection error. Please try again.');
     } finally {
       setLoading(false);
@@ -42,95 +40,94 @@ export default function AdminLogin() {
   return (
     <>
       <Head>
-        <title>Admin Login - Nidsscrochet</title>
+        <title>Admin workspace · Nidsscrochet</title>
+        <meta name="description" content="Secure Nidsscrochet store administration." />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
       <div className={styles.loginContainer}>
-        <motion.div
-          className={styles.loginCard}
-          initial={{ opacity: 0, y: 20 }}
+        <motion.main
+          className={styles.loginShell}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.45, ease: 'easeOut' }}
         >
-          <div className={styles.loginHeader}>
-            <motion.h1
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: [6, -6, 6] }}
-              transition={{ delay: 0.2, duration: 4, repeat: Infinity, repeatType: 'loop', ease: 'easeInOut' }}
-            >
-              Admin Login
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3 }}
-            >
-              Nidsscrochet Dashboard
-            </motion.p>
-          </div>
+          <aside className={styles.loginStory}>
+            <Link href="/" className={styles.loginWordmark}>Nidsscrochet<span>.</span></Link>
+            <div className={styles.loginStoryCopy}>
+              <span className={styles.loginEyebrow}><ShieldCheck size={14} /> Store operations</span>
+              <h1>Everything behind each handmade order.</h1>
+              <p>Manage the catalogue, stock, orders, customers, promotions and storefront announcements from one focused workspace.</p>
+            </div>
+            <div className={styles.loginChecks}>
+              <span><Check size={14} /> Secure admin session</span>
+              <span><Check size={14} /> Live commerce controls</span>
+              <span><Check size={14} /> Mobile-ready dashboard</span>
+            </div>
+          </aside>
 
-          <motion.form
-            onSubmit={handleLogin}
-            className={styles.loginForm}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-          >
-            {error && (
-              <motion.div
-                className={styles.errorMessage}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-              >
-                ⚠️ {error}
-              </motion.div>
-            )}
-
-            <div className={styles.formGroup}>
-              <label htmlFor="username">Username</label>
-              <input
-                type="text"
-                id="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter username"
-                required
-                autoFocus
-              />
+          <section className={styles.loginCard}>
+            <div className={styles.loginHeader}>
+              <span className={styles.sectionEyebrow}>Admin access</span>
+              <h2>Welcome back.</h2>
+              <p>Sign in with the private store credentials.</p>
             </div>
 
-            <div className={styles.formGroup}>
-              <label htmlFor="password">Password</label>
-              <input
-                type="password"
-                id="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                required
-              />
-            </div>
-
-            <motion.button
-              type="submit"
-              className={styles.loginButton}
-              disabled={loading}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              {loading ? (
-                <span className={styles.buttonSpinner} aria-label="Loading"></span>
-              ) : (
-                '✓ Login'
+            <form onSubmit={handleLogin} className={styles.loginForm}>
+              {error && (
+                <motion.div
+                  className={styles.errorMessage}
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  role="alert"
+                >
+                  {error}
+                </motion.div>
               )}
-            </motion.button>
 
-            <Link href="/" className={styles.backLink}>
-              ← Back to Home
-            </Link>
-          </motion.form>
-        </motion.div>
+              <div className={styles.formGroup}>
+                <label htmlFor="username">Username</label>
+                <div className={styles.loginInputWrap}>
+                  <UserRound size={17} />
+                  <input
+                    type="text"
+                    id="username"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    placeholder="Admin username"
+                    required
+                    autoComplete="username"
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <div className={styles.formGroup}>
+                <label htmlFor="password">Password</label>
+                <div className={styles.loginInputWrap}>
+                  <LockKeyhole size={17} />
+                  <input
+                    type="password"
+                    id="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Admin password"
+                    required
+                    autoComplete="current-password"
+                  />
+                </div>
+              </div>
+
+              <button type="submit" className={styles.loginButton} disabled={loading}>
+                {loading ? <><span className={styles.buttonSpinner} /> Signing in…</> : <><ShieldCheck size={16} /> Enter workspace</>}
+              </button>
+
+              <Link href="/" className={styles.backLink}>
+                <ArrowLeft size={14} /> Return to storefront
+              </Link>
+            </form>
+          </section>
+        </motion.main>
       </div>
     </>
   );

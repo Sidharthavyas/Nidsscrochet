@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { motion, AnimatePresence } from 'framer-motion';
-import styles from '../../styles/Home.module.css';
+import styles from '../../styles/Product.module.css';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/components/Toast';
 import { useAuth, useUser, SignedIn, SignedOut, SignInButton } from '@clerk/nextjs';
@@ -21,6 +21,7 @@ import {
   Scissors,
   Star,
   Gift,
+  MessageCircle,
 } from 'lucide-react';
 
 import connectDB from '../../lib/mongodb';
@@ -154,7 +155,9 @@ function ImageLightbox({ images, currentIndex, onClose }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
       onClick={onClose}
-      style={{ touchAction: 'none' }} /* keep touch strictly inside lightbox */
+      role="dialog"
+      aria-modal="true"
+      aria-label="Product image gallery"
     >
       {/* Top bar */}
       <div
@@ -166,9 +169,11 @@ function ImageLightbox({ images, currentIndex, onClose }) {
         </div>
         <div className={styles.lightboxActions}>
           <button
+            type="button"
             className={styles.lightboxCloseBtn}
             onClick={onClose}
             aria-label="Close lightbox"
+            autoFocus
           >
             ✕
           </button>
@@ -184,6 +189,7 @@ function ImageLightbox({ images, currentIndex, onClose }) {
       >
         {images.length > 1 && (
           <button
+            type="button"
             className={`${styles.lightboxNavBtn} ${styles.lightboxNavPrev}`}
             onClick={(e) => {
               e.stopPropagation();
@@ -210,7 +216,6 @@ function ImageLightbox({ images, currentIndex, onClose }) {
                 alt={`Product image ${activeIndex + 1}`}
                 fill
                 className={styles.lightboxImage}
-                unoptimized
                 priority={activeIndex === 0}
                 style={{ objectFit: 'contain', objectPosition: 'center' }}
                 draggable={false}
@@ -221,6 +226,7 @@ function ImageLightbox({ images, currentIndex, onClose }) {
 
         {images.length > 1 && (
           <button
+            type="button"
             className={`${styles.lightboxNavBtn} ${styles.lightboxNavNext}`}
             onClick={(e) => {
               e.stopPropagation();
@@ -242,11 +248,18 @@ function ImageLightbox({ images, currentIndex, onClose }) {
 function ShareModal({ product, productUrl, onClose }) {
   const [copied, setCopied] = useState(false);
 
-  // Lock scroll on open, unlock on close
+  // Lock scroll on open, support Escape, and restore scrolling on close.
   useEffect(() => {
     lockScroll();
-    return () => unlockScroll();
-  }, []);
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      unlockScroll();
+    };
+  }, [onClose]);
 
   const handleCopyLink = async () => {
     try {
@@ -287,13 +300,17 @@ function ShareModal({ product, productUrl, onClose }) {
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.9, y: 20 }}
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-product-title"
       >
-        <button className={styles.shareModalClose} onClick={onClose}>
+        <button type="button" className={styles.shareModalClose} onClick={onClose} aria-label="Close share dialog" autoFocus>
           ✕
         </button>
-        <h3 className={styles.shareModalTitle}>Share this Product</h3>
+        <h3 id="share-product-title" className={styles.shareModalTitle}>Share this product</h3>
         <div className={styles.shareOptions}>
           <button
+            type="button"
             className={styles.shareOption}
             onClick={handleCopyLink}
           >
@@ -565,8 +582,28 @@ const handleBuyNow = useCallback(() => {
     );
   }
 
-  // ★ FIX 4: Use canonical URL to avoid hydration mismatch
-  const productUrl = `https://www.Nidsscrochet.in/product/${product._id}`;
+  const fullDescription = String(product.description || '').trim();
+  const normalizedDescription = fullDescription.replace(/\s+/g, ' ').trim();
+  const shortDescription = (() => {
+    if (!normalizedDescription) return 'A handmade crochet piece by Nidsscrochet.';
+    if (normalizedDescription.length <= 180) return normalizedDescription;
+
+    const firstSentence = normalizedDescription.match(/^.*?[.!?](?=\s|$)/)?.[0]?.trim();
+    if (firstSentence && firstSentence.length <= 180) return firstSentence;
+
+    const preview = normalizedDescription.slice(0, 181);
+    const lastSpace = preview.lastIndexOf(' ');
+    return `${preview.slice(0, lastSpace > 110 ? lastSpace : 180).trim()}…`;
+  })();
+  const seoDescription = (() => {
+    const text = `Shop ${product.name}. ${shortDescription}`;
+    if (text.length <= 158) return text;
+    const preview = text.slice(0, 159);
+    const lastSpace = preview.lastIndexOf(' ');
+    return `${preview.slice(0, lastSpace > 110 ? lastSpace : 158).trim()}…`;
+  })();
+  const productUrl = `https://www.nidsscrochet.in/product/${product._id}`;
+  const whatsappCustomUrl = `https://wa.me/919029562156?text=${encodeURIComponent(`Hi Nidhi! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`)}`;
 
   const handleShare = async () => {
     const shareData = {
@@ -621,7 +658,7 @@ const handleBuyNow = useCallback(() => {
         </title>
         <meta
           name="description"
-          content={`Buy ${product.name} - ${product.description}. Handcrafted crochet by Nidhi Tripathi. ₹${product.price}. Free Mumbai delivery available!`}
+          content={seoDescription}
         />
         <meta
           name="keywords"
@@ -629,7 +666,7 @@ const handleBuyNow = useCallback(() => {
         />
         <link
           rel="canonical"
-          href={`https://www.Nidsscrochet.in/product/${product._id}`}
+          href={`https://www.nidsscrochet.in/product/${product._id}`}
         />
         <meta
           name="robots"
@@ -640,7 +677,7 @@ const handleBuyNow = useCallback(() => {
         <meta property="og:type" content="product" />
         <meta
           property="og:url"
-          content={`https://www.Nidsscrochet.in/product/${product._id}`}
+          content={`https://www.nidsscrochet.in/product/${product._id}`}
         />
         <meta
           property="og:title"
@@ -648,7 +685,7 @@ const handleBuyNow = useCallback(() => {
         />
         <meta
           property="og:description"
-          content={`${product.description} — Handmade with love by Nidhi Tripathi. ₹${product.price}`}
+          content={`${shortDescription} ₹${product.salePrice || product.price}.`}
         />
         <meta property="og:image" content={productImages[0]} />
         <meta property="og:image:width" content="1200" />
@@ -679,7 +716,7 @@ const handleBuyNow = useCallback(() => {
         />
         <meta
           name="twitter:description"
-          content={`${product.description}. Handcrafted in Mumbai.`}
+          content={shortDescription}
         />
         <meta name="twitter:image" content={productImages[0]} />
         <meta name="twitter:image:alt" content={product.name} />
@@ -693,7 +730,7 @@ const handleBuyNow = useCallback(() => {
               '@graph': [
                 {
                   '@type': 'Product',
-                  '@id': `https://www.Nidsscrochet.in/product/${product._id}#product`,
+                  '@id': `https://www.nidsscrochet.in/product/${product._id}#product`,
                   name: product.name,
                   description: product.description,
                   image: productImages,
@@ -706,14 +743,14 @@ const handleBuyNow = useCallback(() => {
                   manufacturer: {
                     '@type': 'Organization',
                     name: 'Nidsscrochet',
-                    url: 'https://www.Nidsscrochet.in',
+                    url: 'https://www.nidsscrochet.in',
                   },
                   category: product.category,
                   material: 'Premium cotton and acrylic yarn',
                   countryOfOrigin: 'IN',
                   offers: {
                     '@type': 'Offer',
-                    url: `https://www.Nidsscrochet.in/product/${product._id}`,
+                    url: `https://www.nidsscrochet.in/product/${product._id}`,
                     priceCurrency: 'INR',
                     price:
                       (product.salePrice || product.price)
@@ -751,25 +788,25 @@ const handleBuyNow = useCallback(() => {
                       '@type': 'ListItem',
                       position: 1,
                       name: 'Home',
-                      item: 'https://www.Nidsscrochet.in',
+                      item: 'https://www.nidsscrochet.in',
                     },
                     {
                       '@type': 'ListItem',
                       position: 2,
                       name: 'Collections',
-                      item: 'https://www.Nidsscrochet.in/#collections',
+                      item: 'https://www.nidsscrochet.in/#collections',
                     },
                     {
                       '@type': 'ListItem',
                       position: 3,
                       name: product.category,
-                      item: 'https://www.Nidsscrochet.in/#collections',
+                      item: 'https://www.nidsscrochet.in/#collections',
                     },
                     {
                       '@type': 'ListItem',
                       position: 4,
                       name: product.name,
-                      item: `https://www.Nidsscrochet.in/product/${product._id}`,
+                      item: `https://www.nidsscrochet.in/product/${product._id}`,
                     },
                   ],
                 },
@@ -817,7 +854,8 @@ const handleBuyNow = useCallback(() => {
             <div className={styles.modalImageCarousel}>
               {/* Lightweight crossfade between images */}
               <AnimatePresence initial={false}>
-                <motion.div
+                <motion.button
+                  type="button"
                   key={currentImageIndex}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -825,14 +863,14 @@ const handleBuyNow = useCallback(() => {
                   transition={{ duration: 0.15 }}
                   className={styles.modalImage}
                   onClick={() => handleImageClick(currentImageIndex)}
-                  style={{ cursor: 'pointer', touchAction: 'pan-y' }}
+                  aria-label={`Open ${product.name} image ${currentImageIndex + 1} in gallery`}
+                  style={{ cursor: 'pointer', touchAction: 'pan-y pinch-zoom' }}
                 >
                   <Image
                     src={productImages[currentImageIndex]}
                     alt={`${product.name} - Image ${currentImageIndex + 1}`}
                     fill
                     className={styles.modalImg}
-                    unoptimized
                     priority={currentImageIndex === 0}
                     sizes="(max-width: 768px) 100vw, 50vw"
                     style={{
@@ -840,13 +878,15 @@ const handleBuyNow = useCallback(() => {
                       objectPosition: 'center',
                     }}
                   />
-                </motion.div>
+                </motion.button>
               </AnimatePresence>
 
               {productImages.length > 1 && (
                 <>
                   <button
+                    type="button"
                     className={`${styles.carouselBtn} ${styles.carouselBtnPrev}`}
+                    aria-label="Previous product image"
                     onClick={(e) => {
                       e.stopPropagation();
                       prevImage();
@@ -855,7 +895,9 @@ const handleBuyNow = useCallback(() => {
                     ←
                   </button>
                   <button
+                    type="button"
                     className={`${styles.carouselBtn} ${styles.carouselBtnNext}`}
+                    aria-label="Next product image"
                     onClick={(e) => {
                       e.stopPropagation();
                       nextImage();
@@ -866,7 +908,10 @@ const handleBuyNow = useCallback(() => {
                   <div className={styles.carouselDots}>
                     {productImages.map((_, idx) => (
                       <button
+                        type="button"
                         key={idx}
+                        aria-label={`Show product image ${idx + 1}`}
+                        aria-current={idx === currentImageIndex ? 'true' : undefined}
                         className={`${styles.carouselDot} ${idx === currentImageIndex
                           ? styles.carouselDotActive
                           : ''
@@ -885,7 +930,10 @@ const handleBuyNow = useCallback(() => {
                 <div className={styles.thumbnailRow}>
                   {productImages.map((img, idx) => (
                     <button
+                      type="button"
                       key={idx}
+                      aria-label={`Show ${product.name} image ${idx + 1}`}
+                      aria-current={idx === currentImageIndex ? 'true' : undefined}
                       className={`${styles.thumbnailButton} ${idx === currentImageIndex
                         ? styles.thumbnailActive
                         : ''
@@ -899,7 +947,6 @@ const handleBuyNow = useCallback(() => {
                         height={70}
                         sizes="70px"
                         style={{ objectFit: 'cover' }}
-                        unoptimized
                       />
                     </button>
                   ))}
@@ -917,52 +964,39 @@ const handleBuyNow = useCallback(() => {
                 {product.category}
               </span>
               <h1>{product.name}</h1>
+              <button
+                type="button"
+                className={styles.ratingLink}
+                onClick={() => reviewSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              >
+                <span className={styles.ratingStars}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <span key={star} className={star <= Math.round(reviewStats.averageRating) ? styles.starFilled : styles.starEmpty}>★</span>
+                  ))}
+                </span>
+                {reviewStats.reviewCount > 0
+                  ? `${reviewStats.averageRating.toFixed(1)} · ${reviewStats.reviewCount} ${reviewStats.reviewCount === 1 ? 'review' : 'reviews'}`
+                  : 'Be the first to review'}
+              </button>
               <p className={styles.modalDescription}>
-                {product.description}
+                {shortDescription}
               </p>
+              {fullDescription && normalizedDescription !== shortDescription && (
+                <details className={styles.descriptionDetails}>
+                  <summary>More about this piece</summary>
+                  <p>{fullDescription}</p>
+                </details>
+              )}
 
               {/* Price */}
               <div className={styles.modalPriceSection}>
                 <div className={styles.priceWrapper}>
                   <span className={styles.priceLabel}>Price</span>
                   {product.salePrice ? (
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.75rem',
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      <span
-                        className={styles.modalPrice}
-                        style={{ color: '#e91e63' }}
-                      >
-                        ₹{product.salePrice}
-                      </span>
-                      <span
-                        style={{
-                          textDecoration: 'line-through',
-                          color: '#999',
-                          fontSize: '1.2rem',
-                        }}
-                      >
-                        ₹{product.price}
-                      </span>
-                      {getSalePercent() > 0 && (
-                        <span
-                          style={{
-                            background: '#e91e63',
-                            color: 'white',
-                            padding: '4px 10px',
-                            borderRadius: '6px',
-                            fontSize: '0.85rem',
-                            fontWeight: 'bold',
-                          }}
-                        >
-                          {getSalePercent()}% OFF
-                        </span>
-                      )}
+                    <div className={styles.priceSaleRow}>
+                      <span className={styles.modalPrice}>₹{product.salePrice}</span>
+                      <span className={styles.oldPrice}>₹{product.price}</span>
+                      {getSalePercent() > 0 && <span className={styles.saleBadge}>{getSalePercent()}% off</span>}
                     </div>
                   ) : (
                     <span className={styles.modalPrice}>
@@ -1011,9 +1045,11 @@ const handleBuyNow = useCallback(() => {
                 >
                   <Truck size={18} />
                   <span>
-                    {product.shipping_charges > 0
-                      ? `₹${product.shipping_charges} Shipping`
-                      : 'Free Mumbai Delivery'}
+                    {product.shipping_charges === 0
+                      ? 'Free shipping'
+                      : product.shipping_charges > 0
+                        ? `₹${product.shipping_charges} shipping`
+                        : 'Shipping calculated in bag'}
                   </span>
                 </div>
                 {product.cod_available && (
@@ -1025,124 +1061,67 @@ const handleBuyNow = useCallback(() => {
               </div>
 
               {/* Cart */}
-              <div
-                className={styles.cartSection}
-                style={{
-                  marginBottom: '1.5rem',
-                  padding: '1rem',
-                  backgroundColor: '#f8f9fa',
-                  borderRadius: '12px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '1rem',
-                    marginBottom: '1rem',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontWeight: '600',
-                      color: '#374151',
-                    }}
-                  >
-                    Quantity:
-                  </span>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      border: '1px solid #d1d5db',
-                      borderRadius: '8px',
-                      overflow: 'hidden',
-                    }}
-                  >
+              <div className={styles.cartSection}>
+                <div className={styles.quantityRow}>
+                  <span className={styles.quantityLabel}>Quantity</span>
+                  <div className={styles.quantityControls}>
                     <button
-                      onClick={() =>
-                        setQuantity(Math.max(1, quantity - 1))
-                      }
-                      style={{
-                        padding: '0.5rem',
-                        backgroundColor: '#f3f4f6',
-                        border: 'none',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
+                      type="button"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className={styles.quantityButton}
                       aria-label="Decrease quantity"
                     >
-                      <Minus className="w-4 h-4" />
+                      <Minus size={15} />
                     </button>
-                    <span
-                      style={{
-                        padding: '0.5rem 1rem',
-                        minWidth: '3rem',
-                        textAlign: 'center',
-                        fontWeight: '500',
-                      }}
-                    >
-                      {quantity}
-                    </span>
+                    <span className={styles.quantityValue}>{quantity}</span>
                     <button
+                      type="button"
                       onClick={() => setQuantity(Math.min(quantity + 1, product.stock))}
-                      style={{
-                        padding: '0.5rem',
-                        backgroundColor: '#f3f4f6',
-                        border: 'none',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
+                      className={styles.quantityButton}
                       aria-label="Increase quantity"
                     >
-                      <Plus className="w-4 h-4" />
+                      <Plus size={15} />
                     </button>
                   </div>
                 </div>
 
                 <button
-    onClick={handleAddToCart}
-    className={`${styles.modalBtn} ${styles.modalBtnPrimary} ${addedToCart ? styles.addedButton : ''}`}
-    style={{
-      width: '100%',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: '0.5rem',
-      cursor: product.stock <= 0 ? 'not-allowed' : (addedToCart ? 'default' : 'pointer'),
-      opacity: product.stock <= 0 ? 0.5 : 1,
-      transition: 'background 0.3s ease, transform 0.15s ease',
-      pointerEvents: addedToCart ? 'none' : 'auto',
-    }}
-    disabled={product.stock <= 0 || addedToCart}
-    aria-label={addedToCart ? 'Added to cart' : 'Add to cart'}
-  >
-    <ShoppingCart size={18} />
-    {addedToCart ? '✓  Added to Cart!' : product.stock <= 0 ? 'Out of Stock' : 'Add to Cart'}
-  </button>
+                  type="button"
+                  onClick={handleAddToCart}
+                  className={`${styles.modalBtn} ${styles.modalBtnPrimary} ${addedToCart ? styles.addedButton : ''}`}
+                  disabled={product.stock <= 0 || addedToCart}
+                  aria-label={addedToCart ? 'Added to cart' : 'Add to cart'}
+                >
+                  <ShoppingCart size={18} />
+                  {addedToCart ? 'Added to bag' : product.stock <= 0 ? 'Out of stock' : 'Add to bag'}
+                </button>
 
-  {/* Buy Now — skips cart, goes directly to checkout */}
-  <button
-    onClick={handleBuyNow}
-    className={styles.buyNowBtn}
-    disabled={product.stock <= 0}
-    aria-label="Buy now — go directly to checkout"
-    id="buy-now-btn"
-  >
-    <ArrowRight size={18} />
-    Buy Now
-  </button>
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  className={styles.buyNowBtn}
+                  disabled={product.stock <= 0}
+                  aria-label="Buy now — go directly to checkout"
+                  id="buy-now-btn"
+                >
+                  Buy now <ArrowRight size={17} />
+                </button>
 
- 
+                <a
+                  href={whatsappCustomUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.customHelpLink}
+                >
+                  <MessageCircle size={16} />
+                  <span><strong>Want custom colours or a variation?</strong> Ask Nidhi on WhatsApp</span>
+                </a>
               </div>
 
-              {/* ★ REMOVED: "Order on Instagram" button — using Razorpay now */}
+              {/* Secondary product actions */}
               <div className={styles.modalActions}>
                 <button
+                  type="button"
                   onClick={handleShare}
                   className={`${styles.modalBtn} ${styles.modalBtnShare}`}
                 >
@@ -1254,18 +1233,10 @@ const handleBuyNow = useCallback(() => {
 
             {/* Only show form to signed-in users */}
             <SignedOut>
-              <div style={{
-                textAlign: 'center',
-                padding: '2rem 1rem',
-                color: 'var(--text-gray)',
-              }}>
-                <p style={{ marginBottom: '1rem', fontSize: '0.95rem' }}>
-                  Sign in to share your experience with this product
-                </p>
+              <div className={styles.signInPrompt}>
+                <p>Sign in to share your experience with this product.</p>
                 <SignInButton mode="modal">
-                  <button className={styles.reviewSubmitBtn} style={{ cursor: 'pointer' }}>
-                    Sign In to Review
-                  </button>
+                  <button type="button" className={styles.reviewSubmitBtn}>Sign in to review</button>
                 </SignInButton>
               </div>
             </SignedOut>
@@ -1282,24 +1253,14 @@ const handleBuyNow = useCallback(() => {
                 </label>
                 <input
                   type="text"
-                  className={styles.reviewInput}
+                  className={`${styles.reviewInput} ${user?.firstName ? styles.profileInput : ''}`}
                   value={user?.firstName ? `${user.firstName}${user.lastName ? ' ' + user.lastName : ''}`.trim() : reviewName}
                   readOnly={!!(user?.firstName)}
                   onChange={(e) => !user?.firstName && setReviewName(e.target.value)}
                   placeholder="Enter your name"
                   maxLength={80}
-                  style={user?.firstName ? {
-                    background: 'rgba(255,107,157,0.04)',
-                    cursor: 'default',
-                    color: 'var(--black)',
-                    fontWeight: 600,
-                  } : {}}
                 />
-                {user?.firstName && (
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-gray)', marginTop: '2px' }}>
-                    Auto-filled from your profile
-                  </span>
-                )}
+                {user?.firstName && <span className={styles.profileHint}>Auto-filled from your profile</span>}
               </div>
 
               <div className={styles.reviewFormRow}>

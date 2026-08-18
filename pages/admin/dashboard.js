@@ -3,13 +3,47 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Pacifico } from 'next/font/google';
 import { motion } from 'framer-motion';
 import ProtectedRoute from '../../components/ProtectedRoute';
 import styles from '../../styles/Admin.module.css';
 import imageCompression from 'browser-image-compression';
-
-const pacifico = Pacifico({ subsets: ['latin'], weight: '400', display: 'block' });
+import {
+  BarChart3,
+  BadgePercent,
+  Boxes,
+  CalendarDays,
+  Check,
+  CircleDollarSign,
+  CreditCard,
+  Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FolderTree,
+  ImageIcon,
+  LogOut,
+  Mail,
+  MapPin,
+  Megaphone,
+  PackageCheck,
+  PackageOpen,
+  PackageSearch,
+  Pencil,
+  Phone,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  Tag,
+  TicketPercent,
+  Trash2,
+  Truck,
+  UserRound,
+  UsersRound,
+  X,
+} from 'lucide-react';
 
 function AdminDashboard() {
   const router = useRouter();
@@ -20,6 +54,7 @@ function AdminDashboard() {
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [stockDrafts, setStockDrafts] = useState({});
 
   // Banner state
   const [bannerText, setBannerText] = useState('');
@@ -178,6 +213,46 @@ function AdminDashboard() {
       }
     } catch (error) {
       setMessage({ type: 'error', text: 'Failed to update order status' });
+    }
+  };
+
+  const handleStockUpdate = async (productId, stockValue) => {
+    const stock = Number(stockValue);
+
+    if (!Number.isFinite(stock) || stock < 0) {
+      setMessage({ type: 'error', text: 'Stock must be zero or a positive number.' });
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/products/inventory', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ id: productId, stock: Math.floor(stock) }),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Unable to update stock');
+      }
+
+      setProducts(prev => prev.map(product => (
+        product._id === productId ? { ...product, stock: data.data.stock } : product
+      )));
+      setStockDrafts(prev => {
+        const next = { ...prev };
+        delete next[productId];
+        return next;
+      });
+      setMessage({ type: 'success', text: 'Stock level updated.' });
+      triggerRevalidation();
+      setTimeout(() => setMessage({ type: '', text: '' }), 2200);
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message || 'Failed to update stock' });
     }
   };
 
@@ -647,6 +722,15 @@ function AdminDashboard() {
     product.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const confirmedOrders = orders.filter(order =>
+    ['paid', 'processing', 'shipped', 'delivered'].includes(order.status)
+  );
+  const totalRevenue = confirmedOrders.reduce((sum, order) => sum + (order.amount || 0), 0);
+  const lowStockProducts = products.filter(product => Number(product.stock) > 0 && Number(product.stock) <= 3);
+  const outOfStockProducts = products.filter(product => Number(product.stock) === 0);
+  const onlineOrders = confirmedOrders.filter(order => order.paymentMethod !== 'cod');
+  const codOrders = confirmedOrders.filter(order => order.paymentMethod === 'cod');
+
   return (
     <>
       <Head>
@@ -658,24 +742,22 @@ function AdminDashboard() {
         <header className={styles.dashboardHeader}>
           <div className={styles.headerContent}>
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6 }}
+              transition={{ duration: 0.35 }}
               className={styles.headerBrand}
             >
-              <h1 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span className={pacifico.className} style={{ color: '#e75480', fontSize: '1.35rem', letterSpacing: '0.01em' }}>Nidsscrochet</span>
-              </h1>
-              <span className={styles.adminBadge}>📦 Admin</span>
+              <Link href="/" className={styles.headerWordmark}>Nidsscrochet<span>.</span></Link>
+              <span className={styles.adminBadge}>Admin workspace</span>
             </motion.div>
             <div className={styles.headerActions}>
+              <Link href="/" className={styles.storefrontLink}>View storefront <ExternalLink size={14} /></Link>
               <motion.button
                 onClick={handleLogout}
                 className={styles.logoutBtn}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+                whileTap={{ scale: 0.97 }}
               >
-                Logout
+                <LogOut size={15} /> Sign out
               </motion.button>
             </div>
           </div>
@@ -692,192 +774,200 @@ function AdminDashboard() {
             </motion.div>
           )}
 
-          {/* Tab Navigation */}
-          <div className={styles.tabNavigation}>
-            <motion.button
-              className={`${styles.tabBtn} ${activeTab === 'analytics' ? styles.active : ''}`}
-              onClick={() => setActiveTab('analytics')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              📊 Overview
-            </motion.button>
-            <motion.button
-              className={`${styles.tabBtn} ${activeTab === 'products' ? styles.active : ''}`}
-              onClick={() => setActiveTab('products')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              🛍️ Products
-            </motion.button>
-            <motion.button
-              className={`${styles.tabBtn} ${activeTab === 'categories' ? styles.active : ''}`}
-              onClick={() => setActiveTab('categories')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              📁 Categories
-            </motion.button>
-            <motion.button
-              className={`${styles.tabBtn} ${activeTab === 'banner' ? styles.active : ''}`}
-              onClick={() => setActiveTab('banner')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              🎉 Banner
-            </motion.button>
-            <motion.button
-              className={`${styles.tabBtn} ${activeTab === 'orders' ? styles.active : ''}`}
-              onClick={() => setActiveTab('orders')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              📋 Orders
-            </motion.button>
-            <motion.button
-              className={`${styles.tabBtn} ${activeTab === 'users' ? styles.active : ''}`}
-              onClick={() => setActiveTab('users')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              👥 Users
-            </motion.button>
-            <motion.button
-              className={`${styles.tabBtn} ${activeTab === 'coupons' ? styles.active : ''}`}
-              onClick={() => setActiveTab('coupons')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              🎫 Coupons
-            </motion.button>
-          </div>
+          {/* Workspace navigation */}
+          <nav className={styles.tabNavigation} aria-label="Admin sections">
+            <div className={styles.sidebarIntro}>
+              <span>Workspace</span>
+              <strong>Store management</strong>
+            </div>
+            <button className={`${styles.tabBtn} ${activeTab === 'analytics' ? styles.active : ''}`} onClick={() => setActiveTab('analytics')}>
+              <BarChart3 className={styles.tabIcon} size={18} /> <span>Overview</span>
+            </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'products' ? styles.active : ''}`} onClick={() => setActiveTab('products')}>
+              <Boxes className={styles.tabIcon} size={18} /> <span>Products</span>
+            </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'inventory' ? styles.active : ''}`} onClick={() => setActiveTab('inventory')}>
+              <PackageSearch className={styles.tabIcon} size={18} /> <span>Inventory</span>
+            </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'categories' ? styles.active : ''}`} onClick={() => setActiveTab('categories')}>
+              <FolderTree className={styles.tabIcon} size={18} /> <span>Categories</span>
+            </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'banner' ? styles.active : ''}`} onClick={() => setActiveTab('banner')}>
+              <Megaphone className={styles.tabIcon} size={18} /> <span>Announcement</span>
+            </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'orders' ? styles.active : ''}`} onClick={() => setActiveTab('orders')}>
+              <PackageOpen className={styles.tabIcon} size={18} /> <span>Orders</span>
+            </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'users' ? styles.active : ''}`} onClick={() => setActiveTab('users')}>
+              <UsersRound className={styles.tabIcon} size={18} /> <span>Customers</span>
+            </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'coupons' ? styles.active : ''}`} onClick={() => setActiveTab('coupons')}>
+              <TicketPercent className={styles.tabIcon} size={18} /> <span>Coupons</span>
+            </button>
+            <div className={styles.sidebarStatus}><span /> Commerce systems connected</div>
+          </nav>
 
           {/* Analytics Overview Tab */}
           {activeTab === 'analytics' && (
-            <div>
-              <div className={styles.sectionActions}>
-                <h2 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: 'var(--black)' }}>📊 Dashboard Overview</h2>
+            <section className={styles.workspacePanel}>
+              <div className={styles.workspaceHeader}>
+                <div>
+                  <span className={styles.sectionEyebrow}>Operations snapshot</span>
+                  <h1>Store overview</h1>
+                  <p>Revenue, fulfillment, stock and customer activity in one place.</p>
+                </div>
                 <motion.button
+                  type="button"
                   onClick={() => { fetchOrders(); fetchUsers(); fetchProducts(); }}
-                  className={styles.addBtn}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  style={{ fontSize: '0.85rem' }}
+                  className={styles.secondaryAction}
+                  whileTap={{ scale: 0.98 }}
                 >
-                  🔄 Refresh Data
+                  <RefreshCw size={15} /> Refresh data
                 </motion.button>
               </div>
 
               {ordersLoading || usersLoading ? (
-                <div className={styles.loading}>📊 Loading analytics...</div>
+                <div className={styles.loading}><span className={styles.loadingSpinner} /> Loading store activity…</div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '1rem' }}>
+                <>
+                  <div className={styles.statsGrid}>
+                    <article className={styles.statCard} data-accent="rose">
+                      <div className={styles.statIcon}><CircleDollarSign size={20} /></div>
+                      <span className={styles.statLabel}>Confirmed revenue</span>
+                      <strong>₹{totalRevenue.toFixed(0)}</strong>
+                      <p>{confirmedOrders.length} paid or fulfilled orders</p>
+                    </article>
+                    <article className={styles.statCard} data-accent="sage">
+                      <div className={styles.statIcon}><PackageCheck size={20} /></div>
+                      <span className={styles.statLabel}>Total orders</span>
+                      <strong>{orders.length}</strong>
+                      <p>{orders.filter(order => order.status === 'paid').length} ready to process</p>
+                    </article>
+                    <article className={styles.statCard} data-accent="butter">
+                      <div className={styles.statIcon}><ShoppingBag size={20} /></div>
+                      <span className={styles.statLabel}>Active products</span>
+                      <strong>{products.length}</strong>
+                      <p>{outOfStockProducts.length} out of stock · {lowStockProducts.length} running low</p>
+                    </article>
+                    <article className={styles.statCard} data-accent="blush">
+                      <div className={styles.statIcon}><UsersRound size={20} /></div>
+                      <span className={styles.statLabel}>Customers</span>
+                      <strong>{users.length}</strong>
+                      <p>Registered customer accounts</p>
+                    </article>
+                  </div>
 
-                  {/* KPI Cards */}
-                  {(() => {
-                    const pageStyles = {
-                      kpiCard: { background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 4px 15px rgba(0,0,0,0.02)', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '0.5rem' },
-                      kpiHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-                      kpiTitle: { fontSize: '0.9rem', color: 'var(--text-gray)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px' },
-                      kpiValue: { fontSize: '2rem', fontWeight: 700, color: 'var(--black)', lineHeight: 1 },
-                      kpiSubtext: { fontSize: '0.8rem', color: 'var(--text-gray)' }
-                    };
-                    return (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
-
-                        {/* Revenue Card */}
-                        <div style={{ ...pageStyles.kpiCard, borderTop: '4px solid #e91e63' }}>
-                          <div style={pageStyles.kpiHeader}>
-                            <span style={pageStyles.kpiTitle}>Total Revenue</span>
-                            <span style={{ fontSize: '1.2rem' }}>💰</span>
-                          </div>
-                          <div style={pageStyles.kpiValue}>₹{orders.filter(o => ['paid', 'processing', 'shipped', 'delivered'].includes(o.status)).reduce((sum, o) => sum + (o.amount || 0), 0).toFixed(0)}</div>
-                          <div style={pageStyles.kpiSubtext}>From {orders.filter(o => ['paid', 'processing', 'shipped', 'delivered'].includes(o.status)).length} confirmed orders</div>
+                  <div className={styles.overviewGrid}>
+                    <article className={styles.activityPanel}>
+                      <div className={styles.panelHeader}>
+                        <div>
+                          <span className={styles.sectionEyebrow}>Latest activity</span>
+                          <h2>Recent orders</h2>
                         </div>
-
-                        {/* Orders Card */}
-                        <div style={{ ...pageStyles.kpiCard, borderTop: '4px solid #059669' }}>
-                          <div style={pageStyles.kpiHeader}>
-                            <span style={pageStyles.kpiTitle}>Total Orders</span>
-                            <span style={{ fontSize: '1.2rem' }}>📦</span>
-                          </div>
-                          <div style={pageStyles.kpiValue}>{orders.length}</div>
-                          <div style={pageStyles.kpiSubtext}>{orders.filter(o => o.status === 'paid').length} paid awaiting fulfillment</div>
-                        </div>
-
-                        {/* Products Card */}
-                        <div style={{ ...pageStyles.kpiCard, borderTop: '4px solid #8b5cf6' }}>
-                          <div style={pageStyles.kpiHeader}>
-                            <span style={pageStyles.kpiTitle}>Total Products</span>
-                            <span style={{ fontSize: '1.2rem' }}>🛍️</span>
-                          </div>
-                          <div style={pageStyles.kpiValue}>{products.length}</div>
-                          <div style={pageStyles.kpiSubtext}>{products.filter(p => Number(p.stock) === 0).length} items out of stock</div>
-                        </div>
-
-                        {/* Users Card */}
-                        <div style={{ ...pageStyles.kpiCard, borderTop: '4px solid #f59e0b' }}>
-                          <div style={pageStyles.kpiHeader}>
-                            <span style={pageStyles.kpiTitle}>Registered Users</span>
-                            <span style={{ fontSize: '1.2rem' }}>👥</span>
-                          </div>
-                          <div style={pageStyles.kpiValue}>{users.length}</div>
-                          <div style={pageStyles.kpiSubtext}>Active customers</div>
-                        </div>
-
+                        <button type="button" className={styles.textAction} onClick={() => setActiveTab('orders')}>
+                          View all <ExternalLink size={13} />
+                        </button>
                       </div>
-                    );
-                  })()}
 
-                  {/* Recent Activity */}
-                  <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', border: '1px solid rgba(0,0,0,0.05)', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
-                    <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--black)', marginBottom: '1rem' }}>⏱️ Recent Orders</h3>
-                    {orders.length === 0 ? (
-                      <p style={{ fontSize: '0.85rem', color: 'var(--text-gray)' }}>No orders yet.</p>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                        {orders.slice(0, 5).map(order => (
-                          <div key={order._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem', background: 'var(--bg-cream)', borderRadius: '8px', border: '1px solid rgba(255,107,157,0.1)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                              <div style={{
-                                width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '1.2rem',
-                                background: order.status === 'delivered' ? '#d1fae5' : order.status === 'processing' ? '#ede9fe' : order.status === 'cancelled' ? '#fee2e2' : '#fef3c7',
-                                color: order.status === 'delivered' ? '#065f46' : order.status === 'processing' ? '#5b21b6' : order.status === 'cancelled' ? '#991b1b' : '#d97706'
-                              }}>
-                                {order.customer?.name?.[0]?.toUpperCase() || '👤'}
-                              </div>
-                              <div>
-                                <p style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--black)', margin: 0 }}>{order.customer?.name || 'Unknown'} <span style={{ fontWeight: 400, color: 'var(--text-gray)' }}>ordered</span> {order.items?.length || 0} items</p>
-                                <p style={{ fontSize: '0.75rem', color: 'var(--text-gray)', margin: '0.2rem 0 0' }}>{new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} • #{order.orderId?.slice(0, 8) || order._id?.slice(-8)}</p>
-                              </div>
-                            </div>
-                            <div style={{ textAlign: 'right' }}>
-                              <p style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--pink)', margin: 0 }}>₹{order.amount}</p>
-                              <span style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 700, background: 'rgba(0,0,0,0.05)', padding: '2px 6px', borderRadius: '4px', color: '#666' }}>{order.status}</span>
-                            </div>
+                      {orders.length === 0 ? (
+                        <div className={styles.compactEmpty}>No orders have arrived yet.</div>
+                      ) : (
+                        <div className={styles.activityList}>
+                          {orders.slice(0, 6).map(order => (
+                            <button
+                              type="button"
+                              key={order._id}
+                              className={styles.activityRow}
+                              onClick={() => setActiveTab('orders')}
+                            >
+                              <span className={styles.customerAvatar}>
+                                {order.customer?.name?.[0]?.toUpperCase() || <UserRound size={15} />}
+                              </span>
+                              <span className={styles.activityCopy}>
+                                <strong>{order.customer?.name || 'Guest customer'}</strong>
+                                <small>{order.items?.length || 0} item{order.items?.length === 1 ? '' : 's'} · {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small>
+                              </span>
+                              <span className={styles.activityAmount}>₹{order.amount}</span>
+                              <span className={styles.statusPill} data-status={order.status}>{order.status}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </article>
+
+                    <aside className={styles.attentionPanel}>
+                      <div className={styles.panelHeader}>
+                        <div>
+                          <span className={styles.sectionEyebrow}>Needs attention</span>
+                          <h2>Inventory health</h2>
+                        </div>
+                        <PackageSearch size={19} />
+                      </div>
+
+                      <div className={styles.inventorySummary}>
+                        <div><strong>{outOfStockProducts.length}</strong><span>Out of stock</span></div>
+                        <div><strong>{lowStockProducts.length}</strong><span>Low stock</span></div>
+                      </div>
+
+                      <div className={styles.attentionList}>
+                        {[...outOfStockProducts, ...lowStockProducts].slice(0, 4).map(product => (
+                          <div className={styles.attentionRow} key={product._id}>
+                            <span className={styles.miniProductImage}>
+                              <Image
+                                src={product.images?.[0] || product.image || '/rose.webp'}
+                                alt=""
+                                fill
+                                sizes="48px"
+                                style={{ objectFit: 'cover' }}
+                                unoptimized
+                              />
+                            </span>
+                            <span><strong>{product.name}</strong><small>{product.stock === 0 ? 'Out of stock' : `${product.stock} remaining`}</small></span>
                           </div>
                         ))}
+                        {outOfStockProducts.length === 0 && lowStockProducts.length === 0 && (
+                          <div className={styles.inventoryHealthy}><Check size={16} /> All products have healthy stock.</div>
+                        )}
                       </div>
-                    )}
+
+                      <button type="button" className={styles.panelButton} onClick={() => setActiveTab('inventory')}>
+                        Manage inventory <PackageSearch size={14} />
+                      </button>
+
+                      <div className={styles.paymentSplit}>
+                        <span>Payment mix</span>
+                        <div><strong>{onlineOrders.length}</strong><small>Online</small></div>
+                        <div><strong>{codOrders.length}</strong><small>COD</small></div>
+                      </div>
+                    </aside>
                   </div>
-                </div>
+                </>
               )}
-            </div>
+            </section>
           )}
 
           {/* Products Tab */}
           {activeTab === 'products' && (
-            <>
+            <section className={styles.workspacePanel}>
+              <div className={styles.workspaceHeader}>
+                <div>
+                  <span className={styles.sectionEyebrow}>Catalogue</span>
+                  <h1>Products</h1>
+                  <p>Manage photography, pricing, availability and storefront details.</p>
+                </div>
+                <span className={styles.recordCount}>{products.length} products</span>
+              </div>
+
               <div className={styles.sectionActions}>
                 <div className={styles.searchBar}>
                   <input
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Search products by name..."
+                    placeholder="Search products by name…"
                     className={styles.searchInput}
                   />
-                  <span className={styles.searchIcon}>🔍</span>
+                  <Search className={styles.searchIcon} size={17} />
                 </div>
 
                 <motion.button
@@ -897,7 +987,7 @@ function AdminDashboard() {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
-                  {drawerOpen ? '✕ Close' : '+ Add Product'}
+                  {drawerOpen ? <><X size={15} /> Close editor</> : <><Plus size={15} /> Add product</>}
                 </motion.button>
               </div>
 
@@ -911,8 +1001,11 @@ function AdminDashboard() {
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className={styles.drawerHeader}>
-                      <h2>{editingProduct ? '✏️ Edit Product' : 'Add New Product'}</h2>
-                      <button className={styles.drawerClose} onClick={() => setDrawerOpen(false)}>✕</button>
+                      <div>
+                        <span className={styles.sectionEyebrow}>{editingProduct ? 'Update listing' : 'New listing'}</span>
+                        <h2>{editingProduct ? 'Edit product' : 'Add product'}</h2>
+                      </div>
+                      <button type="button" className={styles.drawerClose} onClick={() => setDrawerOpen(false)} aria-label="Close product editor"><X size={18} /></button>
                     </div>
 
                     <form onSubmit={handleSubmit} className={styles.productForm}>
@@ -1001,7 +1094,7 @@ function AdminDashboard() {
                             min="0"
                             placeholder="0 = Free Shipping"
                           />
-<small>Leave blank = auto tier (₹80/50/40/free). Set to 0 = always free for this product.</small>
+                          <small>Leave blank = auto tier (₹80/50/40/free). Set to 0 = always free for this product.</small>
                         </div>
                       </div>
 
@@ -1014,7 +1107,7 @@ function AdminDashboard() {
                               checked={formData.cod_available}
                               onChange={handleInputChange}
                             />
-                            <span>📦 Cash on Delivery Available</span>
+                            <span><Truck size={14} /> Cash on delivery available</span>
                           </label>
                         </div>
 
@@ -1028,7 +1121,7 @@ function AdminDashboard() {
                             checked={formData.featured}
                             onChange={handleInputChange}
                           />
-                          <span>⭐ Featured Product</span>
+                          <span><Sparkles size={14} /> Feature this product</span>
                         </label>
                       </div>
 
@@ -1062,7 +1155,7 @@ function AdminDashboard() {
                                   className={styles.removeImageBtn}
                                   onClick={() => removeImage(index)}
                                 >
-                                  ✕
+                                  <X size={13} />
                                 </button>
                                 {index === 0 && (
                                   <span className={styles.primaryBadge}>Primary</span>
@@ -1081,7 +1174,7 @@ function AdminDashboard() {
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                         >
-                          {uploading ? '⏳ Processing...' : editingProduct ? '✓ Update Product' : '✓ Add Product'}
+                          {uploading ? <><span className={styles.buttonSpinner} /> Processing…</> : editingProduct ? <><Save size={15} /> Update product</> : <><Plus size={15} /> Add product</>}
                         </motion.button>
 
                         {editingProduct && (
@@ -1102,10 +1195,15 @@ function AdminDashboard() {
               )}
 
               <div className={styles.productsSection}>
-                <h2>All Products ({filteredProducts.length || products.length})</h2>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <span className={styles.sectionEyebrow}>Storefront catalogue</span>
+                    <h2>{searchTerm ? `${filteredProducts.length} matching products` : 'All products'}</h2>
+                  </div>
+                </div>
 
                 {loading ? (
-                  <div className={styles.loading}>🧶 Loading products...</div>
+                  <div className={styles.loading}><span className={styles.loadingSpinner} /> Loading products…</div>
                 ) : products.length === 0 ? (
                   <div className={styles.emptyState}>
                     <p>No products yet. Add your first product!</p>
@@ -1126,7 +1224,7 @@ function AdminDashboard() {
                       >
                         <div className={styles.productImage}>
                           <Image
-                            src={product.images?.[0] || product.image}
+                            src={product.images?.[0] || product.image || '/rose.webp'}
                             alt={product.name}
                             fill
                             sizes="(max-width: 768px) 100vw, 320px"
@@ -1140,7 +1238,7 @@ function AdminDashboard() {
                               whileHover={{ scale: 1.05 }}
                               whileTap={{ scale: 0.95 }}
                             >
-                              ✏️
+                              <Pencil size={16} />
                             </motion.button>
                             <motion.button
                               onClick={() => handleDelete(product._id)}
@@ -1148,16 +1246,16 @@ function AdminDashboard() {
                               whileHover={{ scale: 1.05 }}
                               whileTap={{ scale: 0.95 }}
                             >
-                              🗑️
+                              <Trash2 size={16} />
                             </motion.button>
                           </div>
                           {product.featured && (
-                            <span className={styles.featuredBadge}>⭐ Featured</span>
+                            <span className={styles.featuredBadge}><Sparkles size={11} /> Featured</span>
                           )}
                           {/* Show image count if multiple */}
                           {product.images && product.images.length > 1 && (
                             <span className={styles.imageCountBadge}>
-                              📸 {product.images.length}
+                              <ImageIcon size={11} /> {product.images.length}
                             </span>
                           )}
                         </div>
@@ -1167,30 +1265,26 @@ function AdminDashboard() {
                           <p>{product.description}</p>
                           <div className={styles.productMeta}>
                             {product.salePrice ? (
-                              <span className={styles.price}>
-                                <span style={{ textDecoration: 'line-through', color: '#999', fontSize: '0.9em', marginRight: '0.5rem' }}>
-                                  {product.price}
-                                </span>
-                                <span style={{ color: '#e91e63', fontWeight: 'bold' }}>
-                                  {product.salePrice}
-                                </span>
-                                <span style={{ background: '#e91e63', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7em', marginLeft: '0.5rem' }}>
-                                  {Math.round(((parseFloat(product.price.replace(/[^\d.]/g, '')) - parseFloat(product.salePrice.replace(/[^\d.]/g, ''))) / parseFloat(product.price.replace(/[^\d.]/g, ''))) * 100)}% OFF
+                              <span className={styles.priceStack}>
+                                <span className={styles.salePrice}>{product.salePrice}</span>
+                                <span className={styles.originalPrice}>{product.price}</span>
+                                <span className={styles.discountBadge}>
+                                  {Math.round(((parseFloat(product.price.replace(/[^\d.]/g, '')) - parseFloat(product.salePrice.replace(/[^\d.]/g, ''))) / parseFloat(product.price.replace(/[^\d.]/g, ''))) * 100)}% off
                                 </span>
                               </span>
                             ) : (
                               <span className={styles.price}>{product.price}</span>
                             )}
-                            <span className={styles.stock}>Stock: {product.stock}</span>
+                            <span className={styles.stock} data-stock={product.stock === 0 ? 'out' : product.stock <= 3 ? 'low' : 'ok'}>{product.stock} in stock</span>
                           </div>
-                          <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.4rem', flexWrap: 'wrap' }}>
-                           {product.shipping_charges === 0 ? (
-                                <span style={{ fontSize: '0.7em', background: '#d1fae5', color: '#065f46', padding: '2px 6px', borderRadius: '4px' }}>🚚 Admin Free</span>
-                              ) : (
-                                <span style={{ fontSize: '0.7em', background: '#fef3c7', color: '#92400e', padding: '2px 6px', borderRadius: '4px' }}>🚚 Tier-based</span>
-                              )}
+                          <div className={styles.productFlags}>
+                            {product.shipping_charges === 0 ? (
+                              <span><Truck size={11} /> Free shipping</span>
+                            ) : (
+                              <span><Truck size={11} /> Tier shipping</span>
+                            )}
                             {product.cod_available && (
-                              <span style={{ fontSize: '0.7em', background: '#ede9fe', color: '#5b21b6', padding: '2px 6px', borderRadius: '4px' }}>📦 COD</span>
+                              <span><CreditCard size={11} /> COD</span>
                             )}
                           </div>
                         </div>
@@ -1199,12 +1293,21 @@ function AdminDashboard() {
                   </div>
                 )}
               </div>
-            </>
+            </section>
           )}
 
           {/* Categories Tab */}
           {activeTab === 'categories' && (
-            <>
+            <section className={styles.workspacePanel}>
+              <div className={styles.workspaceHeader}>
+                <div>
+                  <span className={styles.sectionEyebrow}>Navigation structure</span>
+                  <h1>Categories</h1>
+                  <p>Organise the catalogue into clear, customer-friendly collections.</p>
+                </div>
+                <span className={styles.recordCount}>{categories.length} categories</span>
+              </div>
+
               <div className={styles.sectionActions}>
                 <motion.button
                   onClick={() => setShowCategoryForm(!showCategoryForm)}
@@ -1212,7 +1315,7 @@ function AdminDashboard() {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
-                  {showCategoryForm ? '✕ Close' : '+ Add Category'}
+                  {showCategoryForm ? <><X size={15} /> Close form</> : <><Plus size={15} /> Add category</>}
                 </motion.button>
               </div>
 
@@ -1222,7 +1325,10 @@ function AdminDashboard() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                 >
-                  <h2>Add New Category</h2>
+                  <div className={styles.formHeading}>
+                    <span className={styles.sectionEyebrow}>New collection</span>
+                    <h2>Add category</h2>
+                  </div>
                   <form onSubmit={handleCategorySubmit} className={styles.categoryForm}>
                     <div className={styles.formRow}>
                       <div className={styles.formGroup}>
@@ -1269,14 +1375,19 @@ function AdminDashboard() {
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                     >
-                      ✓ Add Category
+                      <Save size={15} /> Save category
                     </motion.button>
                   </form>
                 </motion.div>
               )}
 
               <div className={styles.categoriesSection}>
-                <h2>All Categories ({categories.length})</h2>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <span className={styles.sectionEyebrow}>Storefront groups</span>
+                    <h2>All categories</h2>
+                  </div>
+                </div>
 
                 {categories.length === 0 ? (
                   <div className={styles.emptyState}>
@@ -1305,7 +1416,7 @@ function AdminDashboard() {
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
                           >
-                            🗑️
+                            <Trash2 size={15} />
                           </motion.button>
                         </div>
                       </motion.div>
@@ -1313,522 +1424,566 @@ function AdminDashboard() {
                   </div>
                 )}
               </div>
-            </>
+            </section>
           )}
 
           {/* Inventory Tab */}
           {activeTab === 'inventory' && (
-            <div className={styles.categoriesSection}>
-              <h2>📦 Inventory Manager ({products.length})</h2>
+            <section className={styles.workspacePanel}>
+              <div className={styles.workspaceHeader}>
+                <div>
+                  <span className={styles.sectionEyebrow}>Availability</span>
+                  <h1>Inventory</h1>
+                  <p>Update stock quickly without opening the full product editor.</p>
+                </div>
+                <button type="button" className={styles.secondaryAction} onClick={fetchProducts}>
+                  <RefreshCw size={15} /> Refresh stock
+                </button>
+              </div>
+
+              <div className={styles.inventoryMetrics}>
+                <div><span>Total listings</span><strong>{products.length}</strong></div>
+                <div><span>Healthy stock</span><strong>{products.length - lowStockProducts.length - outOfStockProducts.length}</strong></div>
+                <div data-tone="warning"><span>Low stock</span><strong>{lowStockProducts.length}</strong></div>
+                <div data-tone="danger"><span>Out of stock</span><strong>{outOfStockProducts.length}</strong></div>
+              </div>
+
               {products.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <p>No products available to manage.</p>
+                  <PackageSearch size={24} />
+                  <p>No products are available to manage.</p>
                 </div>
               ) : (
-                <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #f9a8d4', overflow: 'hidden' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                    <thead style={{ background: '#fdf2f8', borderBottom: '2px solid #f9a8d4' }}>
+                <div className={styles.inventoryTableWrap}>
+                  <table className={styles.inventoryTable}>
+                    <thead>
                       <tr>
-                        <th style={{ padding: '1rem', color: '#db2777', fontWeight: 600 }}>Product</th>
-                        <th style={{ padding: '1rem', color: '#db2777', fontWeight: 600 }}>Stock</th>
-                        <th style={{ padding: '1rem', color: '#db2777', fontWeight: 600, textAlign: 'right' }}>Actions</th>
+                        <th>Product</th>
+                        <th>Current state</th>
+                        <th>Quantity</th>
+                        <th><span className={styles.visuallyHidden}>Action</span></th>
                       </tr>
                     </thead>
                     <tbody>
-                      {products.map((product) => (
-                        <tr key={product._id} style={{ borderBottom: '1px solid #fce7f3' }}>
-                          <td style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                            <div style={{ width: '40px', height: '40px', borderRadius: '8px', overflow: 'hidden', background: '#fdf2f8' }}>
-                              <img src={product.images?.[0] || product.image || '/placeholder.png'} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            </div>
-                            <div>
-                              <div style={{ fontWeight: 600, color: '#1a1a2e', fontSize: '0.95rem' }}>{product.name}</div>
-                              <div style={{ fontSize: '0.8rem', color: product.stock < 5 ? '#e11d48' : '#64748b' }}>
-                                {product.stock === 0 ? 'Out of Stock' : product.stock < 5 ? 'Low Stock' : 'In Stock'}
+                      {products.map(product => {
+                        const stockValue = stockDrafts[product._id] ?? product.stock;
+                        const stockState = Number(product.stock) === 0 ? 'out' : Number(product.stock) <= 3 ? 'low' : 'ok';
+                        return (
+                          <tr key={product._id}>
+                            <td>
+                              <div className={styles.inventoryProduct}>
+                                <span className={styles.inventoryThumb}>
+                                  <Image
+                                    src={product.images?.[0] || product.image || '/rose.webp'}
+                                    alt=""
+                                    fill
+                                    sizes="54px"
+                                    style={{ objectFit: 'cover' }}
+                                    unoptimized
+                                  />
+                                </span>
+                                <span>
+                                  <strong>{product.name}</strong>
+                                  <small>{product.category}</small>
+                                </span>
                               </div>
-                            </div>
-                          </td>
-                          <td style={{ padding: '1rem' }}>
-                            <input
-                              type="number"
-                              defaultValue={product.stock}
-                              min="0"
-                              id={`stock-input-${product._id}`}
-                              style={{ width: '80px', padding: '0.5rem', border: '1px solid #f9a8d4', borderRadius: '6px', outline: 'none' }}
-                            />
-                          </td>
-                          <td style={{ padding: '1rem', textAlign: 'right' }}>
-                            <motion.button
-                              onClick={() => {
-                                const newStock = document.getElementById(`stock-input-${product._id}`).value;
-                                handleStockUpdate(product._id, newStock);
-                              }}
-                              style={{ background: '#ec4899', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
-                              whileHover={{ scale: 1.05 }}
-                              whileTap={{ scale: 0.95 }}
-                            >
-                              Update
-                            </motion.button>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td><span className={styles.stockState} data-stock={stockState}>{stockState === 'out' ? 'Out of stock' : stockState === 'low' ? 'Low stock' : 'In stock'}</span></td>
+                            <td>
+                              <label className={styles.stockInputLabel}>
+                                <span className={styles.visuallyHidden}>Stock for {product.name}</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="99999"
+                                  value={stockValue}
+                                  onChange={(event) => setStockDrafts(prev => ({ ...prev, [product._id]: event.target.value }))}
+                                />
+                              </label>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className={styles.saveStockButton}
+                                onClick={() => handleStockUpdate(product._id, stockValue)}
+                                disabled={String(stockValue) === String(product.stock)}
+                              >
+                                <Save size={14} /> Save
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               )}
-            </div>
+            </section>
           )}
 
           {/* Banner Tab */}
           {activeTab === 'banner' && (
-            <div className={styles.bannerSection}>
-              <motion.div
-                className={styles.bannerFormCard}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-              >
-                <h2>📢 Manage Sales Banner</h2>
-                <form onSubmit={handleBannerSubmit} className={styles.bannerForm}>
-                  <div className={styles.formGroup}>
-                    <label>Banner Text</label>
-                    <textarea
-                      className={styles.bannerTextarea}
-                      value={bannerText}
-                      onChange={(e) => setBannerText(e.target.value)}
-                      placeholder="🎉 Sale! 50% off on all products! Limited time offer! 🎉"
-                      maxLength={500}
-                    />
-                    <div className={`${styles.charCount} ${bannerText.length > 400 ? (bannerText.length > 480 ? styles.error : styles.warning) : ''}`}>
-                      {bannerText.length}/500 characters
-                    </div>
+            <section className={styles.workspacePanel}>
+              <div className={styles.workspaceHeader}>
+                <div>
+                  <span className={styles.sectionEyebrow}>Store messaging</span>
+                  <h1>Announcement</h1>
+                  <p>Publish one clear message across the top of the storefront.</p>
+                </div>
+                <span className={styles.visibilityBadge} data-active={bannerActive}>
+                  {bannerActive ? <Eye size={14} /> : <EyeOff size={14} />}
+                  {bannerActive ? 'Visible' : 'Hidden'}
+                </span>
+              </div>
+
+              <div className={styles.bannerSection}>
+                <motion.div
+                  className={styles.bannerFormCard}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  <div className={styles.formHeading}>
+                    <span className={styles.sectionEyebrow}>Announcement bar</span>
+                    <h2>Homepage message</h2>
+                    <p>Keep it short, useful and easy to understand on mobile.</p>
                   </div>
 
-                  <div className={styles.toggleContainer}>
-                    <span className={styles.toggleLabel}>Banner Active:</span>
-                    <div
-                      className={`${styles.toggleSwitch} ${bannerActive ? styles.active : ''}`}
-                      onClick={() => setBannerActive(!bannerActive)}
-                    >
-                      <div className={styles.toggleKnob}></div>
-                    </div>
-                    <span>{bannerActive ? '✅ Visible on site' : '❌ Hidden'}</span>
-                  </div>
-
-                  {bannerText && (
-                    <div className={styles.bannerPreview}>
-                      <div className={styles.bannerPreviewLabel}>📺 Preview:</div>
-                      <div className={styles.bannerPreviewText}>
-                        {bannerText} &nbsp;&nbsp;&nbsp; {bannerText} &nbsp;&nbsp;&nbsp; {bannerText}
+                  <form onSubmit={handleBannerSubmit} className={styles.bannerForm}>
+                    <div className={styles.formGroup}>
+                      <label htmlFor="bannerText">Banner text</label>
+                      <textarea
+                        id="bannerText"
+                        className={styles.bannerTextarea}
+                        value={bannerText}
+                        onChange={(e) => setBannerText(e.target.value)}
+                        placeholder="Handmade in Mumbai · Pan-India delivery · Custom orders open"
+                        maxLength={500}
+                      />
+                      <div className={`${styles.charCount} ${bannerText.length > 400 ? (bannerText.length > 480 ? styles.error : styles.warning) : ''}`}>
+                        {bannerText.length}/500 characters
                       </div>
                     </div>
-                  )}
 
-                  <motion.button
-                    type="submit"
-                    className={styles.submitBtn}
-                    disabled={bannerLoading}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    {bannerLoading ? '⏳ Saving...' : '✓ Save Banner'}
-                  </motion.button>
-                </form>
-              </motion.div>
-            </div>
+                    <div className={styles.toggleContainer}>
+                      <div>
+                        <strong>Show announcement</strong>
+                        <span>Turn this off without deleting the saved text.</span>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={bannerActive}
+                        className={`${styles.toggleSwitch} ${bannerActive ? styles.active : ''}`}
+                        onClick={() => setBannerActive(!bannerActive)}
+                      >
+                        <span className={styles.toggleKnob}></span>
+                      </button>
+                    </div>
+
+                    {bannerText && (
+                      <div className={styles.bannerPreview}>
+                        <div className={styles.bannerPreviewLabel}><Eye size={13} /> Storefront preview</div>
+                        <div className={styles.bannerPreviewText}>{bannerText}</div>
+                      </div>
+                    )}
+
+                    <motion.button
+                      type="submit"
+                      className={styles.submitBtn}
+                      disabled={bannerLoading}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      {bannerLoading ? <><span className={styles.buttonSpinner} /> Saving…</> : <><Save size={15} /> Save announcement</>}
+                    </motion.button>
+                  </form>
+                </motion.div>
+
+                <aside className={styles.bannerGuidance}>
+                  <Megaphone size={22} />
+                  <h2>What works well</h2>
+                  <p>Use the banner for delivery updates, limited promotions or custom-order availability.</p>
+                  <ul>
+                    <li><Check size={14} /> Lead with the most useful detail.</li>
+                    <li><Check size={14} /> Avoid long all-caps messages.</li>
+                    <li><Check size={14} /> Hide it when there is no active update.</li>
+                  </ul>
+                </aside>
+              </div>
+            </section>
           )}
 
           {/* Orders Tab */}
           {activeTab === 'orders' && (
-            <div>
-              <div className={styles.sectionActions}>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <section className={styles.workspacePanel}>
+              <div className={styles.workspaceHeader}>
+                <div>
+                  <span className={styles.sectionEyebrow}>Fulfilment</span>
+                  <h1>Orders</h1>
+                  <p>Review customer details, payment information and delivery progress.</p>
+                </div>
+                <span className={styles.recordCount}>{orders.length} shown</span>
+              </div>
+
+              <div className={styles.orderToolbar}>
+                <div className={styles.filterScroller} aria-label="Filter orders by status">
                   {['all', 'paid', 'processing', 'shipped', 'delivered', 'pending', 'cancelled', 'failed', 'guest'].map(status => (
-                    <motion.button
+                    <button
+                      type="button"
                       key={status}
-                      className={`${styles.tabBtn} ${ordersFilter === status ? styles.active : ''}`}
+                      className={`${styles.filterButton} ${ordersFilter === status ? styles.active : ''}`}
                       onClick={() => setOrdersFilter(status)}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      style={{ fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
                     >
-                      {status === 'all' ? '📋 All' : status === 'paid' ? '💰 Paid' : status === 'processing' ? '⚙️ Processing' : status === 'shipped' ? '🚚 Shipped' : status === 'delivered' ? '✅ Delivered' : status === 'pending' ? '⏳ Pending' : status === 'cancelled' ? '❌ Cancelled' : status === 'guest' ? '👤 Guest' : '🔴 Failed'}
-                    </motion.button>
+                      {status === 'all' ? 'All orders' : status === 'guest' ? 'Guest orders' : status.charAt(0).toUpperCase() + status.slice(1)}
+                    </button>
                   ))}
                 </div>
-                <motion.button
-                  onClick={fetchOrders}
-                  className={styles.addBtn}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  style={{ fontSize: '0.85rem' }}
-                >
-                  🔄 Refresh
-                </motion.button>
+                <button type="button" onClick={fetchOrders} className={styles.secondaryAction}>
+                  <RefreshCw size={15} /> Refresh
+                </button>
               </div>
 
               {ordersLoading ? (
-                <div className={styles.loading}>📋 Loading orders...</div>
+                <div className={styles.loading}><span className={styles.loadingSpinner} /> Loading orders…</div>
               ) : orders.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <p>No orders found{ordersFilter !== 'all' ? ` with status "${ordersFilter}"` : ''}.</p>
+                  <PackageOpen size={24} />
+                  <p>No orders found{ordersFilter !== 'all' ? ` with status “${ordersFilter}”` : ''}.</p>
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
-                  {/* Revenue Summary */}
-                  <div style={{
-                    background: 'linear-gradient(135deg, rgba(255,107,157,0.08), rgba(168,218,255,0.08))',
-                    borderRadius: '14px', padding: '1rem 1.25rem',
-                    border: '1px solid rgba(255,107,157,0.15)',
-                    display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center',
-                  }}>
-                    <div style={{ flex: 1, minWidth: '120px' }}>
-                      <p style={{ fontSize: '0.75rem', color: '#6b7280', margin: 0 }}>Valid Orders</p>
-                      <p style={{ fontSize: '1.4rem', fontWeight: 700, color: '#1a1a2e', margin: 0 }}>
-                        {orders.filter(o => ['paid', 'processing', 'shipped', 'delivered'].includes(o.status)).length}
-                      </p>
+                <>
+                  <div className={styles.orderSummary}>
+                    <div className={styles.summaryMetric}>
+                      <span>Confirmed orders</span>
+                      <strong>{confirmedOrders.length}</strong>
                     </div>
-                    <div style={{ flex: 1, minWidth: '120px' }}>
-                      <p style={{ fontSize: '0.75rem', color: '#6b7280', margin: 0 }}>Total Revenue</p>
-                      <p style={{ fontSize: '1.4rem', fontWeight: 700, color: '#e91e63', margin: 0 }}>
-                        ₹{orders.filter(o => ['paid', 'processing', 'shipped', 'delivered'].includes(o.status)).reduce((sum, o) => sum + (o.amount || 0), 0).toFixed(0)}
-                      </p>
+                    <div className={styles.summaryMetric} data-accent="rose">
+                      <span>Revenue</span>
+                      <strong>₹{totalRevenue.toFixed(0)}</strong>
                     </div>
-                    <div style={{ flex: 1, minWidth: '120px' }}>
-                      <p style={{ fontSize: '0.75rem', color: '#6b7280', margin: 0 }}>Online Paid</p>
-                      <p style={{ fontSize: '1.4rem', fontWeight: 700, color: '#059669', margin: 0 }}>
-                        {orders.filter(o => o.paymentMethod !== 'cod' && ['paid', 'processing', 'shipped', 'delivered'].includes(o.status)).length}
-                      </p>
+                    <div className={styles.summaryMetric}>
+                      <span>Online paid</span>
+                      <strong>{onlineOrders.length}</strong>
                     </div>
-                    <div style={{ flex: 1, minWidth: '120px' }}>
-                      <p style={{ fontSize: '0.75rem', color: '#6b7280', margin: 0 }}>COD Orders</p>
-                      <p style={{ fontSize: '1.4rem', fontWeight: 700, color: '#d97706', margin: 0 }}>
-                        {orders.filter(o => o.paymentMethod === 'cod' && ['paid', 'processing', 'shipped', 'delivered'].includes(o.status)).length}
-                      </p>
+                    <div className={styles.summaryMetric}>
+                      <span>Cash on delivery</span>
+                      <strong>{codOrders.length}</strong>
                     </div>
                   </div>
 
-                  {orders.map((order, index) => (
-                    <motion.div
-                      key={order._id}
-                      className={styles.formCard}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.05 }}
-                      style={{ padding: '1.2rem' }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                        <div>
-                          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '0.25rem', color: '#1a1a2e' }}>
-                            {order.paymentMethod === 'cod' ? '📦' : '💳'} Order #{order.orderId?.slice(0, 20) || order._id?.slice(-8)}
-                          </h3>
-                          {order.isGuest && (
-                            <span style={{ fontSize: '0.7rem', background: '#ede9fe', color: '#5b21b6', padding: '2px 8px', borderRadius: '6px', fontWeight: 600 }}>👤 Guest</span>
-                          )}
-                          <p style={{ fontSize: '0.78rem', color: '#999' }}>
-                            {new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
-                          </p>
-                        </div>
-                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                          <span style={{
-                            fontSize: '0.75rem', padding: '3px 10px', borderRadius: '6px', fontWeight: 600,
-                            background: order.paymentMethod === 'cod' ? '#fef3c7' : '#d1fae5',
-                            color: order.paymentMethod === 'cod' ? '#92400e' : '#065f46',
-                          }}>
-                            {order.paymentMethod === 'cod' ? 'COD' : 'Online'}
-                          </span>
-                          <select
-                            value={order.status}
-                            onChange={(e) => updateOrderStatus(order._id, e.target.value)}
-                            style={{
-                              fontSize: '0.8rem', padding: '4px 8px', borderRadius: '8px', fontWeight: 600,
-                              border: '1.5px solid rgba(255,107,157,0.2)', fontFamily: 'inherit',
-                              cursor: 'pointer',
-                              background:
-                                order.status === 'delivered' ? '#d1fae5' :
-                                  order.status === 'shipped' ? '#dbeafe' :
-                                    order.status === 'paid' ? '#d1fae5' :
-                                      order.status === 'processing' ? '#ede9fe' :
-                                        order.status === 'cancelled' || order.status === 'failed' ? '#fee2e2' :
-                                          '#fef3c7',
-                              color:
-                                order.status === 'delivered' || order.status === 'paid' ? '#065f46' :
-                                  order.status === 'shipped' ? '#1e40af' :
-                                    order.status === 'processing' ? '#5b21b6' :
-                                      order.status === 'cancelled' || order.status === 'failed' ? '#991b1b' :
-                                        '#92400e',
-                            }}
-                          >
-                            <option value="pending">⏳ Pending</option>
-                            <option value="paid">💰 Paid</option>
-                            <option value="processing">⚙️ Processing</option>
-                            <option value="shipped">🚚 Shipped</option>
-                            <option value="delivered">✅ Delivered</option>
-                            <option value="cancelled">❌ Cancelled</option>
-                            <option value="failed">🔴 Failed</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Customer Info */}
-                      <div style={{ background: 'rgba(255,107,157,0.04)', borderRadius: '10px', padding: '0.75rem', marginBottom: '0.75rem' }}>
-                        <p style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
-                          👤 {order.customer?.name || 'N/A'}
-                        </p>
-                        <p style={{ fontSize: '0.78rem', color: '#666' }}>📧 {order.customer?.email || 'N/A'}</p>
-                        <p style={{ fontSize: '0.78rem', color: '#666' }}>📱 {order.customer?.phone || 'N/A'}</p>
-                        <p style={{ fontSize: '0.78rem', color: '#666' }}>📍 {order.customer?.address || 'N/A'}</p>
-                        {order.customer?.notes && <p style={{ fontSize: '0.78rem', color: '#666', fontStyle: 'italic' }}>📝 {order.customer.notes}</p>}
-                      </div>
-
-                      {/* Items */}
-                      {order.items && order.items.length > 0 && (
-                        <div style={{ marginBottom: '0.75rem' }}>
-                          {order.items.map((item, idx) => (
-                            <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.35rem 0', borderBottom: idx < order.items.length - 1 ? '1px solid rgba(0,0,0,0.05)' : 'none' }}>
-                              {item.image && (
-                                <div style={{ width: '36px', height: '36px', borderRadius: '6px', overflow: 'hidden', flexShrink: 0 }}>
-                                  <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                </div>
-                              )}
-                              <span style={{ flex: 1, fontSize: '0.82rem', fontWeight: 500 }}>{item.name}</span>
-                              <span style={{ fontSize: '0.78rem', color: '#666' }}>x{item.quantity}</span>
-                              <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>₹{(item.price * item.quantity).toFixed(2)}</span>
-                              {/* Availability badge */}
-                              {item.stock !== undefined && (
-                                <span style={{
-                                  fontSize: '0.68rem', padding: '2px 6px', borderRadius: '6px', fontWeight: 600,
-                                  background: item.stock === 0 ? '#fee2e2' : item.stock <= 3 ? '#fef3c7' : '#d1fae5',
-                                  color: item.stock === 0 ? '#991b1b' : item.stock <= 3 ? '#92400e' : '#065f46',
-                                }}>
-                                  {item.stock === 0 ? 'Out of Stock' : item.stock <= 3 ? `Low: ${item.stock}` : 'In Stock'}
-                                </span>
-                              )}
+                  <div className={styles.ordersList}>
+                    {orders.map((order, index) => (
+                      <motion.article
+                        key={order._id}
+                        className={styles.orderCard}
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: Math.min(index * 0.035, 0.25) }}
+                      >
+                        <header className={styles.orderCardHeader}>
+                          <div className={styles.orderIdentity}>
+                            <span className={styles.orderIcon}>{order.paymentMethod === 'cod' ? <Truck size={18} /> : <CreditCard size={18} />}</span>
+                            <div>
+                              <span className={styles.sectionEyebrow}>Order</span>
+                              <h2>#{order.orderId?.slice(0, 20) || order._id?.slice(-8)}</h2>
+                              <p><CalendarDays size={12} /> {new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</p>
                             </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Payment Info */}
-                      {order.paymentId && (
-                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-                          <span style={{ fontSize: '0.72rem', background: '#ede9fe', color: '#5b21b6', padding: '2px 8px', borderRadius: '6px', fontWeight: 500 }}>
-                            💳 {order.paymentId}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Total */}
-                      <div style={{ paddingTop: '0.5rem', borderTop: '1.5px solid rgba(255,107,157,0.1)', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                        {order.shippingCharges > 0 && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontSize: '0.8rem', color: '#666' }}>🚚 Shipping</span>
-                            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#d97706' }}>₹{order.shippingCharges}</span>
                           </div>
-                        )}
-                        {order.shippingCharges === 0 && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontSize: '0.8rem', color: '#666' }}>🚚 Shipping</span>
-                            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#059669' }}>Free</span>
-                          </div>
-                        )}
-                        {order.discountAmount > 0 && (
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontSize: '0.8rem', color: '#db2777', display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-                              🎫 Discount {order.couponCode ? `(${order.couponCode})` : ''}
+                          <div className={styles.orderBadges}>
+                            {order.isGuest && <span className={styles.guestBadge}><UserRound size={12} /> Guest</span>}
+                            <span className={styles.paymentBadge} data-method={order.paymentMethod === 'cod' ? 'cod' : 'online'}>
+                              {order.paymentMethod === 'cod' ? 'Cash on delivery' : 'Online payment'}
                             </span>
-                            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#db2777' }}>-₹{order.discountAmount}</span>
+                            <select
+                              aria-label={`Status for order ${order.orderId || order._id}`}
+                              value={order.status}
+                              onChange={(event) => updateOrderStatus(order._id, event.target.value)}
+                              className={styles.statusSelect}
+                              data-status={order.status}
+                            >
+                              <option value="pending">Pending</option>
+                              <option value="paid">Paid</option>
+                              <option value="processing">Processing</option>
+                              <option value="shipped">Shipped</option>
+                              <option value="delivered">Delivered</option>
+                              <option value="cancelled">Cancelled</option>
+                              <option value="failed">Failed</option>
+                            </select>
                           </div>
-                        )}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.3rem', paddingTop: '0.3rem', borderTop: '1px dashed rgba(0,0,0,0.05)' }}>
-                          <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1a1a2e' }}>Total</span>
-                          <span style={{ fontSize: '1rem', fontWeight: 700, color: '#e91e63' }}>₹{order.amount}</span>
+                        </header>
+
+                        <div className={styles.orderBody}>
+                          <section className={styles.customerPanel}>
+                            <div className={styles.subpanelHeading}><UserRound size={15} /><strong>Customer</strong></div>
+                            <div className={styles.customerName}>{order.customer?.name || 'Name not provided'}</div>
+                            <a className={styles.customerLine} href={order.customer?.email ? `mailto:${order.customer.email}` : undefined}>
+                              <Mail size={13} /> {order.customer?.email || 'Email not provided'}
+                            </a>
+                            <a className={styles.customerLine} href={order.customer?.phone ? `tel:${order.customer.phone}` : undefined}>
+                              <Phone size={13} /> {order.customer?.phone || 'Phone not provided'}
+                            </a>
+                            <div className={styles.customerLine}><MapPin size={13} /> <span>{order.customer?.address || 'Address not provided'}</span></div>
+                            {order.customer?.notes && <div className={styles.customerNote}>“{order.customer.notes}”</div>}
+                          </section>
+
+                          <section className={styles.orderItemsPanel}>
+                            <div className={styles.subpanelHeading}><ShoppingBag size={15} /><strong>Items</strong><span>{order.items?.length || 0}</span></div>
+                            {order.items && order.items.length > 0 ? (
+                              <div className={styles.orderItems}>
+                                {order.items.map((item, itemIndex) => (
+                                  <div key={`${item.name}-${itemIndex}`} className={styles.orderItem}>
+                                    <span className={styles.orderItemImage}>
+                                      {item.image ? (
+                                        <Image src={item.image} alt="" fill sizes="46px" style={{ objectFit: 'cover' }} unoptimized />
+                                      ) : (
+                                        <ImageIcon size={16} />
+                                      )}
+                                    </span>
+                                    <span className={styles.orderItemCopy}>
+                                      <strong>{item.name}</strong>
+                                      <small>Quantity {item.quantity}</small>
+                                    </span>
+                                    {item.stock !== undefined && (
+                                      <span className={styles.itemAvailability} data-stock={item.stock === 0 ? 'out' : item.stock <= 3 ? 'low' : 'ok'}>
+                                        {item.stock === 0 ? 'Out' : item.stock <= 3 ? `${item.stock} left` : 'Available'}
+                                      </span>
+                                    )}
+                                    <strong className={styles.orderItemPrice}>₹{(item.price * item.quantity).toFixed(2)}</strong>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className={styles.compactEmpty}>No line items available.</div>
+                            )}
+                          </section>
                         </div>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
+
+                        <footer className={styles.orderFooter}>
+                          <div className={styles.paymentReference}>
+                            {order.paymentId ? <><CreditCard size={13} /> {order.paymentId}</> : <><Truck size={13} /> Payment collected on delivery</>}
+                          </div>
+                          <div className={styles.orderTotals}>
+                            <div className={styles.totalLine}>
+                              <span>Shipping</span>
+                              <strong data-tone={order.shippingCharges === 0 ? 'success' : 'default'}>{order.shippingCharges > 0 ? `₹${order.shippingCharges}` : 'Free'}</strong>
+                            </div>
+                            {order.discountAmount > 0 && (
+                              <div className={styles.totalLine} data-tone="discount">
+                                <span><TicketPercent size={12} /> Discount {order.couponCode ? `(${order.couponCode})` : ''}</span>
+                                <strong>-₹{order.discountAmount}</strong>
+                              </div>
+                            )}
+                            <div className={styles.totalGrand}>
+                              <span>Total</span>
+                              <strong>₹{order.amount}</strong>
+                            </div>
+                          </div>
+                        </footer>
+                      </motion.article>
+                    ))}
+                  </div>
+                </>
               )}
-            </div>
+            </section>
           )}
 
           {/* Coupons Tab */}
           {activeTab === 'coupons' && (
-            <div>
-              <div className={styles.sectionActions}>
-                <motion.button
-                  onClick={() => setShowCouponForm(!showCouponForm)}
-                  className={styles.addBtn}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  {showCouponForm ? '✕ Close' : '+ Add Coupon'}
-                </motion.button>
+            <section className={styles.workspacePanel}>
+              <div className={styles.workspaceHeader}>
+                <div>
+                  <span className={styles.sectionEyebrow}>Promotions</span>
+                  <h1>Coupons</h1>
+                  <p>Create controlled discounts and monitor how often each code is used.</p>
+                </div>
+                <button type="button" className={styles.addBtn} onClick={() => setShowCouponForm(!showCouponForm)}>
+                  {showCouponForm ? <><X size={15} /> Close form</> : <><Plus size={15} /> Create coupon</>}
+                </button>
               </div>
 
               {showCouponForm && (
-                <motion.div className={styles.formCard} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-                  <h2>Create Discount Code</h2>
+                <motion.div className={styles.formCard} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+                  <div className={styles.formHeading}>
+                    <span className={styles.sectionEyebrow}>New promotion</span>
+                    <h2>Create discount code</h2>
+                    <p>Set the value, conditions and optional expiry before publishing.</p>
+                  </div>
                   <form onSubmit={handleCouponSubmit} className={styles.categoryForm}>
                     <div className={styles.formRow}>
                       <div className={styles.formGroup}>
-                        <label>Coupon Code *</label>
-                        <input type="text" name="code" value={couponFormData.code} onChange={handleCouponInputChange} placeholder="e.g., WELCOME10" required style={{ textTransform: 'uppercase' }} />
+                        <label htmlFor="couponCode">Coupon code *</label>
+                        <input id="couponCode" type="text" name="code" value={couponFormData.code} onChange={handleCouponInputChange} placeholder="WELCOME10" required className={styles.uppercaseInput} />
                       </div>
                       <div className={styles.formGroup}>
-                        <label>Discount Type *</label>
-                        <select name="discountType" value={couponFormData.discountType} onChange={handleCouponInputChange} required>
+                        <label htmlFor="discountType">Discount type *</label>
+                        <select id="discountType" name="discountType" value={couponFormData.discountType} onChange={handleCouponInputChange} required>
                           <option value="percentage">Percentage (%)</option>
-                          <option value="fixed">Fixed Amount (₹)</option>
+                          <option value="fixed">Fixed amount (₹)</option>
                         </select>
                       </div>
                       <div className={styles.formGroup}>
-                        <label>Discount Value *</label>
-                        <input type="number" name="discountValue" value={couponFormData.discountValue} onChange={handleCouponInputChange} placeholder={couponFormData.discountType === 'percentage' ? 'e.g., 10' : 'e.g., 100'} required min="1" />
+                        <label htmlFor="discountValue">Discount value *</label>
+                        <input id="discountValue" type="number" name="discountValue" value={couponFormData.discountValue} onChange={handleCouponInputChange} placeholder={couponFormData.discountType === 'percentage' ? '10' : '100'} required min="1" />
                       </div>
                     </div>
                     <div className={styles.formRow}>
                       <div className={styles.formGroup}>
-                        <label>Minimum Order Value (₹)</label>
-                        <input type="number" name="minOrderValue" value={couponFormData.minOrderValue} onChange={handleCouponInputChange} min="0" />
+                        <label htmlFor="minOrderValue">Minimum order value</label>
+                        <input id="minOrderValue" type="number" name="minOrderValue" value={couponFormData.minOrderValue} onChange={handleCouponInputChange} min="0" />
                       </div>
                       <div className={styles.formGroup}>
-                        <label>Max Uses (optional)</label>
-                        <input type="number" name="maxUses" value={couponFormData.maxUses} onChange={handleCouponInputChange} placeholder="Leave blank for unlimited" min="1" />
+                        <label htmlFor="maxUses">Maximum uses</label>
+                        <input id="maxUses" type="number" name="maxUses" value={couponFormData.maxUses} onChange={handleCouponInputChange} placeholder="Unlimited" min="1" />
                       </div>
                       <div className={styles.formGroup}>
-                        <label>Expiry Date (optional)</label>
-                        <input type="date" name="validUntil" value={couponFormData.validUntil} onChange={handleCouponInputChange} />
+                        <label htmlFor="validUntil">Expiry date</label>
+                        <input id="validUntil" type="date" name="validUntil" value={couponFormData.validUntil} onChange={handleCouponInputChange} />
                       </div>
                     </div>
                     <div className={styles.formGroup}>
                       <label className={styles.checkboxLabel}>
                         <input type="checkbox" name="isActive" checked={couponFormData.isActive} onChange={handleCouponInputChange} />
-                        <span>🟢 Active and usable immediately</span>
+                        <span>Make this coupon active immediately</span>
                       </label>
                     </div>
-                    <motion.button type="submit" className={styles.submitBtn} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                      ✓ Create Coupon
+                    <motion.button type="submit" className={styles.submitBtn} whileTap={{ scale: 0.98 }}>
+                      <BadgePercent size={15} /> Create coupon
                     </motion.button>
                   </form>
                 </motion.div>
               )}
 
               <div className={styles.categoriesSection}>
-                <h2>Manage Coupons</h2>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <span className={styles.sectionEyebrow}>Available codes</span>
+                    <h2>Manage coupons</h2>
+                  </div>
+                  <span className={styles.recordCount}>{coupons.length} total</span>
+                </div>
+
                 {couponsLoading ? (
-                  <div className={styles.loading}>🎫 Loading coupons...</div>
+                  <div className={styles.loading}><span className={styles.loadingSpinner} /> Loading coupons…</div>
                 ) : coupons.length === 0 ? (
                   <div className={styles.emptyState}>
-                    <p>No coupons active. Create one to incentivize your customers!</p>
+                    <TicketPercent size={24} />
+                    <p>No coupons yet. Create one when you are ready to run a promotion.</p>
                   </div>
                 ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
-                    {coupons.map((coupon, idx) => (
-                      <motion.div key={coupon._id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }} style={{
-                        background: 'white', borderRadius: '12px', padding: '1.25rem', border: '1px solid rgba(255,107,157,0.15)', boxShadow: '0 4px 15px rgba(0,0,0,0.03)', position: 'relative', overflow: 'hidden'
-                      }}>
-                        <div style={{ position: 'absolute', top: 0, left: 0, width: '6px', height: '100%', background: coupon.isActive ? '#059669' : '#9ca3af' }} />
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                          <div>
-                            <h3 style={{ margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.1rem', fontWeight: 800 }}>
-                              <span style={{ fontFamily: 'monospace', background: 'var(--bg-cream)', padding: '2px 8px', borderRadius: '4px', border: '1px dashed var(--pink)', color: 'var(--pink)' }}>{coupon.code}</span>
-                            </h3>
-                            <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.9rem', color: '#4b5563', fontWeight: 600 }}>
-                              {coupon.discountType === 'percentage' ? `${coupon.discountValue}% OFF` : `₹${coupon.discountValue} OFF`}
-                            </p>
-                            <p style={{ margin: 0, fontSize: '0.75rem', color: '#6b7280' }}>
-                              Min Order: ₹{coupon.minOrderValue}
-                            </p>
-                          </div>
-                          <div style={{ display: 'flex', gap: '0.5rem' }}>
-                            <button onClick={() => handleCouponToggle(coupon._id, coupon.isActive)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', padding: '0.2rem' }} title={coupon.isActive ? "Deactivate" : "Activate"}>
-                              {coupon.isActive ? '🟢' : '⚪'}
+                  <div className={styles.couponGrid}>
+                    {coupons.map((coupon, index) => (
+                      <motion.article
+                        key={coupon._id}
+                        className={styles.couponCard}
+                        data-active={coupon.isActive}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: Math.min(index * 0.04, 0.22) }}
+                      >
+                        <div className={styles.couponTopline}>
+                          <span className={styles.couponCode}><Tag size={13} /> {coupon.code}</span>
+                          <div className={styles.couponActions}>
+                            <button
+                              type="button"
+                              className={styles.iconAction}
+                              onClick={() => handleCouponToggle(coupon._id, coupon.isActive)}
+                              title={coupon.isActive ? 'Deactivate coupon' : 'Activate coupon'}
+                              aria-label={coupon.isActive ? 'Deactivate coupon' : 'Activate coupon'}
+                            >
+                              {coupon.isActive ? <Eye size={15} /> : <EyeOff size={15} />}
                             </button>
-                            <button onClick={() => handleDeleteCoupon(coupon._id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', padding: '0.2rem' }} title="Delete">
-                              🗑️
+                            <button
+                              type="button"
+                              className={`${styles.iconAction} ${styles.dangerAction}`}
+                              onClick={() => handleDeleteCoupon(coupon._id)}
+                              title="Delete coupon"
+                              aria-label="Delete coupon"
+                            >
+                              <Trash2 size={15} />
                             </button>
                           </div>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #f3f4f6', fontSize: '0.75rem', color: '#6b7280' }}>
-                          <span>Used: {coupon.usageCount} {coupon.maxUses ? `/ ${coupon.maxUses}` : ''}</span>
-                          <span>{coupon.validUntil ? `Valid till ${new Date(coupon.validUntil).toLocaleDateString()}` : 'No Expiry'}</span>
+                        <div className={styles.couponValue}>
+                          <strong>{coupon.discountType === 'percentage' ? `${coupon.discountValue}%` : `₹${coupon.discountValue}`}</strong>
+                          <span>off</span>
                         </div>
-                      </motion.div>
+                        <p>Minimum order ₹{coupon.minOrderValue}</p>
+                        <div className={styles.couponMeta}>
+                          <span>Used {coupon.usageCount}{coupon.maxUses ? ` / ${coupon.maxUses}` : ''}</span>
+                          <span>{coupon.validUntil ? `Until ${new Date(coupon.validUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'No expiry'}</span>
+                        </div>
+                        <span className={styles.couponState}>{coupon.isActive ? 'Active' : 'Inactive'}</span>
+                      </motion.article>
                     ))}
                   </div>
                 )}
               </div>
-            </div>
+            </section>
           )}
 
           {/* Users Tab */}
           {activeTab === 'users' && (
-            <div>
-              <div className={styles.sectionActions}>
-                <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>👥 Registered Users ({users.length})</h2>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <motion.button
-                    onClick={handleExportEmails}
-                    className={styles.addBtn}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    style={{ fontSize: '0.85rem', background: '#059669', color: 'white' }}
-                  >
-                    📥 Export CSV
-                  </motion.button>
-                  <motion.button
-                    onClick={fetchUsers}
-                    className={styles.addBtn}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    style={{ fontSize: '0.85rem' }}
-                  >
-                    🔄 Refresh
-                  </motion.button>
+            <section className={styles.workspacePanel}>
+              <div className={styles.workspaceHeader}>
+                <div>
+                  <span className={styles.sectionEyebrow}>Customer directory</span>
+                  <h1>Customers</h1>
+                  <p>View registered shoppers and export their contact details for store operations.</p>
+                </div>
+                <div className={styles.headerButtonGroup}>
+                  <button type="button" onClick={handleExportEmails} className={styles.secondaryAction}>
+                    <Download size={15} /> Export CSV
+                  </button>
+                  <button type="button" onClick={fetchUsers} className={styles.secondaryAction}>
+                    <RefreshCw size={15} /> Refresh
+                  </button>
                 </div>
               </div>
 
               {usersLoading ? (
-                <div className={styles.loading}>👥 Loading users...</div>
+                <div className={styles.loading}><span className={styles.loadingSpinner} /> Loading customers…</div>
               ) : users.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <p>No registered users found.</p>
+                  <UsersRound size={24} />
+                  <p>No registered customers found.</p>
                 </div>
               ) : (
-                <div className={styles.categoriesGrid} style={{ marginTop: '1rem' }}>
-                  {users.map((usr, index) => (
-                    <motion.div
-                      key={usr.id}
-                      className={styles.categoryItem}
-                      initial={{ opacity: 0, y: 20 }}
+                <div className={styles.customerGrid}>
+                  {users.map((customer, index) => (
+                    <motion.article
+                      key={customer.id}
+                      className={styles.customerCard}
+                      initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.05 }}
+                      transition={{ delay: Math.min(index * 0.035, 0.22) }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%' }}>
-                        {usr.imageUrl ? (
-                          <img src={usr.imageUrl} alt={usr.firstName} style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }} />
+                      <div className={styles.customerCardTop}>
+                        {customer.imageUrl ? (
+                          <img src={customer.imageUrl} alt="" className={styles.customerPhoto} />
                         ) : (
-                          <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg, #ff6b9d, #c44569)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, fontSize: '1rem' }}>
-                            {(usr.firstName?.[0] || usr.email?.[0] || '?').toUpperCase()}
-                          </div>
+                          <span className={styles.customerInitial}>{(customer.firstName?.[0] || customer.email?.[0] || '?').toUpperCase()}</span>
                         )}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <h3 style={{ fontSize: '0.9rem', fontWeight: 600, margin: 0 }}>
-                            {usr.firstName} {usr.lastName}
-                          </h3>
-                          <p style={{ fontSize: '0.78rem', color: '#666', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {usr.email}
-                          </p>
-                          <p style={{ fontSize: '0.72rem', color: '#999', margin: '2px 0 0' }}>
-                            Joined {new Date(usr.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
-                          </p>
-                        </div>
+                        <a
+                          className={styles.iconAction}
+                          href={customer.email ? `mailto:${customer.email}` : undefined}
+                          aria-label={`Email ${customer.firstName || 'customer'}`}
+                          title="Send email"
+                        >
+                          <Mail size={15} />
+                        </a>
                       </div>
-                    </motion.div>
+                      <div className={styles.customerCardCopy}>
+                        <h2>{[customer.firstName, customer.lastName].filter(Boolean).join(' ') || 'Unnamed customer'}</h2>
+                        <a href={customer.email ? `mailto:${customer.email}` : undefined}>{customer.email || 'Email unavailable'}</a>
+                      </div>
+                      <div className={styles.customerJoined}>
+                        <CalendarDays size={13} />
+                        Joined {new Date(customer.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </div>
+                    </motion.article>
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           )}
         </div >
       </div >

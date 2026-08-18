@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
+import { ShieldCheck } from 'lucide-react';
+import styles from '../styles/Admin.module.css';
 
 export default function ProtectedRoute({ children }) {
   const router = useRouter();
@@ -11,12 +13,12 @@ export default function ProtectedRoute({ children }) {
       const token = localStorage.getItem('adminToken');
 
       if (!token) {
-        router.push('/admin');
+        setIsLoading(false);
+        router.replace('/admin');
         return;
       }
 
       try {
-        // Verify token with backend
         const response = await fetch('/api/auth', {
           method: 'GET',
           headers: {
@@ -26,16 +28,16 @@ export default function ProtectedRoute({ children }) {
 
         const data = await response.json();
 
-        if (data.success) {
+        if (response.ok && data.success) {
           setIsAuthenticated(true);
         } else {
           localStorage.removeItem('adminToken');
-          router.push('/admin');
+          router.replace('/admin');
         }
       } catch (error) {
         console.error('Auth check failed:', error);
         localStorage.removeItem('adminToken');
-        router.push('/admin');
+        router.replace('/admin');
       } finally {
         setIsLoading(false);
       }
@@ -46,29 +48,22 @@ export default function ProtectedRoute({ children }) {
 
   if (isLoading) {
     return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '100vh',
-        background: 'linear-gradient(135deg, #ff69b4, #87ceeb)',
-      }}>
-        <div style={{
-          background: 'white',
-          padding: '2rem 3rem',
-          borderRadius: '20px',
-          boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
-        }}>
-          <h2 style={{ color: '#ff1493', marginBottom: '1rem' }}>🔐 Verifying...</h2>
-          <p style={{ color: '#666' }}>Please wait</p>
-        </div>
-      </div>
+      <main className={styles.authGate} aria-live="polite" aria-busy="true">
+        <div className={styles.authGateGlow} aria-hidden="true" />
+        <section className={styles.authGateCard}>
+          <div className={styles.authGateMark} aria-hidden="true">
+            <ShieldCheck size={25} strokeWidth={1.7} />
+          </div>
+          <span className={styles.sectionEyebrow}>Secure workspace</span>
+          <h1>Opening your studio dashboard.</h1>
+          <p>Verifying the admin session before loading store operations.</p>
+          <div className={styles.authGateProgress} aria-hidden="true"><span /></div>
+        </section>
+      </main>
     );
   }
 
-  if (!isAuthenticated) {
-    return null;
-  }
+  if (!isAuthenticated) return null;
 
   return <>{children}</>;
 }

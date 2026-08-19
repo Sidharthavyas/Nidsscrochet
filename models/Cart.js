@@ -1,59 +1,31 @@
 import mongoose from 'mongoose';
 
 const CartItemSchema = new mongoose.Schema({
-  productId: {
-    type: String,
-    required: true,
-  },
-  name: {
-    type: String,
-    required: true,
-  },
-  price: {
-    type: Number,
-    required: true,
-    min: 0,
-  },
-  image: {
-    type: String,
-    required: true,
-  },
-  quantity: {
-    type: Number,
-    required: true,
-    min: 1,
-    max: 99,
-    default: 1,
-  },
-  shipping_charges: {
-    type: Number,
-    default: 0,
-    min: 0,
-  },
-  cod_available: {
-    type: Boolean,
-    default: false,
-  },
+  productId: { type: String, required: true, maxlength: 64 },
+  name: { type: String, required: true, trim: true, maxlength: 100 },
+  price: { type: Number, required: true, min: 0, max: 10_000_000 },
+  image: { type: String, required: true, maxlength: 2048 },
+  quantity: { type: Number, required: true, min: 1, max: 99, default: 1 },
+  shipping_charges: { type: Number, default: 0, min: 0, max: 1_000_000 },
+  cod_available: { type: Boolean, default: false },
 }, { _id: false });
 
 const CartSchema = new mongoose.Schema({
-  userId: {
-    type: String,
-    required: true,
-    unique: true,
-    index: true,
+  userId: { type: String, required: true, unique: true, index: true, maxlength: 128 },
+  items: {
+    type: [CartItemSchema],
+    default: [],
+    validate: {
+      validator: (items) => Array.isArray(items) && items.length <= 100,
+      message: 'Cart cannot contain more than 100 line items',
+    },
   },
-  items: [CartItemSchema],
-}, {
-  timestamps: true,
-});
+}, { timestamps: true });
 
-// Prevent duplicate product entries - merge quantities instead
-CartSchema.methods.mergeItems = function(newItems) {
+CartSchema.methods.mergeItems = function mergeItems(newItems) {
   const itemMap = new Map();
-  
-  // Add existing items to map
-  this.items.forEach(item => {
+
+  this.items.forEach((item) => {
     itemMap.set(item.productId, {
       productId: item.productId,
       name: item.name,
@@ -64,19 +36,17 @@ CartSchema.methods.mergeItems = function(newItems) {
       cod_available: item.cod_available,
     });
   });
-  
-  // Merge new items
-  newItems.forEach(item => {
+
+  newItems.forEach((item) => {
     const existing = itemMap.get(item.productId);
     if (existing) {
-      // Update quantity and refresh product data
       existing.quantity = Math.min(existing.quantity + item.quantity, 99);
-      existing.price = item.price; // Update to latest price
+      existing.price = item.price;
       existing.name = item.name;
       existing.image = item.image;
       existing.shipping_charges = item.shipping_charges;
       existing.cod_available = item.cod_available;
-    } else {
+    } else if (itemMap.size < 100) {
       itemMap.set(item.productId, {
         productId: item.productId,
         name: item.name,
@@ -88,14 +58,9 @@ CartSchema.methods.mergeItems = function(newItems) {
       });
     }
   });
-  
-  this.items = Array.from(itemMap.values());
+
+  this.items = Array.from(itemMap.values()).slice(0, 100);
   return this;
 };
 
-// Delete the model if it exists to prevent OverwriteModelError
-delete mongoose.models.Cart;
-
-const Cart = mongoose.model('Cart', CartSchema);
-
-export default Cart;
+export default mongoose.models.Cart || mongoose.model('Cart', CartSchema);

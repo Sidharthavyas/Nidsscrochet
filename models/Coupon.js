@@ -1,47 +1,24 @@
 import mongoose from 'mongoose';
 
 const CouponSchema = new mongoose.Schema(
-    {
-        code: {
-            type: String,
-            required: [true, 'Please provide a coupon code'],
-            unique: true,
-            trim: true,
-            uppercase: true,
-        },
-        discountType: {
-            type: String,
-            enum: ['percentage', 'fixed'],
-            required: [true, 'Please define the discount type (percentage or fixed)'],
-        },
-        discountValue: {
-            type: Number,
-            required: [true, 'Please provide the discount value'],
-            min: [0, 'Discount value cannot be negative'],
-        },
-        minOrderValue: {
-            type: Number,
-            default: 0,
-        },
-        isActive: {
-            type: Boolean,
-            default: true,
-        },
-        usageCount: {
-            type: Number,
-            default: 0,
-        },
-        maxUses: {
-            type: Number,
-            default: null, // null means unlimited
-        },
-        validUntil: {
-            type: Date,
-            default: null, // null means no expiration
-        }
-    },
-    { timestamps: true }
+  {
+    code: { type: String, required: true, unique: true, trim: true, uppercase: true, maxlength: 64 },
+    discountType: { type: String, enum: ['percentage', 'fixed'], required: true },
+    discountValue: { type: Number, required: true, min: 0 },
+    minOrderValue: { type: Number, default: 0, min: 0 },
+    isActive: { type: Boolean, default: true },
+    usageCount: { type: Number, default: 0, min: 0 },
+    maxUses: { type: Number, default: null, min: 1 },
+    validUntil: { type: Date, default: null },
+  },
+  { timestamps: true }
 );
 
-// Prevent re-compilation of the model if it already exists
+CouponSchema.pre('validate', function validatePercentage(next) {
+  if (this.discountType === 'percentage' && this.discountValue > 100) {
+    this.invalidate('discountValue', 'Percentage discount cannot exceed 100');
+  }
+  next();
+});
+
 export default mongoose.models.Coupon || mongoose.model('Coupon', CouponSchema);

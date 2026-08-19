@@ -2,22 +2,23 @@
 // Fetch registered users from Clerk for admin dashboard
 
 import { clerkClient } from '@clerk/nextjs/server';
-import { verifyToken } from '../../lib/authMiddleware';
+import { verifyAdmin } from '../../lib/authMiddleware';
 
 export default async function handler(req, res) {
+    res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'GET') {
         return res.status(405).json({ success: false, message: 'Method not allowed' });
     }
 
     // Verify admin JWT token (same token used by all admin dashboard APIs)
-    const auth = verifyToken(req);
+    const auth = verifyAdmin(req);
     if (!auth.valid || auth.user?.role !== 'admin') {
         return res.status(401).json({ success: false, message: auth.error || 'Unauthorized' });
     }
 
     try {
-        const limit = parseInt(req.query.limit) || 50;
-        const offset = parseInt(req.query.offset) || 0;
+        const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 50));
+        const offset = Math.max(0, Math.min(100000, parseInt(req.query.offset, 10) || 0));
 
         // Clerk v6+: clerkClient is an async function that must be awaited
         const client = await clerkClient();
@@ -51,7 +52,7 @@ export default async function handler(req, res) {
         console.error('Error fetching users:', error);
         return res.status(500).json({
             success: false,
-            message: error.message || 'Failed to fetch users',
+            message: 'Failed to fetch users',
         });
     }
 }

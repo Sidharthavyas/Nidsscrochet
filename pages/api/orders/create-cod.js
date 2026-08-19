@@ -1,247 +1,205 @@
-// pages/api/orders/create-cod.js
-// Create a Cash on Delivery order — bypasses Razorpay entirely
-// Supports both authenticated and guest checkout
-
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import { getAuth } from '@clerk/nextjs/server';
 import connectDB from '../../../lib/mongodb';
 import Order from '../../../models/Order';
 import Coupon from '../../../models/Coupon';
 import Product from '../../../models/Product';
-import mongoose from 'mongoose';
-import { sendOrderConfirmationEmail } from '../../../lib/email';
 import { computeShipping } from '../../../lib/shipping';
+import { sanitizeHTML, isValidEmail } from '../../../lib/security';
+import { enforceRateLimit } from '../../../lib/rateLimit';
+import { resolveCheckoutAccess } from '../../../lib/orderAccess';
+import { createCodOrderTransaction, OrderBusinessError, sendOrderConfirmationOnce } from '../../../lib/orderService';
 
-// ── Simple rate limiter (per IP, 5 COD orders/min) ─────────────────────
-const rateLimitMap = new Map();
-const RATE_LIMIT_WINDOW = 60_000;
-const RATE_LIMIT_MAX = 5; // Stricter for COD (no payment friction to deter spam)
+const MAX_LINE_ITEMS = 30;
+const MAX_QTY_PER_ITEM = 20;
 
-function checkRateLimit(ip) {
-    const now = Date.now();
-    const entry = rateLimitMap.get(ip);
-    if (!entry || now - entry.start > RATE_LIMIT_WINDOW) {
-        rateLimitMap.set(ip, { start: now, count: 1 });
-        return true;
-    }
-    entry.count++;
-    return entry.count <= RATE_LIMIT_MAX;
+const money = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+
+function normalizeCustomer(customer, userId) {
+  return {
+    clerkUserId: userId || null,
+    name: sanitizeHTML(String(customer.name || '').trim()).slice(0, 200),
+    email: String(customer.email || '').trim().toLowerCase().slice(0, 320),
+    phone: sanitizeHTML(String(customer.phone || '').trim()).slice(0, 30),
+    address: sanitizeHTML(String(customer.address || '').trim()).slice(0, 1000),
+    addressLine1: sanitizeHTML(String(customer.addressLine1 || '').trim()).slice(0, 500),
+    city: sanitizeHTML(String(customer.city || '').trim()).slice(0, 100),
+    state: sanitizeHTML(String(customer.state || '').trim()).slice(0, 100),
+    pincode: sanitizeHTML(String(customer.pincode || '').trim()).slice(0, 10),
+    notes: sanitizeHTML(String(customer.notes || '').trim()).slice(0, 500),
+  };
 }
 
-setInterval(() => {
-    const now = Date.now();
-    for (const [ip, entry] of rateLimitMap) {
-        if (now - entry.start > RATE_LIMIT_WINDOW * 5) rateLimitMap.delete(ip);
-    }
-}, 5 * 60_000);
-
-
 export default async function handler(req, res) {
-    if (req.method !== 'POST') {
-        return res.status(405).json({ success: false, message: 'Method not allowed' });
+  if (req.method !== 'POST') return res.status(405).json({ success: false, message: 'Method not allowed' });
+  res.setHeader('Cache-Control', 'no-store');
+
+  const allowed = await enforceRateLimit(req, res, {
+    keyPrefix: 'cod_create_order',
+    points: 3,
+    duration: 10 * 60,
+    blockDuration: 10 * 60,
+    message: 'Too many COD checkout attempts. Please try again later.',
+  });
+  if (!allowed) return;
+
+  const { userId } = getAuth(req);
+  const isGuest = !userId;
+
+  try {
+    await connectDB();
+    const { items, customer, couponCode } = req.body || {};
+    const access = resolveCheckoutAccess(req);
+
+    if (access.checkoutHash) {
+      const existing = await Order.findOne({ checkoutTokenHash: access.checkoutHash }).select('+checkoutTokenHash');
+      if (existing) {
+        if (existing.paymentMethod !== 'cod') {
+          return res.status(409).json({ success: false, message: 'This checkout token was already used for another payment method' });
+        }
+        return res.status(200).json({
+          success: true,
+          orderId: existing.orderId,
+          dbOrderId: existing._id.toString(),
+          amount: existing.amount,
+          orderAccessToken: access.token,
+          idempotentReplay: true,
+        });
+      }
     }
 
-    // Rate limiting
-    const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || 'unknown';
-    if (!checkRateLimit(clientIp)) {
-        return res.status(429).json({ success: false, message: 'Too many requests. Please wait a moment.' });
+    if (!Array.isArray(items) || items.length === 0 || items.length > MAX_LINE_ITEMS || !customer) {
+      return res.status(400).json({ success: false, message: `Order must contain between 1 and ${MAX_LINE_ITEMS} items` });
     }
 
-    // Auth is OPTIONAL for guest checkout
-    const { userId } = getAuth(req);
-    const isGuest = !userId;
+    const sanitizedCustomer = normalizeCustomer(customer, userId);
+    if (!sanitizedCustomer.name) return res.status(400).json({ success: false, message: 'Customer name is required' });
+    if (!isValidEmail(sanitizedCustomer.email)) return res.status(400).json({ success: false, message: 'A valid email address is required' });
+    if (sanitizedCustomer.phone.replace(/\D/g, '').length < 10) return res.status(400).json({ success: false, message: 'A valid phone number is required' });
+    if (!sanitizedCustomer.address) return res.status(400).json({ success: false, message: 'Delivery address is required' });
+
+    const requested = new Map();
+    for (const item of items) {
+      const id = String(item?.productId || item?.id || '');
+      if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ success: false, message: 'One or more invalid product IDs' });
+      const quantity = Number(item?.quantity);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY_PER_ITEM) {
+        return res.status(400).json({ success: false, message: `Quantity must be between 1 and ${MAX_QTY_PER_ITEM}` });
+      }
+      requested.set(id, (requested.get(id) || 0) + quantity);
+      if (requested.get(id) > MAX_QTY_PER_ITEM) return res.status(400).json({ success: false, message: `Maximum quantity per product is ${MAX_QTY_PER_ITEM}` });
+    }
+
+    const productIds = [...requested.keys()];
+    const dbProducts = await Product.find({ _id: { $in: productIds }, active: true }).lean();
+    if (dbProducts.length !== productIds.length) return res.status(400).json({ success: false, message: 'One or more products are unavailable' });
+
+    const productMap = new Map(dbProducts.map((p) => [p._id.toString(), p]));
+    let subtotal = 0;
+    const resolvedItems = [];
+
+    for (const [id, quantity] of requested.entries()) {
+      const product = productMap.get(id);
+      if (!product?.cod_available) {
+        return res.status(400).json({ success: false, message: `Cash on Delivery is not available for "${product?.name || 'an item'}".` });
+      }
+      if (quantity > Number(product.stock || 0)) {
+        return res.status(409).json({ success: false, message: `Insufficient stock for "${product.name}".` });
+      }
+      const rawPrice = product.salePrice || product.price;
+      const unitPrice = money(parseFloat(String(rawPrice).replace(/[^0-9.]/g, '') || '0'));
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) return res.status(409).json({ success: false, message: `Invalid price for "${product.name}"` });
+
+      subtotal = money(subtotal + unitPrice * quantity);
+      resolvedItems.push({
+        productId: id,
+        name: product.name,
+        price: unitPrice,
+        quantity,
+        image: product.image || product.images?.[0] || '',
+        shipping_charges: product.shipping_charges ?? null,
+      });
+    }
+
+    let serverDiscount = 0;
+    let appliedCouponCode = null;
+    if (couponCode) {
+      const normalizedCode = String(couponCode).trim().toUpperCase().slice(0, 64);
+      const priorUseQuery = userId
+        ? { 'customer.clerkUserId': userId, couponCode: normalizedCode, couponCommitted: true }
+        : { 'customer.email': sanitizedCustomer.email, couponCode: normalizedCode, isGuest: true, couponCommitted: true };
+      if (await Order.exists(priorUseQuery)) return res.status(400).json({ success: false, message: 'You have already used this coupon code' });
+
+      const coupon = await Coupon.findOne({ code: normalizedCode, isActive: true }).lean();
+      if (!coupon || (coupon.validUntil && coupon.validUntil < new Date()) || (coupon.maxUses !== null && coupon.usageCount >= coupon.maxUses)) {
+        return res.status(400).json({ success: false, message: 'Invalid or expired coupon code' });
+      }
+      if (subtotal < Number(coupon.minOrderValue || 0)) {
+        return res.status(400).json({ success: false, message: `Minimum order value ₹${coupon.minOrderValue} required for this coupon` });
+      }
+      serverDiscount = coupon.discountType === 'percentage'
+        ? money(subtotal * (Number(coupon.discountValue) / 100))
+        : money(Math.min(Number(coupon.discountValue), subtotal));
+      appliedCouponCode = normalizedCode;
+    }
+
+    const discountedSubtotal = money(Math.max(0, subtotal - serverDiscount));
+    const serverShipping = money(computeShipping(resolvedItems, discountedSubtotal));
+    const serverAmount = money(discountedSubtotal + serverShipping);
+    if (serverAmount <= 0) return res.status(400).json({ success: false, message: 'Computed order amount must be greater than 0' });
+
+    const codOrderId = `COD_${Date.now()}_${crypto.randomBytes(12).toString('hex').toUpperCase()}`;
+
+    const order = await createCodOrderTransaction({
+      orderId: codOrderId,
+      amount: serverAmount,
+      currency: 'INR',
+      paymentMethod: 'cod',
+      isGuest,
+      shippingCharges: serverShipping,
+      couponCode: appliedCouponCode,
+      discountAmount: serverDiscount,
+      items: resolvedItems,
+      customer: sanitizedCustomer,
+      accessTokenHash: access.hash,
+      ...(access.checkoutHash ? { checkoutTokenHash: access.checkoutHash } : {}),
+    });
 
     try {
-        await connectDB();
-
-        const { items, customer, couponCode } = req.body;
-
-        if (!items || !Array.isArray(items) || items.length === 0 || !customer) {
-            return res.status(400).json({ success: false, message: 'Missing required fields' });
-        }
-
-        // ── Validate customer details ──────────────────────────────────────
-        if (!customer?.name?.trim()) {
-            return res.status(400).json({ success: false, message: 'Customer name is required' });
-        }
-        if (!customer?.email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())) {
-            return res.status(400).json({ success: false, message: 'A valid email address is required' });
-        }
-        if (!customer?.phone?.trim()) {
-            return res.status(400).json({ success: false, message: 'Phone number is required' });
-        }
-        if (!customer?.address?.trim()) {
-            return res.status(400).json({ success: false, message: 'Delivery address is required' });
-        }
-
-        // Sanitize customer input
-        const sanitizedCustomer = {
-            clerkUserId: userId || null,
-            name: customer.name.trim().slice(0, 200),
-            email: customer.email.trim().toLowerCase().slice(0, 320),
-            phone: customer.phone.trim().slice(0, 30),
-            address: customer.address.trim().slice(0, 1000),
-            addressLine1: (customer.addressLine1 || '').trim().slice(0, 500),
-            city: (customer.city || '').trim().slice(0, 100),
-            state: (customer.state || '').trim().slice(0, 100),
-            pincode: (customer.pincode || '').trim().slice(0, 10),
-            notes: (customer.notes || '').trim().slice(0, 500),
-        };
-
-        // Server-side price computation — never trust client-sent amounts
-        const productIds = items
-            .map((i) => i.productId || i.id)
-            .filter((id) => id && mongoose.Types.ObjectId.isValid(id));
-
-        if (productIds.length !== items.length) {
-            return res.status(400).json({ success: false, message: 'One or more invalid product IDs' });
-        }
-
-        const dbProducts = await Product.find({ _id: { $in: productIds }, active: true }).lean();
-
-        if (dbProducts.length !== productIds.length) {
-            return res.status(400).json({ success: false, message: 'One or more products are unavailable' });
-        }
-
-        // Build a lookup map
-        const productMap = Object.fromEntries(dbProducts.map((p) => [p._id.toString(), p]));
-
-        // Compute subtotal from DB prices
-        let subtotal = 0;
-        const resolvedItems = [];
-        for (const item of items) {
-            const id = (item.productId || item.id).toString();
-            const dbProduct = productMap[id];
-            if (!dbProduct) {
-                return res.status(400).json({ success: false, message: `Product not found: ${id}` });
-            }
-            const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
-            const rawPrice = dbProduct.salePrice || dbProduct.price;
-            const unitPrice = parseFloat(String(rawPrice).replace(/[^0-9.]/g, '') || '0');
-
-            // Stock validation — reject upfront before creating order
-            if (qty > (dbProduct.stock ?? 0)) {
-                return res.status(409).json({
-                    success: false,
-                    message: `Insufficient stock for "${dbProduct.name}". Only ${dbProduct.stock ?? 0} available.`,
-                });
-            }
-
-            subtotal += unitPrice * qty;
-            resolvedItems.push({
-                productId: id,
-                name: dbProduct.name,
-                price: unitPrice,
-                quantity: qty,
-                image: dbProduct.image || (dbProduct.images?.[0] ?? ''),
-                shipping_charges: dbProduct.shipping_charges ?? null,
-            });
-        }
-
-        // Validate and compute coupon discount server-side
-        let serverDiscount = 0;
-        let appliedCouponCode = null;
-
-        if (couponCode) {
-            const normalizedCode = String(couponCode).toUpperCase().trim();
-
-            // Per-user/guest coupon abuse prevention
-            const couponQuery = userId
-                ? { 'customer.clerkUserId': userId, couponCode: normalizedCode, status: { $in: ['paid', 'processing', 'shipped', 'delivered'] } }
-                : { 'customer.email': sanitizedCustomer.email, couponCode: normalizedCode, isGuest: true, status: { $in: ['paid', 'processing', 'shipped', 'delivered'] } };
-
-            const alreadyUsed = await Order.findOne(couponQuery);
-            if (alreadyUsed) {
-                return res.status(400).json({ success: false, message: 'You have already used this coupon code' });
-            }
-
-            const coupon = await Coupon.findOne({ code: normalizedCode, isActive: true });
-            if (!coupon) {
-                return res.status(400).json({ success: false, message: 'Invalid or expired coupon code' });
-            }
-            if (coupon.maxUses !== null && coupon.usageCount >= coupon.maxUses) {
-                return res.status(400).json({ success: false, message: 'This coupon has reached its usage limit' });
-            }
-            if (coupon.validUntil && new Date() > new Date(coupon.validUntil)) {
-                return res.status(400).json({ success: false, message: 'This coupon has expired' });
-            }
-            if (subtotal < (coupon.minOrderValue || 0)) {
-                return res
-                    .status(400)
-                    .json({ success: false, message: `Minimum order value ₹${coupon.minOrderValue} required for this coupon` });
-            }
-
-            if (coupon.discountType === 'percentage') {
-                serverDiscount = (subtotal * coupon.discountValue) / 100;
-            } else {
-                serverDiscount = Math.min(coupon.discountValue, subtotal);
-            }
-            appliedCouponCode = normalizedCode;
-        }
-
-        // Compute server-side shipping (< ₹500 → ₹80, ₹500–799 → ₹50, ≥ ₹800 → free)
-        const discountedSubtotal = subtotal - serverDiscount;
-       const serverShipping = computeShipping(resolvedItems, discountedSubtotal);
-        const serverAmount = Math.max(0, discountedSubtotal + serverShipping);
-
-        // Generate a unique COD order ID using cryptographically random bytes
-        const codOrderId = `COD_${Date.now()}_${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-
-
-        const order = await Order.create({
-            orderId: codOrderId,
-            amount: serverAmount,
-            currency: 'INR',
-            status: 'pending',
-            paymentMethod: 'cod',
-            isGuest,
-            shippingCharges: serverShipping,
-            couponCode: appliedCouponCode,
-            discountAmount: serverDiscount,
-            items: resolvedItems,
-            customer: sanitizedCustomer,
-        });
-
-        // Send confirmation email asynchronously (never block the response)
-        sendOrderConfirmationEmail(order, order.customer, 'cod').catch((err) =>
-            console.error('[email] Failed to send COD confirmation:', err)
-        );
-
-        // Increment coupon usage count if applied
-        if (appliedCouponCode) {
-            Coupon.findOneAndUpdate(
-                { code: appliedCouponCode },
-                { $inc: { usageCount: 1 } }
-            ).catch((err) => console.error('Failed to increment coupon usage:', err));
-        }
-
-        // Atomic stock deduction with guard against overselling
-        for (const item of resolvedItems) {
-            if (item.productId) {
-                const updated = await Product.findOneAndUpdate(
-                    { _id: item.productId, stock: { $gte: item.quantity } },
-                    { $inc: { stock: -item.quantity } },
-                    { new: true }
-                );
-                if (!updated) {
-                    // Rollback: cancel the order rather than silently oversell
-                    await Order.findByIdAndUpdate(order._id, { status: 'cancelled' });
-                    return res.status(409).json({
-                        success: false,
-                        message: `"${item.name}" is out of stock. Your order has been cancelled.`,
-                    });
-                }
-            }
-        }
-
-        return res.status(201).json({
-            success: true,
-            orderId: order.orderId,
-            dbOrderId: order._id.toString(),
-            amount: serverAmount,
-        });
-    } catch (error) {
-        console.error('COD order creation error:', error?.message || 'Unknown error');
-        return res.status(500).json({ success: false, message: 'Failed to create COD order' });
+      await sendOrderConfirmationOnce(order._id, 'cod');
+    } catch (err) {
+      console.error('[email] Failed to send COD confirmation:', err?.message || err);
     }
+
+    return res.status(201).json({
+      success: true,
+      orderId: order.orderId,
+      dbOrderId: order._id.toString(),
+      amount: serverAmount,
+      orderAccessToken: access.token,
+    });
+  } catch (error) {
+    console.error('[create-cod] Error:', error?.message || error);
+    if (error instanceof OrderBusinessError) {
+      if (error.code === 'DUPLICATE_ORDER') {
+        const access = resolveCheckoutAccess(req);
+        if (access.checkoutHash) {
+          const existing = await Order.findOne({ checkoutTokenHash: access.checkoutHash }).select('+checkoutTokenHash');
+          if (existing?.paymentMethod === 'cod') {
+            return res.status(200).json({
+              success: true,
+              orderId: existing.orderId,
+              dbOrderId: existing._id.toString(),
+              amount: existing.amount,
+              orderAccessToken: access.token,
+              idempotentReplay: true,
+            });
+          }
+        }
+      }
+      return res.status(error.status || 409).json({ success: false, message: error.message });
+    }
+    return res.status(500).json({ success: false, message: 'Failed to create COD order' });
+  }
 }

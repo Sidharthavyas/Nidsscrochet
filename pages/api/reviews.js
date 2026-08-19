@@ -1,157 +1,102 @@
 import mongoose from 'mongoose';
 import { getAuth } from '@clerk/nextjs/server';
-import { RateLimiterMemory } from 'rate-limiter-flexible';
 import connectDB from '../../lib/mongodb';
 import Review from '../../models/Review';
-import { verifyToken } from '../../lib/authMiddleware';
-import validator from 'validator';
-
-// ✅ FIX: Rate-limit reviews — 3 per hour per IP
-const reviewLimiter = new RateLimiterMemory({
-  points: 3,
-  duration: 60 * 60, // 1 hour
-});
+import Order from '../../models/Order';
+import Product from '../../models/Product';
+import { verifyAdmin } from '../../lib/authMiddleware';
+import { enforceRateLimit } from '../../lib/rateLimit';
+import { sanitizeHTML } from '../../lib/security';
 
 export default async function handler(req, res) {
-    await connectDB();
+  await connectDB();
 
-    // ===== GET: Fetch reviews for a product =====
-    if (req.method === 'GET') {
-        try {
-            const { productId } = req.query;
-
-            if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
-                return res.status(400).json({ success: false, message: 'Valid productId is required' });
-            }
-
-            const reviews = await Review.find({ productId })
-                .sort({ createdAt: -1 })
-                .lean();
-
-            // Compute stats
-            const reviewCount = reviews.length;
-            let averageRating = 0;
-            const distribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
-
-            if (reviewCount > 0) {
-                let total = 0;
-                reviews.forEach((r) => {
-                    total += r.rating;
-                    distribution[r.rating] = (distribution[r.rating] || 0) + 1;
-                });
-                averageRating = Math.round((total / reviewCount) * 10) / 10;
-            }
-
-            return res.status(200).json({
-                success: true,
-                reviews: JSON.parse(JSON.stringify(reviews)),
-                averageRating,
-                reviewCount,
-                distribution,
-            });
-        } catch (error) {
-            console.error('Error fetching reviews:', error);
-            return res.status(500).json({ success: false, message: 'Failed to fetch reviews' });
-        }
+  if (req.method === 'GET') {
+    try {
+      const { productId } = req.query;
+      if (!mongoose.Types.ObjectId.isValid(String(productId || ''))) {
+        return res.status(400).json({ success: false, message: 'Valid productId is required' });
+      }
+      const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 50));
+      const reviews = await Review.find({ productId }).sort({ createdAt: -1 }).limit(limit).lean();
+      const stats = await Review.aggregate([
+        { $match: { productId: new mongoose.Types.ObjectId(productId) } },
+        { $group: { _id: '$rating', count: { $sum: 1 } } },
+      ]);
+      const distribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+      let reviewCount = 0;
+      let total = 0;
+      for (const row of stats) {
+        distribution[row._id] = row.count;
+        reviewCount += row.count;
+        total += row._id * row.count;
+      }
+      const averageRating = reviewCount ? Math.round((total / reviewCount) * 10) / 10 : 0;
+      return res.status(200).json({ success: true, reviews, averageRating, reviewCount, distribution });
+    } catch (error) {
+      console.error('[reviews/get] Error:', error?.message || error);
+      return res.status(500).json({ success: false, message: 'Failed to fetch reviews' });
     }
+  }
 
-    // ===== POST: Submit a new review =====
-    if (req.method === 'POST') {
-        // ✅ FIX: Require authentication to submit reviews
-        const { userId } = getAuth(req);
-        if (!userId) {
-            return res.status(401).json({ success: false, message: 'Sign in to leave a review' });
-        }
+  if (req.method === 'POST') {
+    const { userId } = getAuth(req);
+    if (!userId) return res.status(401).json({ success: false, message: 'Sign in to leave a review' });
 
-        // ✅ FIX: Rate-limit per IP to prevent spam
-        const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress;
-        try {
-            await reviewLimiter.consume(ip);
-        } catch {
-            return res.status(429).json({ success: false, message: 'Too many reviews. Please try again later.' });
-        }
+    const allowed = await enforceRateLimit(req, res, {
+      keyPrefix: 'review_submit',
+      points: 3,
+      duration: 60 * 60,
+      key: userId,
+      message: 'Too many review submissions. Please try again later.',
+    });
+    if (!allowed) return;
 
-        try {
-            const { productId, name, rating, comment } = req.body;
+    try {
+      const { productId, name, rating, comment } = req.body || {};
+      if (!mongoose.Types.ObjectId.isValid(String(productId || ''))) return res.status(400).json({ success: false, message: 'Valid productId is required' });
+      if (!(await Product.exists({ _id: productId, active: true }))) return res.status(404).json({ success: false, message: 'Product not found' });
 
-            // Validate productId
-            if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
-                return res.status(400).json({ success: false, message: 'Valid productId is required' });
-            }
+      const purchased = await Order.exists({
+        'customer.clerkUserId': userId,
+        'items.productId': String(productId),
+        $or: [
+          {
+            paymentMethod: 'online',
+            paymentVerified: true,
+            status: { $in: ['paid', 'processing', 'shipped', 'delivered'] },
+          },
+          { paymentMethod: 'cod', status: 'delivered' },
+        ],
+      });
+      if (!purchased) return res.status(403).json({ success: false, message: 'Only customers who purchased this product can review it' });
 
-            // ✅ FIX: Prevent duplicate reviews from the same user on the same product
-            const existing = await Review.findOne({ productId, clerkUserId: userId });
-            if (existing) {
-                return res.status(409).json({ success: false, message: 'You have already reviewed this product' });
-            }
+      if (typeof name !== 'string' || !name.trim() || name.trim().length > 80) return res.status(400).json({ success: false, message: 'A valid name is required' });
+      const ratingNum = Number(rating);
+      if (!Number.isInteger(ratingNum) || ratingNum < 1 || ratingNum > 5) return res.status(400).json({ success: false, message: 'Rating must be an integer between 1 and 5' });
 
-            // Validate name
-            if (!name || typeof name !== 'string' || name.trim().length === 0) {
-                return res.status(400).json({ success: false, message: 'Name is required' });
-            }
-            if (name.trim().length > 80) {
-                return res.status(400).json({ success: false, message: 'Name is too long' });
-            }
-
-            // Validate rating
-            const ratingNum = Number(rating);
-            if (!ratingNum || ratingNum < 1 || ratingNum > 5 || !Number.isInteger(ratingNum)) {
-                return res.status(400).json({ success: false, message: 'Rating must be an integer between 1 and 5' });
-            }
-
-            // Sanitize comment
-            const sanitizedComment = comment
-                ? validator.escape(validator.trim(comment)).substring(0, 1000)
-                : '';
-            const sanitizedName = validator.escape(validator.trim(name)).substring(0, 80);
-
-            const review = await Review.create({
-                productId,
-                clerkUserId: userId, // ✅ Link review to authenticated user
-                name: sanitizedName,
-                rating: ratingNum,
-                comment: sanitizedComment,
-            });
-
-            return res.status(201).json({
-                success: true,
-                review: JSON.parse(JSON.stringify(review)),
-            });
-        } catch (error) {
-            console.error('Error creating review:', error);
-            if (error.name === 'ValidationError') {
-                const messages = Object.values(error.errors).map((e) => e.message);
-                return res.status(400).json({ success: false, message: messages.join(', ') });
-            }
-            return res.status(500).json({ success: false, message: 'Failed to submit review' });
-        }
+      const sanitizedName = sanitizeHTML(name).trim().slice(0, 80);
+      const sanitizedComment = typeof comment === 'string' ? sanitizeHTML(comment).trim().slice(0, 1000) : '';
+      const review = await Review.create({ productId, clerkUserId: userId, name: sanitizedName, rating: ratingNum, comment: sanitizedComment });
+      return res.status(201).json({ success: true, review });
+    } catch (error) {
+      console.error('[reviews/post] Error:', error?.message || error);
+      if (error.code === 11000) return res.status(409).json({ success: false, message: 'You have already reviewed this product' });
+      if (error.name === 'ValidationError') return res.status(400).json({ success: false, message: 'Invalid review data' });
+      return res.status(500).json({ success: false, message: 'Failed to submit review' });
     }
+  }
 
-    // ===== DELETE: Admin can delete a review =====
-    if (req.method === 'DELETE') {
-        try {
-            const auth = verifyToken(req);
-            if (!auth.valid) {
-                return res.status(401).json({ success: false, message: 'Unauthorized' });
-            }
+  if (req.method === 'DELETE') {
+    const auth = verifyAdmin(req);
+    if (!auth.valid) return res.status(401).json({ success: false, message: auth.error || 'Unauthorized' });
+    const { id } = req.query;
+    if (!mongoose.Types.ObjectId.isValid(String(id || ''))) return res.status(400).json({ success: false, message: 'Valid review id is required' });
+    const deleted = await Review.findByIdAndDelete(id);
+    if (!deleted) return res.status(404).json({ success: false, message: 'Review not found' });
+    return res.status(200).json({ success: true, message: 'Review deleted' });
+  }
 
-            const { id } = req.query;
-            if (!id || !mongoose.Types.ObjectId.isValid(id)) {
-                return res.status(400).json({ success: false, message: 'Valid review id is required' });
-            }
-
-            const deleted = await Review.findByIdAndDelete(id);
-            if (!deleted) {
-                return res.status(404).json({ success: false, message: 'Review not found' });
-            }
-
-            return res.status(200).json({ success: true, message: 'Review deleted' });
-        } catch (error) {
-            console.error('Error deleting review:', error);
-            return res.status(500).json({ success: false, message: 'Failed to delete review' });
-        }
-    }
-
-    res.setHeader('Allow', ['GET', 'POST', 'DELETE']);
-    return res.status(405).json({ success: false, message: `Method ${req.method} not allowed` });
+  res.setHeader('Allow', ['GET', 'POST', 'DELETE']);
+  return res.status(405).json({ success: false, message: 'Method not allowed' });
 }

@@ -155,10 +155,7 @@ function AdminDashboard() {
   const fetchOrders = useCallback(async () => {
     setOrdersLoading(true);
     try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch(`/api/orders?status=${ordersFilter}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/orders?status=${ordersFilter}`);
       const data = await res.json();
       if (data.success) setOrders(data.data);
     } catch (error) {
@@ -171,10 +168,7 @@ function AdminDashboard() {
   const fetchUsers = useCallback(async () => {
     setUsersLoading(true);
     try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch('/api/users', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch('/api/users');
       const data = await res.json();
       if (data.success) setUsers(data.data);
     } catch (error) {
@@ -187,10 +181,8 @@ function AdminDashboard() {
   // Revalidate homepage after product changes
   const triggerRevalidation = async () => {
     try {
-      const token = localStorage.getItem('adminToken');
       await fetch('/api/revalidate', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
       });
     } catch (err) {
       console.error('Revalidation failed (non-critical):', err);
@@ -199,10 +191,9 @@ function AdminDashboard() {
 
   const updateOrderStatus = async (orderId, newStatus) => {
     try {
-      const token = localStorage.getItem('adminToken');
       const res = await fetch('/api/orders', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId, status: newStatus }),
       });
       const data = await res.json();
@@ -225,12 +216,10 @@ function AdminDashboard() {
     }
 
     try {
-      const token = localStorage.getItem('adminToken');
       const response = await fetch('/api/products/inventory', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ id: productId, stock: Math.floor(stock) }),
       });
@@ -275,10 +264,7 @@ function AdminDashboard() {
   const fetchCoupons = useCallback(async () => {
     setCouponsLoading(true);
     try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch('/api/coupons', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await fetch('/api/coupons');
       const data = await res.json();
       if (data.success) {
         setCoupons(data.data);
@@ -305,12 +291,10 @@ function AdminDashboard() {
   const handleCouponSubmit = async (e) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('adminToken');
       const res = await fetch('/api/coupons', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify(couponFormData)
       });
@@ -333,12 +317,10 @@ function AdminDashboard() {
 
   const handleCouponToggle = async (id, currentStatus) => {
     try {
-      const token = localStorage.getItem('adminToken');
       const res = await fetch('/api/coupons', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({ id, isActive: !currentStatus })
       });
@@ -351,10 +333,8 @@ function AdminDashboard() {
   const handleDeleteCoupon = async (id) => {
     if (!window.confirm('Delete this coupon?')) return;
     try {
-      const token = localStorage.getItem('adminToken');
       const res = await fetch(`/api/coupons?id=${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         setMessage({ type: 'success', text: '✓ Coupon deleted!' });
@@ -462,7 +442,6 @@ function AdminDashboard() {
     setMessage({ type: '', text: '' });
 
     try {
-      const token = localStorage.getItem('adminToken');
       const formDataToSend = new FormData();
 
       formDataToSend.append('category', formData.category);
@@ -509,7 +488,6 @@ function AdminDashboard() {
       const response = await fetch(url, {
         method,
         headers: {
-          Authorization: `Bearer ${token}`,
         },
         body: formDataToSend,
       });
@@ -545,13 +523,11 @@ function AdminDashboard() {
     e.preventDefault();
 
     try {
-      const token = localStorage.getItem('adminToken');
 
       const response = await fetch('/api/categories', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           ...categoryFormData,
@@ -582,12 +558,10 @@ function AdminDashboard() {
     if (!confirm('Are you sure you want to delete this product?')) return;
 
     try {
-      const token = localStorage.getItem('adminToken');
 
       const response = await fetch(`/api/products?id=${id}&permanent=true`, {
         method: 'DELETE',
         headers: {
-          Authorization: `Bearer ${token}`,
         },
       });
 
@@ -610,12 +584,10 @@ function AdminDashboard() {
     if (!confirm('Delete this category? Products in this category will remain but category will be removed.')) return;
 
     try {
-      const token = localStorage.getItem('adminToken');
 
       const response = await fetch(`/api/categories?id=${id}`, {
         method: 'DELETE',
         headers: {
-          Authorization: `Bearer ${token}`,
         },
       });
 
@@ -633,8 +605,8 @@ function AdminDashboard() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('adminToken');
+  const handleLogout = async () => {
+    try { await fetch('/api/auth', { method: 'DELETE' }); } catch (_) {}
     router.push('/admin');
   };
 
@@ -683,13 +655,11 @@ function AdminDashboard() {
     setMessage({ type: '', text: '' });
 
     try {
-      const token = localStorage.getItem('adminToken');
 
       const response = await fetch('/api/banner', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           text: bannerText,
@@ -704,7 +674,6 @@ function AdminDashboard() {
         try {
           await fetch('/api/revalidate', {
             method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
           });
         } catch (_) {
           // Revalidation is best-effort — don't block success message

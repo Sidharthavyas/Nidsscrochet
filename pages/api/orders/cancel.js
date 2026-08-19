@@ -1,59 +1,49 @@
-// pages/api/orders/cancel.js
-// Cancel a pending/created order (user dismissed the payment modal)
-// Supports both authenticated users and guest checkout
-
 import { getAuth } from '@clerk/nextjs/server';
 import connectDB from '../../../lib/mongodb';
 import Order from '../../../models/Order';
+import { enforceRateLimit } from '../../../lib/rateLimit';
+import { hasValidOrderAccess } from '../../../lib/orderAccess';
 
 export default async function handler(req, res) {
-    if (req.method !== 'POST') {
-        return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  res.setHeader('Cache-Control', 'no-store');
+
+  const allowed = await enforceRateLimit(req, res, {
+    keyPrefix: 'order_cancel',
+    points: 12,
+    duration: 5 * 60,
+  });
+  if (!allowed) return;
+
+  const { userId } = getAuth(req);
+
+  try {
+    await connectDB();
+    const { razorpayOrderId } = req.body || {};
+    if (typeof razorpayOrderId !== 'string' || !razorpayOrderId.trim()) {
+      return res.status(400).json({ error: 'razorpayOrderId is required' });
     }
 
-    // Auth is OPTIONAL for guest checkout
-    const { userId } = getAuth(req);
+    const order = await Order.findOne({ orderId: razorpayOrderId.trim() }).select('+accessTokenHash');
+    if (!order) return res.status(200).json({ success: true, message: 'No pending order to cancel' });
 
-    try {
-        await connectDB();
-
-        const { razorpayOrderId, email } = req.body;
-
-        if (!razorpayOrderId) {
-            return res.status(400).json({ error: 'razorpayOrderId is required' });
-        }
-
-        // Build query: authenticated user uses userId, guest uses email
-        const cancelQuery = {
-            orderId: razorpayOrderId,
-            status: { $in: ['pending', 'created'] },
-        };
-
-        if (userId) {
-            cancelQuery['customer.clerkUserId'] = userId;
-        } else if (email) {
-            cancelQuery['customer.email'] = email.trim().toLowerCase();
-            cancelQuery.isGuest = true;
-        }
-        // If no userId and no email, still allow cancel by orderId alone
-        // (the Razorpay modal dismiss sends this — the order was just created seconds ago)
-
-        const result = await Order.updateOne(
-            cancelQuery,
-            { $set: { status: 'cancelled' } }
-        );
-
-        if (result.modifiedCount === 0) {
-            // Either doesn't exist, already paid, or already cancelled — all safe
-            console.log(`[cancel] No-op for order ${razorpayOrderId} (may be already paid/cancelled)`);
-            return res.status(200).json({ success: true, message: 'No pending order to cancel' });
-        }
-
-        console.log(`[cancel] Order ${razorpayOrderId} cancelled by ${userId ? 'user ' + userId : 'guest'}`);
-
-        return res.status(200).json({ success: true, message: 'Order cancelled' });
-    } catch (error) {
-        console.error('[cancel] Error:', error?.message || 'Unknown');
-        return res.status(500).json({ error: 'Failed to cancel order' });
+    const ownedByUser = Boolean(userId && order.customer?.clerkUserId === userId);
+    if (!ownedByUser && !hasValidOrderAccess(req, order)) {
+      return res.status(403).json({ error: 'Order access denied' });
     }
+
+    if (order.paymentMethod !== 'online' || !['pending', 'created'].includes(order.status) || order.paymentVerified) {
+      return res.status(200).json({ success: true, message: 'No pending order to cancel' });
+    }
+
+    await Order.updateOne(
+      { _id: order._id, paymentVerified: false, status: { $in: ['pending', 'created'] } },
+      { $set: { status: 'cancelled', failureReason: 'checkout_dismissed' } }
+    );
+
+    return res.status(200).json({ success: true, message: 'Order cancelled' });
+  } catch (error) {
+    console.error('[cancel] Error:', error?.message || error);
+    return res.status(500).json({ error: 'Failed to cancel order' });
+  }
 }

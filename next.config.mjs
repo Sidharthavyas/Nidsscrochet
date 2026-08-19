@@ -3,6 +3,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
+const inlineScripts = " 'unsafe-inline'";
 
 const nextConfig = {
   reactStrictMode: true,
@@ -29,7 +31,7 @@ const nextConfig = {
 
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
-    NEXT_PUBLIC_SITE_URL: 'https://www.Nidsscrochet.in',
+    NEXT_PUBLIC_SITE_URL: 'https://www.nidsscrochet.in',
   },
 
   // Compiler optimizations
@@ -95,21 +97,19 @@ const nextConfig = {
           },
           {
             key: 'Referrer-Policy',
-            value: 'origin-when-cross-origin'
+            value: 'strict-origin-when-cross-origin'
           },
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()'
           },
           {
-            // H-1: 'unsafe-inline' removed from script-src.
-            // Per-request nonce is injected by middleware.js and consumed at render time
-            // via <Script nonce={nonce}> or next/headers in Server Components.
-            // This static fallback (no nonce) keeps API/static routes safe.
+            // Pages Router ISR/static pages need inline bootstrap scripts. Keep unsafe-eval dev-only.
+            // User-supplied HTML is still escaped/sanitized server-side; object-src stays disabled.
             key: 'Content-Security-Policy',
             value: `
               default-src 'self';
-              script-src 'self' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://*.clerk.accounts.dev https://*.clerk.com https://clerk.Nidsscrochet.in https://challenges.cloudflare.com https://checkout.razorpay.com https://api.razorpay.com;
+              script-src 'self'${inlineScripts}${devEval} https://www.googletagmanager.com https://www.google-analytics.com https://*.clerk.accounts.dev https://*.clerk.com https://clerk.Nidsscrochet.in https://challenges.cloudflare.com https://checkout.razorpay.com https://api.razorpay.com;
               style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
               img-src 'self' data: https: blob:;
               font-src 'self' https://checkout.razorpay.com https://fonts.gstatic.com;
@@ -117,6 +117,7 @@ const nextConfig = {
               frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.clerk.accounts.dev https://*.clerk.com https://clerk.Nidsscrochet.in https://challenges.cloudflare.com https://*.juspay.in;
               worker-src 'self' blob:;
               frame-ancestors 'self';
+              object-src 'none';
               base-uri 'self';
               form-action 'self' https://api.razorpay.com;
             `.replace(/\s{2,}/g, ' ').trim()
@@ -127,4 +128,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default nextConfig;

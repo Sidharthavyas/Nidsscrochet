@@ -1,169 +1,104 @@
 import mongoose from 'mongoose';
-import { verifyToken } from '../../lib/authMiddleware';
+import { verifyAdmin } from '../../lib/authMiddleware';
 import connectDB from '../../lib/mongodb';
 import Coupon from '../../models/Coupon';
 
+function parseBoolean(value, field) {
+  if (typeof value === 'boolean') return value;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  throw new Error(`${field} must be a boolean`);
+}
+
+function parseCouponInput(body, partial = false, currentType = null) {
+  const updates = {};
+  if (!partial || body.code !== undefined) {
+    const code = String(body.code || '').trim().toUpperCase();
+    if (!code || code.length > 64 || !/^[A-Z0-9_-]+$/.test(code)) throw new Error('Coupon code must use only letters, numbers, _ or -');
+    updates.code = code;
+  }
+  if (!partial || body.discountType !== undefined) {
+    if (!['percentage', 'fixed'].includes(body.discountType)) throw new Error('Invalid discount type');
+    updates.discountType = body.discountType;
+  }
+  if (!partial || body.discountValue !== undefined) {
+    const value = Number(body.discountValue);
+    const effectiveType = updates.discountType || currentType || body.discountType;
+    if (!Number.isFinite(value) || value < 0 || value > 10_000_000 || (effectiveType === 'percentage' && value > 100)) throw new Error('Invalid discount value');
+    updates.discountValue = value;
+  }
+  if (body.minOrderValue !== undefined) {
+    const value = Number(body.minOrderValue);
+    if (!Number.isFinite(value) || value < 0 || value > 10_000_000) throw new Error('Invalid minimum order value');
+    updates.minOrderValue = value;
+  }
+  if (body.isActive !== undefined) updates.isActive = parseBoolean(body.isActive, 'isActive');
+  if (body.maxUses !== undefined) {
+    if (body.maxUses === '' || body.maxUses === null) updates.maxUses = null;
+    else {
+      const value = Number(body.maxUses);
+      if (!Number.isInteger(value) || value < 1 || value > 1_000_000) throw new Error('Invalid max uses');
+      updates.maxUses = value;
+    }
+  }
+  if (body.validUntil !== undefined) {
+    if (!body.validUntil) updates.validUntil = null;
+    else {
+      const value = new Date(body.validUntil);
+      if (Number.isNaN(value.getTime())) throw new Error('Invalid expiry date');
+      updates.validUntil = value;
+    }
+  }
+  return updates;
+}
+
 export default async function handler(req, res) {
-    const { method, query } = req;
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  const auth = verifyAdmin(req);
+  if (!auth.valid) return res.status(401).json({ success: false, message: auth.error || 'Unauthorized' });
 
-    // SECURITY: Restrict CORS to known origins — never use wildcard '*'
-    // SECURITY NOTE: All coupon operations require admin auth (no public coupon listing)
-    // This is intentional — coupon codes should not be enumerable via API
-    const allowedOrigins = [process.env.NEXT_PUBLIC_SITE_URL || 'https://www.nidsscrochet.in', 'http://localhost:3000'];
-    const origin = req.headers.origin;
-    if (allowedOrigins.includes(origin)) {
-        res.setHeader('Access-Control-Allow-Origin', origin);
-    }
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  try {
+    await connectDB();
 
-    if (method === 'OPTIONS') {
-        return res.status(200).end();
+    if (req.method === 'GET') {
+      const coupons = await Coupon.find({}).sort({ createdAt: -1 }).limit(500).lean();
+      return res.status(200).json({ success: true, count: coupons.length, data: coupons });
     }
 
-    try {
-        await connectDB();
-
-        // ===== PROTECTED ROUTES - REQUIRE AUTHENTICATION =====
-        const auth = verifyToken(req);
-
-        if (!auth.valid) {
-            return res.status(401).json({
-                success: false,
-                message: 'Unauthorized. Admin access required.',
-            });
-        }
-
-        // ===== GET: Fetch all coupons =====
-        if (method === 'GET') {
-            const coupons = await Coupon.find({}).sort({ createdAt: -1 });
-
-            return res.status(200).json({
-                success: true,
-                count: coupons.length,
-                data: coupons,
-            });
-        }
-
-        // ===== POST: Create coupon =====
-        if (method === 'POST') {
-            const { code, discountType, discountValue, minOrderValue, isActive, maxUses, validUntil } = req.body;
-
-            if (!code || !discountType || discountValue === undefined) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Code, discount type, and value are required',
-                });
-            }
-
-            const existingCoupon = await Coupon.findOne({ code: code.trim().toUpperCase() });
-
-            if (existingCoupon) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Coupon code already exists',
-                });
-            }
-
-            const coupon = await Coupon.create({
-                code: code.trim().toUpperCase(),
-                discountType,
-                discountValue: Number(discountValue),
-                minOrderValue: Number(minOrderValue) || 0,
-                isActive: isActive !== undefined ? isActive : true,
-                maxUses: maxUses ? Number(maxUses) : null,
-                validUntil: validUntil ? new Date(validUntil) : null,
-            });
-
-            return res.status(201).json({
-                success: true,
-                message: 'Coupon created successfully',
-                data: coupon,
-            });
-        }
-
-        // ===== PUT: Update coupon =====
-        if (method === 'PUT') {
-            const { id, isActive } = req.body;
-
-            if (!id || !mongoose.Types.ObjectId.isValid(id)) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Valid coupon ID is required',
-                });
-            }
-
-            const updates = {};
-
-            if (isActive !== undefined) updates.isActive = isActive;
-            // Admin might just want to toggle isActive for now. We can expand this later if needed.
-
-            const coupon = await Coupon.findByIdAndUpdate(
-                id,
-                { $set: updates },
-                { new: true, runValidators: true }
-            );
-
-            if (!coupon) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Coupon not found',
-                });
-            }
-
-            return res.status(200).json({
-                success: true,
-                message: 'Coupon updated successfully',
-                data: coupon,
-            });
-        }
-
-        // ===== DELETE: Remove coupon =====
-        if (method === 'DELETE') {
-            const { id } = query;
-
-            if (!id || !mongoose.Types.ObjectId.isValid(id)) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Valid coupon ID is required',
-                });
-            }
-
-            const coupon = await Coupon.findByIdAndDelete(id);
-
-            if (!coupon) {
-                return res.status(404).json({
-                    success: false,
-                    message: 'Coupon not found',
-                });
-            }
-
-            return res.status(200).json({
-                success: true,
-                message: 'Coupon deleted successfully',
-                data: coupon,
-            });
-        }
-
-        res.setHeader('Allow', ['GET', 'POST', 'PUT', 'DELETE']);
-        return res.status(405).json({
-            success: false,
-            message: `Method ${method} not allowed`,
-        });
-    } catch (error) {
-        console.error('❌ Coupon API Error:', error);
-
-        if (error.code === 11000) {
-            return res.status(400).json({
-                success: false,
-                message: 'Coupon code already exists',
-            });
-        }
-
-        return res.status(500).json({
-            success: false,
-            message: 'Internal server error',
-            error: process.env.NODE_ENV === 'development' ? error.message : 'Something went wrong',
-        });
+    if (req.method === 'POST') {
+      let data;
+      try { data = parseCouponInput(req.body || {}); }
+      catch (error) { return res.status(400).json({ success: false, message: error.message }); }
+      const coupon = await Coupon.create(data);
+      return res.status(201).json({ success: true, message: 'Coupon created successfully', data: coupon });
     }
+
+    if (req.method === 'PUT') {
+      const { id } = req.body || {};
+      if (!mongoose.Types.ObjectId.isValid(String(id || ''))) return res.status(400).json({ success: false, message: 'Valid coupon ID is required' });
+      const existing = await Coupon.findById(id).lean();
+      if (!existing) return res.status(404).json({ success: false, message: 'Coupon not found' });
+      let updates;
+      try { updates = parseCouponInput(req.body || {}, true, existing.discountType); }
+      catch (error) { return res.status(400).json({ success: false, message: error.message }); }
+      delete updates.code; // code identity is immutable after creation
+      const coupon = await Coupon.findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true });
+      if (!coupon) return res.status(404).json({ success: false, message: 'Coupon not found' });
+      return res.status(200).json({ success: true, message: 'Coupon updated successfully', data: coupon });
+    }
+
+    if (req.method === 'DELETE') {
+      const { id } = req.query;
+      if (!mongoose.Types.ObjectId.isValid(String(id || ''))) return res.status(400).json({ success: false, message: 'Valid coupon ID is required' });
+      const coupon = await Coupon.findByIdAndDelete(id);
+      if (!coupon) return res.status(404).json({ success: false, message: 'Coupon not found' });
+      return res.status(200).json({ success: true, message: 'Coupon deleted successfully', data: coupon });
+    }
+
+    return res.status(405).json({ success: false, message: 'Method not allowed' });
+  } catch (error) {
+    console.error('[coupons] Error:', error?.message || error);
+    if (error.code === 11000) return res.status(409).json({ success: false, message: 'Coupon code already exists' });
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
 }

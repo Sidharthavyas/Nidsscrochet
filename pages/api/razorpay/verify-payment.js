@@ -1,177 +1,172 @@
-// pages/api/razorpay/verify-payment.js
 import crypto from 'crypto';
 import { getAuth } from '@clerk/nextjs/server';
 import connectDB from '../../../lib/mongodb';
 import Order from '../../../models/Order';
-import Coupon from '../../../models/Coupon';
-import Product from '../../../models/Product';
-import { sendOrderConfirmationEmail } from '../../../lib/email';
+import { enforceRateLimit } from '../../../lib/rateLimit';
+import { hasValidOrderAccess } from '../../../lib/orderAccess';
+import { ensureCapturedPayment, createIdempotentRefund } from '../../../lib/razorpay';
+import {
+  finalizePaidOrder,
+  markRefundFailed,
+  markRefundPending,
+  OrderBusinessError,
+  sendOrderConfirmationOnce,
+  settleProcessedRefund,
+} from '../../../lib/orderService';
+
+function safeSignatureEqual(expected, received) {
+  if (typeof received !== 'string' || !/^[a-f0-9]{64}$/i.test(received)) return false;
+  const left = Buffer.from(expected, 'hex');
+  const right = Buffer.from(received, 'hex');
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+
+function refundKey(orderId) {
+  return `refund_${crypto.createHash('sha256').update(String(orderId)).digest('hex').slice(0, 40)}`;
+}
+
+async function refundCapturedPayment(order, paymentId, reason) {
+  await markRefundPending({
+    orderId: order._id,
+    paymentId,
+    reason,
+    markFailed: true,
+  });
+
+  try {
+    const refund = await createIdempotentRefund({
+      paymentId,
+      amountPaise: Math.round(order.amount * 100),
+      idempotencyKey: refundKey(order.orderId),
+      reason,
+    });
+
+    await markRefundPending({
+      orderId: order._id,
+      paymentId,
+      refund,
+      reason,
+      markFailed: true,
+    });
+
+    if (refund.status === 'processed') {
+      await settleProcessedRefund({
+        refundId: refund.id,
+        paymentId,
+        amountPaise: refund.amount ?? Math.round(order.amount * 100),
+      });
+    }
+    return refund;
+  } catch (error) {
+    await markRefundFailed({ paymentId }).catch(() => {});
+    throw error;
+  }
+}
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  res.setHeader('Cache-Control', 'no-store');
 
-  // Auth is OPTIONAL — guest checkout doesn't have a userId
+  const allowed = await enforceRateLimit(req, res, {
+    keyPrefix: 'razorpay_verify',
+    points: 12,
+    duration: 5 * 60,
+    message: 'Too many payment verification attempts. Please try again shortly.',
+  });
+  if (!allowed) return;
+
   const { userId } = getAuth(req);
 
   try {
-    await connectDB();
-
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-      return res.status(400).json({ error: 'Missing payment details' });
+    if (!process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(503).json({ error: 'Payment verification is not configured' });
     }
 
-    // ── 1. Verify HMAC SHA256 signature ────────────────────────────────
-    const body = razorpay_order_id + '|' + razorpay_payment_id;
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+    if (![razorpay_order_id, razorpay_payment_id, razorpay_signature].every((v) => typeof v === 'string' && v.trim())) {
+      return res.status(400).json({ error: 'Missing payment details' });
+    }
+    if (razorpay_order_id.length > 100 || razorpay_payment_id.length > 100 || razorpay_signature.length > 128) {
+      return res.status(400).json({ error: 'Invalid payment details' });
+    }
+
+    await connectDB();
+    const order = await Order.findOne({ orderId: razorpay_order_id }).select('+accessTokenHash');
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+
+    const ownedByUser = Boolean(userId && order.customer?.clerkUserId === userId);
+    const guestAccess = hasValidOrderAccess(req, order);
+    if (!ownedByUser && !guestAccess) return res.status(403).json({ error: 'Order access denied' });
+
     const expectedSignature = crypto
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-      .update(body)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex');
 
-    if (expectedSignature !== razorpay_signature) {
-      console.error(`[verify-payment] SIGNATURE MISMATCH for order ${razorpay_order_id}`);
-      // Mark as failed atomically — only if still pending/created
-      await Order.updateOne(
-        { orderId: razorpay_order_id, status: { $in: ['pending', 'created'] } },
-        { $set: { status: 'failed' } }
-      );
+    if (!safeSignatureEqual(expectedSignature, razorpay_signature)) {
+      console.warn(`[verify-payment] Rejected invalid signature for order ${razorpay_order_id}`);
       return res.status(400).json({ error: 'Invalid payment signature' });
     }
 
-    // ── 2. Atomic state transition: pending/created → paid ─────────────
-    //    Build query: if userId present, verify ownership; if guest, skip user check
-    const updateQuery = {
-      orderId: razorpay_order_id,
-      status: { $in: ['pending', 'created'] },
-    };
+    const expectedAmountPaise = Math.round(order.amount * 100);
+    await ensureCapturedPayment(razorpay_payment_id, razorpay_order_id, expectedAmountPaise);
 
-    // If logged in, verify the order belongs to this user
-    if (userId) {
-      updateQuery['customer.clerkUserId'] = userId;
-    }
-    // For guests, we rely on the Razorpay signature as proof of payment ownership
-
-    const order = await Order.findOneAndUpdate(
-      updateQuery,
-      {
-        $set: {
-          paymentId: razorpay_payment_id,
-          signature: razorpay_signature,
-          status: 'paid',
-          paymentVerified: true,
-          paidAt: new Date(),
-          // If user just logged in mid-checkout, link the order to their account
-          ...(userId && { 'customer.clerkUserId': userId, isGuest: false }),
-        },
-      },
-      { new: true }
-    );
-
-    if (!order) {
-      // Could be already paid (by webhook), or not found
-      const existing = await Order.findOne({ orderId: razorpay_order_id }).lean();
-      if (existing && existing.status === 'paid') {
-        // Already marked paid (likely by webhook) — return success
-        console.log(`[verify-payment] Order ${razorpay_order_id} already paid (webhook race won)`);
-        return res.status(200).json({
-          success: true,
-          orderId: existing.orderId,
-          paymentId: existing.paymentId || razorpay_payment_id,
-          amount: existing.amount,
-          alreadyProcessed: true,
-        });
-      }
-      console.error(`[verify-payment] Order not found or unauthorized: ${razorpay_order_id}, user: ${userId || 'guest'}`);
-      return res.status(404).json({ error: 'Order not found or unauthorized' });
-    }
-
-    console.log(`[verify-payment] ✅ Order ${razorpay_order_id} marked PAID for ${userId ? 'user ' + userId : 'guest'}`);
-
-    // ── 3. Increment coupon usage count ────────────────────────────────
-    if (order.couponCode) {
-      try {
-        await Coupon.findOneAndUpdate(
-          { code: order.couponCode.toUpperCase() },
-          { $inc: { usageCount: 1 } }
-        );
-      } catch (err) {
-        console.error('[verify-payment] Failed to increment coupon usage:', err);
-      }
-    }
-
-    // ── 4. Deduct stock — two-pass to prevent partial inventory corruption ─
-    //    Pass 1: attempt decrement for every item; record successes and failures.
-    //    Pass 2: if ANY item failed, roll back ALL previously-decremented items
-    //            before marking the order failed and returning the error.
-    if (order.items && order.items.length > 0) {
-      const decremented = []; // { productId, quantity } items already decremented
-      const stockErrors = []; // names of items that ran out
-
-      for (const item of order.items) {
-        if (!item.productId) continue;
-        try {
-          const updated = await Product.findOneAndUpdate(
-            { _id: item.productId, stock: { $gte: item.quantity } },
-            { $inc: { stock: -Math.abs(item.quantity) } },
-            { new: true }
-          );
-          if (!updated) {
-            stockErrors.push(item.name || String(item.productId));
-          } else {
-            decremented.push({ productId: item.productId, quantity: item.quantity });
-          }
-        } catch (err) {
-          console.error('[verify-payment] Failed to deduct stock for', item.productId, err?.message || 'Unknown');
-          stockErrors.push(item.name || String(item.productId));
-        }
-      }
-
-      if (stockErrors.length > 0) {
-        // Roll back every item that was successfully decremented in this pass
-        for (const { productId, quantity } of decremented) {
-          try {
-            await Product.findByIdAndUpdate(productId, { $inc: { stock: Math.abs(quantity) } });
-          } catch (err) {
-            console.error('[verify-payment] ROLLBACK FAILED for', productId, err?.message);
-          }
-        }
-
-        // Mark order failed — customer will need a manual refund
-        await Order.findByIdAndUpdate(order._id, { status: 'failed' });
-        const outOfStock = stockErrors.join('", "');
-        console.error(`[verify-payment] STOCK EXHAUSTED for "${outOfStock}", order ${order.orderId} marked failed; ${decremented.length} item(s) rolled back`);
-        return res.status(409).json({
-          error: `"${outOfStock}" is out of stock. Payment will be refunded automatically by Razorpay.`,
-        });
-      }
-    }
-
-    // ── 5. Send confirmation email ─────────────────────────────────────
-    let emailResult = { success: false, reason: 'not_attempted' };
+    let outcome;
     try {
-      emailResult = await sendOrderConfirmationEmail(
-        order,
-        order.customer,
-        'online'
-      );
-      console.log('[verify-payment] Email result:', JSON.stringify(emailResult));
+      outcome = await finalizePaidOrder({
+        orderId: razorpay_order_id,
+        paymentId: razorpay_payment_id,
+        signature: razorpay_signature,
+        userId: userId || null,
+        eventKey: `callback:${razorpay_payment_id}`,
+      });
+    } catch (error) {
+      if (error instanceof OrderBusinessError && ['OUT_OF_STOCK', 'COUPON_UNAVAILABLE', 'COUPON_ALREADY_USED'].includes(error.code)) {
+        try {
+          const refund = await refundCapturedPayment(order, razorpay_payment_id, error.code.toLowerCase());
+          return res.status(409).json({
+            error: refund.status === 'processed'
+              ? `${error.message} Your captured payment has been fully refunded.`
+              : `${error.message} A full refund has been initiated.`,
+            refunded: refund.status === 'processed',
+            refundPending: refund.status !== 'processed',
+          });
+        } catch (refundError) {
+          console.error('[verify-payment] CRITICAL: refund request failed:', refundError?.message || refundError);
+          return res.status(503).json({
+            error: 'Payment was captured, but the order could not be fulfilled. Refund reconciliation is required; please contact support with your Order ID.',
+            refundPending: true,
+          });
+        }
+      }
+      if (error instanceof OrderBusinessError && error.code === 'REFUND_IN_PROGRESS') {
+        return res.status(409).json({ error: 'This payment is already being refunded.', refundPending: true });
+      }
+      throw error;
+    }
+
+    try {
+      await sendOrderConfirmationOnce(outcome.order._id, 'online');
     } catch (err) {
-      console.error('[verify-payment] Email send error:', err?.message || err);
-      emailResult = { success: false, error: err?.message };
+      console.error('[verify-payment] Confirmation email failed:', err?.message || err);
     }
 
     return res.status(200).json({
       success: true,
-      orderId: order.orderId,
-      paymentId: order.paymentId,
-      amount: order.amount,
-      emailSent: emailResult.success,
+      orderId: outcome.order.orderId,
+      paymentId: outcome.order.paymentId || razorpay_payment_id,
+      amount: outcome.order.amount,
+      alreadyProcessed: !outcome.newlyFinalized,
     });
   } catch (error) {
-    console.error('[verify-payment] Error:', error?.message || 'Unknown error');
+    console.error('[verify-payment] Error:', error?.message || error);
+    if (error instanceof OrderBusinessError) return res.status(error.status || 409).json({ error: error.message });
+    if (error?.code === 'PAYMENT_NOT_CAPTURED') {
+      return res.status(409).json({ error: 'Payment is still being confirmed. Please check your order again shortly.' });
+    }
+    if (['PAYMENT_ORDER_MISMATCH', 'PAYMENT_AMOUNT_MISMATCH'].includes(error?.code)) {
+      return res.status(400).json({ error: 'Payment details do not match this order' });
+    }
     return res.status(500).json({ error: 'Payment verification failed' });
   }
 }

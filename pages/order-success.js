@@ -17,7 +17,11 @@ export default function OrderSuccess() {
       return;
     }
 
-    fetch(`/api/razorpay/get-order?orderId=${orderId}`)
+    const accessToken = sessionStorage.getItem(`orderAccess:${orderId}`);
+    fetch(`/api/razorpay/get-order?orderId=${encodeURIComponent(orderId)}`, {
+      headers: accessToken ? { 'X-Order-Access-Token': accessToken } : {},
+      cache: 'no-store',
+    })
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data?.order) setOrder(data.order);
@@ -45,7 +49,7 @@ export default function OrderSuccess() {
         `}</style>
       </Head>
 
-      <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--page-bg)' }}>
         <Navbar />
 
         <div style={{ maxWidth: '460px', margin: '0 auto', padding: '2.5rem 1rem 3rem' }}>

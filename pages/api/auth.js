@@ -1,117 +1,105 @@
-import { generateToken, verifyToken } from '../../lib/authMiddleware';
-import { RateLimiterMemory } from 'rate-limiter-flexible';
+import crypto from 'crypto';
+import {
+  clearAdminSessionCookie,
+  generateToken,
+  setAdminSessionCookie,
+  verifyAdmin,
+} from '../../lib/authMiddleware';
+import { enforceRateLimit, getClientIp } from '../../lib/rateLimit';
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
-if (!ADMIN_USERNAME || !ADMIN_PASSWORD) {
-  console.error('⚠️ WARNING: Admin credentials not configured!');
+function safeEqual(a, b) {
+  const left = crypto.createHash('sha256').update(String(a || ''), 'utf8').digest();
+  const right = crypto.createHash('sha256').update(String(b || ''), 'utf8').digest();
+  return crypto.timingSafeEqual(left, right);
 }
 
-// ✅ FIX: Brute-force protection — 5 attempts per 15 minutes per IP
-const loginLimiter = new RateLimiterMemory({
-  points: 5,
-  duration: 60 * 15, // 15 minutes window
-  blockDuration: 60 * 15, // block for 15 minutes after limit reached
-});
+function sameOriginBrowserRequest(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+  const proto = String(req.headers['x-forwarded-proto'] || (process.env.NODE_ENV === 'production' ? 'https' : 'http'))
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (!host || !['http', 'https'].includes(proto)) return false;
+
+  try {
+    return new URL(origin).origin.toLowerCase() === `${proto}://${host}`;
+  } catch {
+    return false;
+  }
+}
 
 export default async function handler(req, res) {
   const { method } = req;
+  res.setHeader('Cache-Control', 'no-store');
 
-  // CORS: Only allow the app's own origin, not a wildcard
-  const origin = req.headers.origin;
-  const allowedOrigins = [
-    process.env.NEXT_PUBLIC_SITE_URL,
-    'http://localhost:3000',
-  ].filter(Boolean);
-  if (origin && allowedOrigins.includes(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
+  if (!sameOriginBrowserRequest(req)) {
+    return res.status(403).json({ success: false, message: 'Cross-site authentication request blocked' });
   }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (method === 'OPTIONS') return res.status(204).end();
 
-  if (method === 'OPTIONS') {
-    return res.status(200).end();
+  if (!ADMIN_USERNAME || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 12 || !process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    console.error('[auth] Admin authentication environment variables are missing');
+    return res.status(503).json({ success: false, message: 'Admin authentication is not configured' });
   }
 
-  // ===== LOGIN =====
   if (method === 'POST') {
-    // ✅ Apply rate limiting before even reading credentials
-    const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress;
-    try {
-      await loginLimiter.consume(ip);
-    } catch (rateLimitRes) {
-      const retrySecs = Math.ceil(rateLimitRes.msBeforeNext / 1000) || 900;
-      res.setHeader('Retry-After', String(retrySecs));
-      return res.status(429).json({
-        success: false,
-        message: `Too many login attempts. Try again in ${Math.ceil(retrySecs / 60)} minutes.`,
-      });
+    const ip = getClientIp(req);
+    const allowed = await enforceRateLimit(req, res, {
+      keyPrefix: 'admin_login',
+      points: 5,
+      duration: 15 * 60,
+      blockDuration: 15 * 60,
+      key: ip,
+      message: 'Too many login attempts. Please try again later.',
+    });
+    if (!allowed) return;
+
+    const { username, password } = req.body || {};
+    if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
+      return res.status(400).json({ success: false, message: 'Username and password are required' });
+    }
+    if (username.length > 128 || password.length > 256) {
+      return res.status(400).json({ success: false, message: 'Invalid credentials' });
     }
 
-    const { username, password } = req.body;
-
-    if (!username || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Username and password are required',
-      });
+    const usernameOk = safeEqual(username, ADMIN_USERNAME);
+    const passwordOk = safeEqual(password, ADMIN_PASSWORD);
+    if (!usernameOk || !passwordOk) {
+      return res.status(401).json({ success: false, message: 'Invalid username or password' });
     }
 
-    // Validate credentials against admin account
-    if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-      // Reset rate limit counter on successful login
-      loginLimiter.delete(ip).catch(() => {});
-
-      const token = generateToken(
-        {
-          username: ADMIN_USERNAME,
-          role: 'admin',
-        },
-        '7d'
-      );
-
-      return res.status(200).json({
-        success: true,
-        message: 'Login successful',
-        token: token,
-        user: {
-          username: ADMIN_USERNAME,
-          role: 'admin',
-        },
-      });
-    } else {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid username or password',
-      });
-    }
-  }
-
-  // ===== VERIFY TOKEN =====
-  if (method === 'GET') {
-    const auth = verifyToken(req);
-
-    if (!auth.valid) {
-      return res.status(401).json({
-        success: false,
-        message: auth.error || 'Invalid or expired token',
-      });
-    }
+    const token = generateToken({ username: ADMIN_USERNAME, role: 'admin' }, '2h');
+    setAdminSessionCookie(res, token, 2 * 60 * 60);
 
     return res.status(200).json({
       success: true,
-      user: {
-        username: auth.user.username,
-        role: auth.user.role,
-      },
+      message: 'Login successful',
+      user: { username: ADMIN_USERNAME, role: 'admin' },
     });
   }
 
-  res.setHeader('Allow', ['GET', 'POST']);
-  return res.status(405).json({
-    success: false,
-    message: `Method ${method} not allowed`,
-  });
+  if (method === 'GET') {
+    const auth = verifyAdmin(req);
+    if (!auth.valid) {
+      return res.status(401).json({ success: false, message: auth.error || 'Invalid or expired session' });
+    }
+    return res.status(200).json({
+      success: true,
+      user: { username: auth.user.username, role: auth.user.role },
+    });
+  }
+
+  if (method === 'DELETE') {
+    clearAdminSessionCookie(res);
+    return res.status(200).json({ success: true, message: 'Logged out' });
+  }
+
+  res.setHeader('Allow', ['GET', 'POST', 'DELETE']);
+  return res.status(405).json({ success: false, message: `Method ${method} not allowed` });
 }

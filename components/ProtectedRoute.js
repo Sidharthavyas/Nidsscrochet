@@ -9,41 +9,26 @@ export default function ProtectedRoute({ children }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let mounted = true;
     const checkAuth = async () => {
-      const token = localStorage.getItem('adminToken');
-
-      if (!token) {
-        setIsLoading(false);
-        router.replace('/admin');
-        return;
-      }
-
       try {
-        const response = await fetch('/api/auth', {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
+        const response = await fetch('/api/auth', { method: 'GET', cache: 'no-store' });
         const data = await response.json();
-
+        if (!mounted) return;
         if (response.ok && data.success) {
           setIsAuthenticated(true);
         } else {
-          localStorage.removeItem('adminToken');
           router.replace('/admin');
         }
       } catch (error) {
         console.error('Auth check failed:', error);
-        localStorage.removeItem('adminToken');
-        router.replace('/admin');
+        if (mounted) router.replace('/admin');
       } finally {
-        setIsLoading(false);
+        if (mounted) setIsLoading(false);
       }
     };
-
     checkAuth();
+    return () => { mounted = false; };
   }, [router]);
 
   if (isLoading) {
@@ -64,6 +49,5 @@ export default function ProtectedRoute({ children }) {
   }
 
   if (!isAuthenticated) return null;
-
   return <>{children}</>;
 }

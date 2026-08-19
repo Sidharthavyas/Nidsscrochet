@@ -24,8 +24,7 @@ export default function AdminLogin() {
       });
       const data = await response.json();
 
-      if (data.success) {
-        localStorage.setItem('adminToken', data.token);
+      if (response.ok && data.success) {
         window.location.href = '/admin/dashboard';
       } else {
         setError(data.message || 'Login failed');

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useCart } from '@/context/CartContext';
 import { useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/router';
@@ -49,6 +49,8 @@ export default function Checkout() {
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const checkoutTokenRef = useRef(null);
+  const submissionInFlightRef = useRef(false);
 
   const cartTotal = getCartTotal();
   const shippingTotal = getShippingTotal();
@@ -130,15 +132,31 @@ export default function Checkout() {
     notes: notes.trim(),
   });
 
+  const getCheckoutToken = () => {
+    if (!checkoutTokenRef.current) {
+      checkoutTokenRef.current = window.crypto.randomUUID();
+    }
+    return checkoutTokenRef.current;
+  };
+
+  const releaseCheckoutLock = ({ resetToken = false } = {}) => {
+    submissionInFlightRef.current = false;
+    if (resetToken) checkoutTokenRef.current = null;
+  };
+
   // ─── COD Order Handler ───────────────────────────────────
   const handleCODOrder = async () => {
     setLoading(true);
     setError('');
+    const checkoutToken = getCheckoutToken();
 
     try {
       const res = await fetch('/api/orders/create-cod', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Checkout-Token': checkoutToken,
+        },
         body: JSON.stringify({
           items,
           couponCode: appliedCoupon?.code || null,
@@ -151,13 +169,16 @@ export default function Checkout() {
         throw new Error(data.message || 'Failed to create COD order');
       }
 
+      const accessToken = data.orderAccessToken || checkoutToken;
+      sessionStorage.setItem(`orderAccess:${data.orderId}`, accessToken);
       await saveUserProfile();
       clearCart();
-      router.push(`/order-success?orderId=${data.orderId}&paymentMethod=cod`);
+      router.push(`/order-success?orderId=${encodeURIComponent(data.orderId)}&paymentMethod=cod`);
     } catch (err) {
       console.error('COD order error:', err);
       setError(err.message || 'Something went wrong. Please try again.');
       setLoading(false);
+      releaseCheckoutLock(); // keep token so a network retry is idempotent
     }
   };
 
@@ -166,13 +187,17 @@ export default function Checkout() {
     setLoading(true);
     setError('');
 
-    let currentRazorpayOrderId = null; // Track for cancel/failure handling
+    const checkoutToken = getCheckoutToken();
+    let currentRazorpayOrderId = null;
+    let currentOrderAccessToken = checkoutToken;
 
     try {
-      // 1. Create Razorpay order via API (order is saved as "pending" in DB)
       const orderRes = await fetch('/api/razorpay/create-order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Checkout-Token': checkoutToken,
+        },
         body: JSON.stringify({
           items,
           couponCode: appliedCoupon?.code || null,
@@ -186,8 +211,9 @@ export default function Checkout() {
       }
 
       currentRazorpayOrderId = orderData.orderId;
+      currentOrderAccessToken = orderData.orderAccessToken || checkoutToken;
+      sessionStorage.setItem(`orderAccess:${currentRazorpayOrderId}`, currentOrderAccessToken);
 
-      // 2. Wait for Razorpay SDK, then open Checkout popup
       await loadRazorpaySDK();
 
       const options = {
@@ -199,11 +225,13 @@ export default function Checkout() {
         image: '/rose.webp',
         order_id: orderData.orderId,
         handler: async function (response) {
-          // 3. Verify payment on server — this is the ONLY path to "paid"
           try {
             const verifyRes = await fetch('/api/razorpay/verify-payment', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Order-Access-Token': currentOrderAccessToken,
+              },
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
@@ -213,19 +241,22 @@ export default function Checkout() {
 
             const verifyData = await verifyRes.json();
             if (!verifyRes.ok) {
-              throw new Error(verifyData.error || 'Payment verification failed');
+              if (verifyData.refunded || verifyData.refundPending) {
+                setError(verifyData.error || 'Payment could not be fulfilled. A refund is being processed.');
+              } else {
+                setError(verifyData.error || 'Payment confirmation is still processing. Please do not pay again; check your email or Orders page shortly.');
+              }
+              setLoading(false);
+              return;
             }
 
-            // 4. Success — clear cart and redirect
             await saveUserProfile();
             clearCart();
-            router.push(`/order-success?orderId=${verifyData.orderId}&paymentId=${verifyData.paymentId}`);
+            router.push(`/order-success?orderId=${encodeURIComponent(verifyData.orderId)}&paymentId=${encodeURIComponent(verifyData.paymentId || response.razorpay_payment_id)}`);
           } catch (err) {
             console.error('Payment verification error:', err);
-            // Payment was captured on Razorpay side — the webhook will
-            // eventually mark it paid. Redirect to success with a note.
-            clearCart();
-            router.push(`/order-success?orderId=${response.razorpay_order_id}&paymentId=${response.razorpay_payment_id}`);
+            setError('Your payment may have been received, but confirmation could not be completed. Please do not pay again. Check your email or Orders page shortly.');
+            setLoading(false);
           }
         },
         prefill: {
@@ -237,31 +268,30 @@ export default function Checkout() {
           shipping_address: address.trim(),
           order_notes: notes.trim(),
         },
-        theme: {
-          color: '#b93561',
-        },
+        theme: { color: '#b93561' },
         modal: {
-          // ── CRITICAL FIX: Cancel the pending order when user dismisses ──
           ondismiss: async function () {
             setLoading(false);
             if (currentRazorpayOrderId) {
               try {
                 await fetch('/api/orders/cancel', {
                   method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'X-Order-Access-Token': currentOrderAccessToken,
+                  },
                   body: JSON.stringify({ razorpayOrderId: currentRazorpayOrderId }),
                 });
               } catch (cancelErr) {
                 console.error('Failed to cancel order on dismiss:', cancelErr);
-                // Non-critical — the cron job will expire it in 30 minutes
               }
             }
+            releaseCheckoutLock({ resetToken: true });
           },
         },
       };
 
       const rzp = new window.Razorpay(options);
-      // ── CRITICAL FIX: Mark order as failed on payment failure ──
       rzp.on('payment.failed', async function (response) {
         setError(`Payment failed: ${response.error.description}`);
         setLoading(false);
@@ -269,32 +299,37 @@ export default function Checkout() {
           try {
             await fetch('/api/orders/cancel', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Order-Access-Token': currentOrderAccessToken,
+              },
               body: JSON.stringify({ razorpayOrderId: currentRazorpayOrderId }),
             });
           } catch (failErr) {
             console.error('Failed to mark order as failed:', failErr);
           }
         }
+        releaseCheckoutLock({ resetToken: true });
       });
       rzp.open();
     } catch (err) {
       console.error('Payment error:', err);
       setError(err.message || 'Something went wrong. Please try again.');
       setLoading(false);
+      releaseCheckoutLock(); // preserve token for an idempotent network retry
     }
   };
 
   // ─── Main Handler ─────────────────────────────────────────
   const handleProceedToPayment = async () => {
-    // Validate guest-specific fields
+    if (submissionInFlightRef.current) return;
+
     if (!isSignedIn) {
       if (!guestName.trim()) { setError('Please enter your name'); return; }
       if (!guestEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
         setError('Please enter a valid email address'); return;
       }
     }
-    // Validate delivery details
     if (!address.trim()) {
       setError('Please enter your delivery address');
       return;
@@ -303,13 +338,11 @@ export default function Checkout() {
       setError('Please enter a valid 10-digit phone number');
       return;
     }
-    setError('');
 
-    if (paymentMethod === 'cod') {
-      await handleCODOrder();
-    } else {
-      await handleOnlinePayment();
-    }
+    setError('');
+    submissionInFlightRef.current = true;
+    if (paymentMethod === 'cod') await handleCODOrder();
+    else await handleOnlinePayment();
   };
 
   // Loading state only

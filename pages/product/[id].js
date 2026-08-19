@@ -653,9 +653,8 @@ const handleBuyNow = useCallback(() => {
   return (
     <>
       <Head>
-        <title>
-          {product.name} | Buy Handcrafted Crochet | Nidsscrochet
-        </title>
+        <title>{`${product.name} | Buy Handcrafted Crochet | Nidsscrochet`}</title>
+
         <meta
           name="description"
           content={seoDescription}

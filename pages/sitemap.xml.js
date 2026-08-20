@@ -1,14 +1,11 @@
 // pages/sitemap.xml.js
-// Enhanced dynamic sitemap with image sitemap support
 import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
-import Category from '../models/Category';
 
-const SITE_URL = 'https://www.Nidsscrochet.in';
+const SITE_URL = 'https://www.nidsscrochet.in';
 
-function escapeXml(str) {
-  if (!str) return '';
-  return str
+function escapeXml(value = '') {
+  return String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -16,107 +13,112 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
-function generateSiteMap(products, categories) {
-  const now = new Date().toISOString();
+function toIsoDate(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
 
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset 
-  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
-  xmlns:xhtml="http://www.w3.org/1999/xhtml"
->
-  <!-- Homepage -->
-  <url>
-    <loc>${SITE_URL}</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
+function imageEntries(product) {
+  const images = Array.from(
+    new Set([
+      ...(Array.isArray(product.images) ? product.images : []),
+      product.image,
+    ].filter(Boolean))
+  );
+
+  return images
+    .map(
+      (image) => `
     <image:image>
-      <image:loc>${SITE_URL}/rose.webp</image:loc>
-      <image:title>Nidsscrochet - Handcrafted Crochet Creations</image:title>
-      <image:caption>Premium handmade crochet products by Nidhi Tripathi in Mumbai</image:caption>
-    </image:image>
-  </url>
-
-  <!-- Collections / Categories Section (hash links for SPA) -->
-  <url>
-    <loc>${SITE_URL}/#collections</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-
-  <!-- Individual Product Pages with Image Sitemaps -->
-${products
-      .map((product) => {
-        const productImages = product.images && product.images.length > 0
-          ? product.images
-          : product.image ? [product.image] : [];
-
-        const imageEntries = productImages
-          .map(
-            (img) => `    <image:image>
-      <image:loc>${escapeXml(img)}</image:loc>
-      <image:title>${escapeXml(product.name)} - Nidsscrochet</image:title>
+      <image:loc>${escapeXml(image)}</image:loc>
+      <image:title>${escapeXml(`${product.name} | Nidsscrochet`)}</image:title>
       <image:caption>${escapeXml(product.description || product.name)}</image:caption>
     </image:image>`
-          )
-          .join('\n');
+    )
+    .join('');
+}
 
-        return `  <url>
-    <loc>${SITE_URL}/product/${product._id}</loc>
-    <lastmod>${product.updatedAt || product.createdAt || now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-${imageEntries}
+function urlEntry({ loc, lastmod, images = '' }) {
+  return `
+  <url>
+    <loc>${escapeXml(loc)}</loc>${lastmod ? `
+    <lastmod>${escapeXml(lastmod)}</lastmod>` : ''}${images}
   </url>`;
-      })
-      .join('\n')}
+}
+
+function generateSitemap(products) {
+  const latestProductUpdate = products
+    .map((product) => toIsoDate(product.updatedAt || product.createdAt))
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+
+  const staticEntries = [
+    urlEntry({
+      loc: `${SITE_URL}/`,
+      lastmod: latestProductUpdate,
+    }),
+    urlEntry({
+      loc: `${SITE_URL}/privacy-policy`,
+    }),
+  ];
+
+  const productEntries = products.map((product) =>
+    urlEntry({
+      loc: `${SITE_URL}/product/${product._id}`,
+      lastmod: toIsoDate(product.updatedAt || product.createdAt),
+      images: imageEntries(product),
+    })
+  );
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>${[...staticEntries, ...productEntries].join('')}
 </urlset>`;
 }
 
 export async function getServerSideProps({ res }) {
   try {
-    // ★ Connect to DB directly to avoid self-fetch deadlock
     await connectDB();
 
-    // Fetch all products (select only needed fields for sitemap to be faster)
-    // We get images, name, description, updatedAt, createdAt
-    const products = await Product.find({}, 'name description image images updatedAt createdAt').lean();
+    const products = await Product.find(
+      { active: true },
+      'name description image images updatedAt createdAt'
+    )
+      .sort({ updatedAt: -1 })
+      .lean();
 
-    // If you had a Category model, you would fetch it here. 
-    // Since we don't have a separate Category model file visible yet, we'll extract from products or skip.
-    // For now, let's just use products.
-    const categories = [];
+    const sitemap = generateSitemap(products);
 
-    const sitemap = generateSiteMap(products, categories);
-
+    res.statusCode = 200;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader(
       'Cache-Control',
       'public, s-maxage=43200, stale-while-revalidate=86400'
     );
-    res.write(sitemap);
-    res.end();
+    res.end(sitemap);
 
     return { props: {} };
   } catch (error) {
     console.error('Sitemap generation error:', error);
 
-    // Fallback minimal sitemap
-    const basicSitemap = `<?xml version="1.0" encoding="UTF-8"?>
+    const fallbackSitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>${SITE_URL}</loc>
-    <lastmod>${new Date().toISOString()}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
+    <loc>${SITE_URL}/</loc>
+  </url>
+  <url>
+    <loc>${SITE_URL}/privacy-policy</loc>
   </url>
 </urlset>`;
 
+    res.statusCode = 200;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.write(basicSitemap);
-    res.end();
+    res.setHeader('Cache-Control', 'public, s-maxage=300');
+    res.end(fallbackSitemap);
 
     return { props: {} };
   }

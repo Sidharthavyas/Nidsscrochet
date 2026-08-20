@@ -12,8 +12,7 @@ export default function Document() {
         <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-        {/* Canonical URL for SEO */}
-        <link rel="canonical" href="https://www.Nidsscrochet.in" />
+
 
         {/* Google Search Console */}
         <meta name="google-site-verification" content="googleaf9e83b16acc72ba" />

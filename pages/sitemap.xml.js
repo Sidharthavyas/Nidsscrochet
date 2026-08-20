@@ -1,6 +1,7 @@
 // pages/sitemap.xml.js
 import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
+import { slugify } from '../lib/slug';
 
 const SITE_URL = 'https://www.nidsscrochet.in';
 
@@ -39,11 +40,13 @@ function imageEntries(product) {
     .join('');
 }
 
-function urlEntry({ loc, lastmod, images = '' }) {
+function urlEntry({ loc, lastmod, changefreq, priority, images = '' }) {
   return `
   <url>
     <loc>${escapeXml(loc)}</loc>${lastmod ? `
-    <lastmod>${escapeXml(lastmod)}</lastmod>` : ''}${images}
+    <lastmod>${escapeXml(lastmod)}</lastmod>` : ''}${changefreq ? `
+    <changefreq>${changefreq}</changefreq>` : ''}${priority ? `
+    <priority>${priority}</priority>` : ''}${images}
   </url>`;
 }
 
@@ -58,16 +61,39 @@ function generateSitemap(products) {
     urlEntry({
       loc: `${SITE_URL}/`,
       lastmod: latestProductUpdate,
+      changefreq: 'daily',
+      priority: '1.0',
+    }),
+    urlEntry({
+      loc: `${SITE_URL}/collections`,
+      lastmod: latestProductUpdate,
+      changefreq: 'weekly',
+      priority: '0.9',
     }),
     urlEntry({
       loc: `${SITE_URL}/privacy-policy`,
+      changefreq: 'yearly',
+      priority: '0.2',
     }),
   ];
 
+  // One entry per real category page.
+  const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
+  const categoryEntries = categories.map((name) =>
+    urlEntry({
+      loc: `${SITE_URL}/collections/${slugify(name)}`,
+      lastmod: latestProductUpdate,
+      changefreq: 'weekly',
+      priority: '0.8',
+    })
+  );
+
   const productEntries = products.map((product) =>
     urlEntry({
-      loc: `${SITE_URL}/product/${product._id}`,
+      loc: `${SITE_URL}/product/${product.slug || product._id}`,
       lastmod: toIsoDate(product.updatedAt || product.createdAt),
+      changefreq: 'weekly',
+      priority: '0.7',
       images: imageEntries(product),
     })
   );
@@ -76,7 +102,7 @@ function generateSitemap(products) {
 <urlset
   xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
->${[...staticEntries, ...productEntries].join('')}
+>${[...staticEntries, ...categoryEntries, ...productEntries].join('')}
 </urlset>`;
 }
 
@@ -86,7 +112,7 @@ export async function getServerSideProps({ res }) {
 
     const products = await Product.find(
       { active: true },
-      'name description image images updatedAt createdAt'
+      'name slug category description image images updatedAt createdAt'
     )
       .sort({ updatedAt: -1 })
       .lean();
@@ -109,6 +135,9 @@ export async function getServerSideProps({ res }) {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>${SITE_URL}/</loc>
+  </url>
+  <url>
+    <loc>${SITE_URL}/collections</loc>
   </url>
   <url>
     <loc>${SITE_URL}/privacy-policy</loc>

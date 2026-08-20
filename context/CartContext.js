@@ -7,6 +7,7 @@ const CartContext = createContext();
 const normalizeItem = (item) => ({
   ...item,
   id: item.id || item.productId,
+  slug: item.slug || null,
   // null = use tier, 0 = admin free. Don't collapse null → 0.
   shipping_charges: item.shipping_charges === 0
     ? 0
@@ -332,6 +333,7 @@ export const CartProvider = ({ children }) => {
 
     const cartItem = {
       id: product._id || product.id,
+      slug: product.slug || null,
       name: product.name || product.title,
       price: numericPrice,
       image: product.image || product.imageUrl,

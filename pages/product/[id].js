@@ -27,6 +27,7 @@ import {
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
 import Review from '../../models/Review';
+import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
 
 // ================================================
 // FORCE-UNLOCK SCROLLING — bulletproof helper
@@ -369,6 +370,7 @@ export default function ProductPage({
   error,
   reviews: initialReviews,
   reviewStats: initialStats,
+  relatedProducts = [],
 }) {
   const router = useRouter();
   const { addToCart } = useCart();
@@ -602,7 +604,52 @@ const handleBuyNow = useCallback(() => {
     const lastSpace = preview.lastIndexOf(' ');
     return `${preview.slice(0, lastSpace > 110 ? lastSpace : 158).trim()}…`;
   })();
-  const productUrl = `https://www.nidsscrochet.in/product/${product._id}`;
+  const canonicalPath = productPath(product);
+  const productUrl = `${SITE_URL}${canonicalPath}`;
+  const categorySlug = slugify(product.category);
+  const categoryUrl = `${SITE_URL}/collections/${categorySlug}`;
+  const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+
+  // Product-specific Q&A. Written as literal questions people type into Google
+  // and ask ChatGPT — this is what gets pulled into AI answers and "People also ask".
+  const makeDays = product.madeToOrderDays || 3;
+  const productFaqs = [
+    {
+      q: `Is the ${product.name} handmade?`,
+      a: `Yes. Every ${product.name} is crocheted by hand by Nidhi Tripathi at her home studio in Mumbai, India. No machines and no mass production are involved, so small variations between pieces are normal and part of the character.`,
+    },
+    {
+      q: `How much does the ${product.name} cost?`,
+      a: `The ${product.name} costs ₹${product.salePrice || product.price}${product.salePrice ? ` (reduced from ₹${product.price})` : ''}. ${
+        product.shipping_charges === 0
+          ? 'Shipping is free on this piece.'
+          : product.shipping_charges > 0
+            ? `Shipping is ₹${product.shipping_charges}.`
+            : 'Shipping is ₹80 under ₹500, ₹50 from ₹500 to ₹799, and free from ₹800.'
+      }`,
+    },
+    {
+      q: `How long does delivery take within India?`,
+      a: `Ready pieces are dispatched in 1–${makeDays} working days and typically arrive in 3–7 days depending on your city. Nidsscrochet ships pan-India from Mumbai.`,
+    },
+    {
+      q: `Can I get the ${product.name} in different colours?`,
+      a: `Yes. Custom colours and variations are available. Message Nidhi on WhatsApp at +91 90295 62156 with the colours or reference you have in mind and she will confirm the design, price and timeline before you order.`,
+    },
+    {
+      q: `How do I care for a crochet ${product.category?.toLowerCase() || 'piece'}?`,
+      a: product.careInstructions
+        || 'Keep it away from direct water and harsh sunlight. Dust it gently with a soft dry brush or a lint roller. If it needs more, spot-clean with a barely damp cloth and let it air dry flat.',
+    },
+    ...(product.cod_available
+      ? [{
+          q: `Is Cash on Delivery available for the ${product.name}?`,
+          a: `Yes, Cash on Delivery is available on this piece. You can also pay securely online with UPI, cards, netbanking or wallets through Razorpay.`,
+        }]
+      : []),
+  ];
   const whatsappCustomUrl = `https://wa.me/919029562156?text=${encodeURIComponent(`Hi Nidhi! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`)}`;
 
   const handleShare = async () => {
@@ -663,10 +710,7 @@ const handleBuyNow = useCallback(() => {
           name="keywords"
           content={`${product.name}, ${product.category}, buy ${product.category?.toLowerCase()} online, crochet ${product.category?.toLowerCase()}, handmade ${product.name?.toLowerCase()}, Nidsscrochet, crochet shop Mumbai, handcrafted gifts India`}
         />
-        <link
-          rel="canonical"
-          href={`https://www.nidsscrochet.in/product/${product._id}`}
-        />
+        <link rel="canonical" href={productUrl} />
         <meta
           name="robots"
           content="index, follow, max-image-preview:large"
@@ -674,10 +718,7 @@ const handleBuyNow = useCallback(() => {
         <meta name="author" content="Nidhi Tripathi" />
 
         <meta property="og:type" content="product" />
-        <meta
-          property="og:url"
-          content={`https://www.nidsscrochet.in/product/${product._id}`}
-        />
+        <meta property="og:url" content={productUrl} />
         <meta
           property="og:title"
           content={`${product.name} | Nidsscrochet`}
@@ -729,12 +770,12 @@ const handleBuyNow = useCallback(() => {
               '@graph': [
                 {
                   '@type': 'Product',
-                  '@id': `https://www.nidsscrochet.in/product/${product._id}#product`,
+                  '@id': `${productUrl}#product`,
                   name: product.name,
                   description: product.description,
                   image: productImages,
-                  sku: product._id,
-                  mpn: product._id,
+                  sku: product.slug || product._id,
+                  productID: product.slug || product._id,
                   brand: {
                     '@type': 'Brand',
                     name: 'Nidsscrochet',
@@ -745,16 +786,19 @@ const handleBuyNow = useCallback(() => {
                     url: 'https://www.nidsscrochet.in',
                   },
                   category: product.category,
-                  material: 'Premium cotton and acrylic yarn',
+                  material: product.material || 'Premium cotton and acrylic yarn',
+                  ...(product.dimensions ? { size: product.dimensions } : {}),
                   countryOfOrigin: 'IN',
+                  isHandmadeOrHandcrafted: true,
                   offers: {
                     '@type': 'Offer',
-                    url: `https://www.nidsscrochet.in/product/${product._id}`,
+                    url: productUrl,
                     priceCurrency: 'INR',
                     price:
                       (product.salePrice || product.price)
                         ?.toString()
                         .replace(/[^\d.]/g, '') || '0',
+                    priceValidUntil,
                     availability:
                       product.stock > 0
                         ? 'https://schema.org/InStock'
@@ -764,6 +808,45 @@ const handleBuyNow = useCallback(() => {
                     seller: {
                       '@type': 'Organization',
                       name: 'Nidsscrochet',
+                      url: SITE_URL,
+                    },
+                    // Google Merchant listings need these two or the rich result
+                    // shows warnings and can be dropped entirely.
+                    shippingDetails: {
+                      '@type': 'OfferShippingDetails',
+                      shippingRate: {
+                        '@type': 'MonetaryAmount',
+                        value: product.shipping_charges ?? 80,
+                        currency: 'INR',
+                      },
+                      shippingDestination: {
+                        '@type': 'DefinedRegion',
+                        addressCountry: 'IN',
+                      },
+                      deliveryTime: {
+                        '@type': 'ShippingDeliveryTime',
+                        handlingTime: {
+                          '@type': 'QuantitativeValue',
+                          minValue: 1,
+                          maxValue: product.madeToOrderDays || 3,
+                          unitCode: 'DAY',
+                        },
+                        transitTime: {
+                          '@type': 'QuantitativeValue',
+                          minValue: 3,
+                          maxValue: 7,
+                          unitCode: 'DAY',
+                        },
+                      },
+                    },
+                    hasMerchantReturnPolicy: {
+                      '@type': 'MerchantReturnPolicy',
+                      applicableCountry: 'IN',
+                      returnPolicyCategory:
+                        'https://schema.org/MerchantReturnFiniteReturnWindow',
+                      merchantReturnDays: 7,
+                      returnMethod: 'https://schema.org/ReturnByMail',
+                      returnFees: 'https://schema.org/FreeReturn',
                     },
                   },
                   ...(reviewStats.reviewCount > 0
@@ -777,6 +860,22 @@ const handleBuyNow = useCallback(() => {
                         bestRating: '5',
                         worstRating: '1',
                       },
+                      // Individual reviews let Google show quote snippets and give
+                      // answer engines something concrete to cite.
+                      review: reviews.slice(0, 10).map((r) => ({
+                        '@type': 'Review',
+                        reviewRating: {
+                          '@type': 'Rating',
+                          ratingValue: r.rating?.toString(),
+                          bestRating: '5',
+                          worstRating: '1',
+                        },
+                        author: { '@type': 'Person', name: r.name },
+                        datePublished: r.createdAt
+                          ? new Date(r.createdAt).toISOString().slice(0, 10)
+                          : undefined,
+                        reviewBody: r.comment || undefined,
+                      })),
                     }
                     : {}),
                 },
@@ -793,21 +892,33 @@ const handleBuyNow = useCallback(() => {
                       '@type': 'ListItem',
                       position: 2,
                       name: 'Collections',
-                      item: 'https://www.nidsscrochet.in/#collections',
+                      item: `${SITE_URL}/collections`,
                     },
                     {
                       '@type': 'ListItem',
                       position: 3,
                       name: product.category,
-                      item: 'https://www.nidsscrochet.in/#collections',
+                      item: categoryUrl,
                     },
                     {
                       '@type': 'ListItem',
                       position: 4,
                       name: product.name,
-                      item: `https://www.nidsscrochet.in/product/${product._id}`,
+                      item: productUrl,
                     },
                   ],
+                },
+                {
+                  '@type': 'FAQPage',
+                  '@id': `${productUrl}#faq`,
+                  mainEntity: productFaqs.map((item) => ({
+                    '@type': 'Question',
+                    name: item.q,
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: item.a,
+                    },
+                  })),
                 },
               ],
             }),
@@ -826,15 +937,12 @@ const handleBuyNow = useCallback(() => {
               Home
             </Link>
             <span className={styles.breadcrumbSeparator}>/</span>
-            <Link
-              href="/#collections"
-              className={styles.breadcrumbLink}
-            >
+            <Link href="/collections" className={styles.breadcrumbLink}>
               Collections
             </Link>
             <span className={styles.breadcrumbSeparator}>/</span>
             <Link
-              href="/#collections"
+              href={`/collections/${categorySlug}`}
               className={styles.breadcrumbLink}
             >
               {product.category}
@@ -1139,6 +1247,116 @@ const handleBuyNow = useCallback(() => {
             </div>
           </div>
         </div>
+
+        {/* ============ PRODUCT DETAILS TABLE (SEO / AEO) ============ */}
+        <section className={styles.specSection} aria-labelledby="product-details-heading">
+          <h2 id="product-details-heading" className={styles.specTitle}>
+            {product.name} — details
+          </h2>
+          <table className={styles.specTable}>
+            <tbody>
+              <tr>
+                <th scope="row">Product</th>
+                <td>{product.name}</td>
+              </tr>
+              <tr>
+                <th scope="row">Category</th>
+                <td>
+                  <Link href={`/collections/${categorySlug}`}>{product.category}</Link>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Price</th>
+                <td>
+                  ₹{product.salePrice || product.price}
+                  {product.salePrice && (
+                    <span className={styles.specStrike}> (was ₹{product.price})</span>
+                  )}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Material</th>
+                <td>{product.material || 'Premium cotton and acrylic yarn'}</td>
+              </tr>
+              {product.dimensions && (
+                <tr>
+                  <th scope="row">Approximate size</th>
+                  <td>{product.dimensions}</td>
+                </tr>
+              )}
+              <tr>
+                <th scope="row">Made by</th>
+                <td>Nidhi Tripathi, by hand in Mumbai, India</td>
+              </tr>
+              <tr>
+                <th scope="row">Dispatch time</th>
+                <td>1–{makeDays} working days</td>
+              </tr>
+              <tr>
+                <th scope="row">Delivery</th>
+                <td>Pan-India, typically 3–7 days after dispatch</td>
+              </tr>
+              <tr>
+                <th scope="row">Payment</th>
+                <td>
+                  UPI, cards, netbanking and wallets via Razorpay
+                  {product.cod_available ? ' · Cash on Delivery available' : ''}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Availability</th>
+                <td>{product.stock > 0 ? `In stock (${product.stock} available)` : 'Currently sold out — made to order on request'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        {/* ============ PRODUCT FAQ (AEO) ============ */}
+        <section className={styles.faqSectionProduct} aria-labelledby="product-faq-heading">
+          <h2 id="product-faq-heading" className={styles.specTitle}>
+            Questions about the {product.name}
+          </h2>
+          <div className={styles.faqListProduct}>
+            {productFaqs.map((item) => (
+              <details key={item.q} className={styles.faqItemProduct}>
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* ============ RELATED PRODUCTS (internal linking) ============ */}
+        {relatedProducts.length > 0 && (
+          <section className={styles.relatedSection} aria-labelledby="related-heading">
+            <h2 id="related-heading" className={styles.specTitle}>
+              More from {product.category}
+            </h2>
+            <div className={styles.relatedGrid}>
+              {relatedProducts.map((item) => (
+                <Link
+                  key={item._id}
+                  href={productPath(item)}
+                  className={styles.relatedCard}
+                >
+                  <div className={styles.relatedImageWrap}>
+                    <Image
+                      src={item.images?.[0] || item.image}
+                      alt={`${item.name} — handmade crochet by Nidsscrochet`}
+                      fill
+                      sizes="(max-width: 768px) 45vw, 22vw"
+                      style={{ objectFit: 'cover' }}
+                    />
+                  </div>
+                  <span className={styles.relatedName}>{item.name}</span>
+                  <span className={styles.relatedPrice}>
+                    ₹{item.salePrice || item.price}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* ============ REVIEWS SECTION ============ */}
         <div className={styles.reviewSection} ref={reviewSectionRef}>
@@ -1461,18 +1679,17 @@ export async function getStaticPaths() {
   try {
     await connectDB();
     const products = await Product.find({ active: true })
-      .select('_id')
+      .select('_id slug')
       .lean();
 
-    const paths = products.map((p) => ({
-      params: { id: p._id.toString() },
-    }));
+    // Pre-render the pretty slug URLs only. Old ObjectId URLs still resolve at
+    // request time via fallback: 'blocking' and are 301'd to the slug below.
+    const paths = products
+      .map((p) => p.slug || p._id.toString())
+      .filter(Boolean)
+      .map((id) => ({ params: { id } }));
 
-    return {
-      paths,
-      // 'blocking' = new/unlisted products SSR on first hit, then cache as static
-      fallback: 'blocking',
-    };
+    return { paths, fallback: 'blocking' };
   } catch (err) {
     console.error('getStaticPaths error:', err);
     return { paths: [], fallback: 'blocking' };
@@ -1485,18 +1702,40 @@ export async function getStaticProps({ params }) {
   try {
     await connectDB();
 
-    const [product, reviewsRaw] = await Promise.all([
-      Product.findById(id).lean(),
-      Review.find({ productId: id })
-        .sort({ createdAt: -1 })
-        .lean(),
-    ]);
+    // Look up by slug first; fall back to ObjectId for legacy links.
+    let product = await Product.findOne({ slug: id }).lean();
+
+    if (!product && isObjectId(id)) {
+      product = await Product.findById(id).lean();
+
+      // Legacy /product/<objectid> URL -> 301 to /product/<slug>.
+      // Permanent redirects pass ranking signals to the new URL.
+      if (product?.slug) {
+        return {
+          redirect: {
+            destination: `/product/${product.slug}`,
+            permanent: true,
+          },
+        };
+      }
+    }
 
     if (!product) {
-      return {
-        notFound: true, // returns 404 page — cleaner than passing error prop
-      };
+      return { notFound: true, revalidate: 60 };
     }
+
+    const [reviewsRaw, relatedRaw] = await Promise.all([
+      Review.find({ productId: product._id }).sort({ createdAt: -1 }).lean(),
+      Product.find({
+        active: true,
+        category: product.category,
+        _id: { $ne: product._id },
+      })
+        .select('_id slug name price salePrice image images')
+        .sort({ featured: -1, createdAt: -1 })
+        .limit(4)
+        .lean(),
+    ]);
 
     const reviewCount = reviewsRaw.length;
     let averageRating = 0;
@@ -1505,21 +1744,19 @@ export async function getStaticProps({ params }) {
       let total = 0;
       reviewsRaw.forEach((r) => {
         total += r.rating;
-        distribution[r.rating] =
-          (distribution[r.rating] || 0) + 1;
+        distribution[r.rating] = (distribution[r.rating] || 0) + 1;
       });
-      averageRating =
-        Math.round((total / reviewCount) * 10) / 10;
+      averageRating = Math.round((total / reviewCount) * 10) / 10;
     }
 
     return {
       props: {
         product: JSON.parse(JSON.stringify(product)),
         reviews: JSON.parse(JSON.stringify(reviewsRaw)),
+        relatedProducts: JSON.parse(JSON.stringify(relatedRaw)),
         reviewStats: { averageRating, reviewCount, distribution },
         error: null,
       },
-      // Fallback: re-generate every 2 min (on-demand revalidation handles immediate updates)
       revalidate: 120,
     };
   } catch (err) {
@@ -1529,13 +1766,14 @@ export async function getStaticProps({ params }) {
         error: 'Failed to load product',
         product: null,
         reviews: [],
+        relatedProducts: [],
         reviewStats: {
           averageRating: 0,
           reviewCount: 0,
           distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
         },
       },
-      revalidate: 60, // retry sooner on error
+      revalidate: 60,
     };
   }
 }

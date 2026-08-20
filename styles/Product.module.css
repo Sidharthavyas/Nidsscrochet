@@ -421,3 +421,178 @@
 }
 
 .starBarLabel { color: var(--muted); }
+
+/* ============================================================
+   SEO / AEO SECTIONS — spec table, product FAQ, related items
+   ============================================================ */
+
+.specSection,
+.faqSectionProduct,
+.relatedSection {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 2.75rem 1.25rem 0;
+}
+
+.relatedSection {
+  max-width: 1180px;
+  padding-bottom: 1rem;
+}
+
+.specTitle {
+  font-size: clamp(1.2rem, 3vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 1.25rem;
+  color: #241c1f;
+}
+
+.specTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+}
+
+.specTable th,
+.specTable td {
+  text-align: left;
+  padding: 0.85rem 0.5rem;
+  border-bottom: 1px solid #eee3dc;
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.specTable th {
+  width: 38%;
+  font-weight: 600;
+  color: #6c6064;
+}
+
+.specTable td {
+  color: #241c1f;
+}
+
+.specTable a {
+  color: #b93561;
+  text-decoration: none;
+}
+
+.specTable a:hover {
+  text-decoration: underline;
+}
+
+.specStrike {
+  color: #a2969a;
+  text-decoration: line-through;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 520px) {
+  .specTable th {
+    width: 45%;
+  }
+  .specTable th,
+  .specTable td {
+    font-size: 0.88rem;
+    padding: 0.7rem 0.35rem;
+  }
+}
+
+/* ---------- product FAQ ---------- */
+
+.faqListProduct {
+  border-top: 1px solid #eee3dc;
+}
+
+.faqItemProduct {
+  border-bottom: 1px solid #eee3dc;
+}
+
+.faqItemProduct summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 1.05rem 2.25rem 1.05rem 0;
+  font-weight: 600;
+  font-size: 0.96rem;
+  position: relative;
+  color: #241c1f;
+}
+
+.faqItemProduct summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqItemProduct summary::after {
+  content: '+';
+  position: absolute;
+  right: 0.3rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.3rem;
+  font-weight: 400;
+  color: #b93561;
+}
+
+.faqItemProduct[open] summary::after {
+  content: '–';
+}
+
+.faqItemProduct p {
+  margin: 0;
+  padding: 0 0 1.2rem;
+  color: #5c5054;
+  line-height: 1.78;
+  font-size: 0.93rem;
+}
+
+/* ---------- related products ---------- */
+
+.relatedGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1.35rem 1rem;
+}
+
+@media (max-width: 560px) {
+  .relatedGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.relatedCard {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+}
+
+.relatedImageWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #f6efe9;
+  margin-bottom: 0.6rem;
+}
+
+.relatedImageWrap img {
+  transition: transform 0.4s ease;
+}
+
+.relatedCard:hover .relatedImageWrap img {
+  transform: scale(1.04);
+}
+
+.relatedName {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 0.2rem;
+}
+
+.relatedPrice {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #b93561;
+}

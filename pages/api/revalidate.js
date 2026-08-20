@@ -21,13 +21,13 @@ export default async function handler(req, res) {
   try {
     await res.revalidate('/');
     await connectDB();
-    const products = await Product.find({ active: true }).select('_id').limit(1000).lean();
+    const products = await Product.find({ active: true }).select('_id slug category').limit(1000).lean();
 
     // Revalidation is intentionally sequential in modest batches to avoid creating a
     // sudden outbound/function spike if the catalogue grows.
     for (const product of products) {
       try {
-        await res.revalidate(`/product/${product._id.toString()}`);
+        await res.revalidate(`/product/${product.slug || product._id.toString()}`);
       } catch (error) {
         console.warn(`[revalidate] Product ${product._id} failed:`, error?.message || error);
       }

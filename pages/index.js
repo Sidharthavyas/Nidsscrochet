@@ -20,6 +20,7 @@ import {
 import Navbar from '@/components/Navbar';
 import { useCart } from '@/context/CartContext';
 import styles from '../styles/HomePremium.module.css';
+import { productPath, slugify, SITE_URL } from '../lib/slug';
 
 import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
@@ -46,7 +47,7 @@ function ProductCard({ product, onAdd, added }) {
 
   return (
     <article className={styles.productCard}>
-      <Link href={`/product/${product._id}`} className={styles.productImageLink} aria-label={`View ${product.name}`}>
+      <Link href={productPath(product)} className={styles.productImageLink} aria-label={`View ${product.name}`}>
         <div className={styles.productImageFrame}>
           {image ? (
             <Image
@@ -67,7 +68,7 @@ function ProductCard({ product, onAdd, added }) {
       <div className={styles.productMeta}>
         <div>
           <p className={styles.productCategory}>{cleanCategoryName(product.category)}</p>
-          <Link href={`/product/${product._id}`} className={styles.productName} title={product.name}>{product.name}</Link>
+          <Link href={productPath(product)} className={styles.productName} title={product.name}>{product.name}</Link>
         </div>
         <div className={styles.priceRow}>
           <span className={styles.productPrice}>{formatPrice(product.salePrice || product.price)}</span>
@@ -87,9 +88,9 @@ function ProductCard({ product, onAdd, added }) {
   );
 }
 
-function CategoryTile({ title, eyebrow, image, className = '', onClick }) {
+function CategoryTile({ title, eyebrow, image, className = '', href }) {
   return (
-    <button type="button" className={`${styles.categoryTile} ${className}`} onClick={onClick}>
+    <Link href={href} className={`${styles.categoryTile} ${className}`}>
       {image ? (
         <Image src={image} alt="" fill sizes="(max-width: 700px) 100vw, 50vw" className={styles.categoryImage} />
       ) : (
@@ -101,7 +102,7 @@ function CategoryTile({ title, eyebrow, image, className = '', onClick }) {
         <span className={styles.categoryTitle}>{title}</span>
         <span className={styles.categoryArrow}>Explore <ArrowRight size={14} /></span>
       </span>
-    </button>
+    </Link>
   );
 }
 
@@ -178,22 +179,123 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     window.setTimeout(() => document.getElementById('all-pieces')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
 
+  // Homepage FAQ content lives in one place so the visible accordion and the
+  // FAQPage schema can never drift apart.
+  const homeFaqs = [
+    {
+      q: 'How do I order from Nidsscrochet?',
+      a: 'Add a piece to your bag and check out securely with Razorpay. UPI, cards, netbanking and supported wallets are available. For custom pieces, message Nidhi directly on WhatsApp at +91 90295 62156 or on Instagram @Nidsscrochet.',
+    },
+    {
+      q: 'Do you deliver across India?',
+      a: 'Yes, Nidsscrochet ships pan-India from Mumbai. Shipping is ₹80 on orders below ₹500, ₹50 between ₹500 and ₹799, and free from ₹800. Some pieces are marked free shipping regardless of order value.',
+    },
+    {
+      q: 'Can I request a custom crochet design?',
+      a: 'Yes. Send your idea, a reference image, colour preferences and the occasion through WhatsApp or Instagram. Nidhi confirms the design, price and timeline before you order. Custom pieces usually need 7 to 14 days to make.',
+    },
+    {
+      q: 'Are all Nidsscrochet pieces handmade?',
+      a: 'Yes. Every piece is crocheted by hand by Nidhi Tripathi in her Mumbai studio using yarn and handwork, not mass-production machinery. Small variations between pieces are normal and expected.',
+    },
+    {
+      q: 'How long do custom crochet orders take?',
+      a: 'Custom pieces usually take around 7 to 14 days depending on complexity and current order volume. Bulk and corporate orders need more advance notice.',
+    },
+    {
+      q: 'What is Nidsscrochet?',
+      a: 'Nidsscrochet is a handmade crochet studio founded in 2023 by Nidhi Tripathi in Mumbai, India. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India.',
+    },
+  ];
+
+  // A single @graph with stable @ids. This is what search engines and AI answer
+  // engines use to understand "who is this business" rather than guessing.
+  // Real product photography converts far better on WhatsApp/Instagram than a
+  // text card, so prefer the hero image and fall back to the branded OG file.
+  const ogImage = productImage(heroProduct) || `${SITE_URL}/og-image.jpg`;
+
   const storeSchema = {
     '@context': 'https://schema.org',
-    '@type': 'Store',
-    name: 'Nidsscrochet',
-    url: 'https://www.nidsscrochet.in/',
-    description: 'Handcrafted crochet bouquets, forever flowers, plushies and custom gifts made by Nidhi in Mumbai.',
-    telephone: '+91-9029562156',
-    email: 'business@nidsscrochet.in',
-    areaServed: 'IN',
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: 'Mumbai',
-      addressRegion: 'Maharashtra',
-      addressCountry: 'IN',
-    },
-    sameAs: [INSTAGRAM_URL],
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}#organization`,
+        name: 'Nidsscrochet',
+        alternateName: ['Nids Crochet', 'Nidss Crochet'],
+        url: `${SITE_URL}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_URL}/icon-512.png`,
+          width: 512,
+          height: 512,
+        },
+        description:
+          'Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2023 by Nidhi Tripathi. It makes crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, delivered across India.',
+        foundingDate: '2023',
+        founder: {
+          '@type': 'Person',
+          name: 'Nidhi Tripathi',
+          jobTitle: 'Founder and Crochet Artist',
+        },
+        email: 'business@nidsscrochet.in',
+        telephone: '+91-9029562156',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Mumbai',
+          addressRegion: 'Maharashtra',
+          addressCountry: 'IN',
+        },
+        sameAs: [INSTAGRAM_URL],
+        contactPoint: [
+          {
+            '@type': 'ContactPoint',
+            telephone: '+91-9029562156',
+            contactType: 'customer service',
+            areaServed: 'IN',
+            availableLanguage: ['English', 'Hindi'],
+          },
+        ],
+      },
+      {
+        '@type': 'OnlineStore',
+        '@id': `${SITE_URL}#store`,
+        name: 'Nidsscrochet',
+        url: `${SITE_URL}/`,
+        parentOrganization: { '@id': `${SITE_URL}#organization` },
+        description:
+          'Handcrafted crochet bouquets, forever flowers, plushies and custom gifts made by Nidhi Tripathi in Mumbai, with pan-India delivery.',
+        areaServed: { '@type': 'Country', name: 'India' },
+        currenciesAccepted: 'INR',
+        paymentAccepted: 'UPI, Credit Card, Debit Card, Netbanking, Wallet, Cash on Delivery',
+        hasOfferCatalog: {
+          '@type': 'OfferCatalog',
+          name: 'Crochet collections',
+          itemListElement: categories.map((category, index) => ({
+            '@type': 'OfferCatalog',
+            position: index + 1,
+            name: cleanCategoryName(category.name),
+            url: `${SITE_URL}/collections/${slugify(category.name)}`,
+          })),
+        },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}#website`,
+        url: `${SITE_URL}/`,
+        name: 'Nidsscrochet',
+        publisher: { '@id': `${SITE_URL}#organization` },
+        inLanguage: 'en-IN',
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${SITE_URL}#faq`,
+        mainEntity: homeFaqs.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
+      },
+    ],
   };
 
   return (
@@ -211,13 +313,16 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         <meta property="og:url" content="https://www.nidsscrochet.in/" />
         <meta property="og:title" content="Nidsscrochet | Crochet pieces made to be loved for years" />
         <meta property="og:description" content="Handmade bouquets, forever flowers, plushies and custom crochet gifts by Nidhi in Mumbai." />
-        <meta property="og:image" content="https://www.nidsscrochet.in/og-image.jpg" />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Handmade crochet bouquets and plushies by Nidsscrochet, Mumbai" />
         <meta property="og:site_name" content="Nidsscrochet" />
         <meta property="og:locale" content="en_IN" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Nidsscrochet | Handmade crochet gifts" />
         <meta name="twitter:description" content="Crochet bouquets, forever flowers, plushies and custom gifts handmade in Mumbai." />
-        <meta name="twitter:image" content="https://www.nidsscrochet.in/og-image.jpg" />
+        <meta name="twitter:image" content={ogImage} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(storeSchema) }} />
       </Head>
 
@@ -248,13 +353,13 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           <div className={styles.heroVisual}>
             <div className={styles.heroSticker}><strong>100% handmade</strong><span>one stitch<br />at a time</span></div>
             {heroProduct && productImage(heroProduct) ? (
-              <Link href={`/product/${heroProduct._id}`} className={styles.heroImageWrap}>
+              <Link href={productPath(heroProduct)} className={styles.heroImageWrap}>
                 <Image src={productImage(heroProduct)} alt={heroProduct.name} fill priority sizes="(max-width: 900px) 100vw, 52vw" className={styles.heroImage} />
               </Link>
             ) : <div className={styles.heroImageWrap} />}
             <span className={styles.heroLabel}>Forever flowers ♡</span>
             {secondHeroProduct && productImage(secondHeroProduct) && (
-              <Link href={`/product/${secondHeroProduct._id}`} className={styles.heroInset}>
+              <Link href={productPath(secondHeroProduct)} className={styles.heroInset}>
                 <Image src={productImage(secondHeroProduct)} alt={secondHeroProduct.name} fill sizes="220px" className={styles.heroInsetImage} />
               </Link>
             )}
@@ -285,7 +390,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
                 eyebrow={index === 0 ? 'For gifting' : index === 1 ? 'Made to keep' : 'Soft & sweet'}
                 image={productImage(category.products[0])}
                 className={index === 0 ? styles.categoryTall : ''}
-                onClick={() => chooseCategory(category.name)}
+                href={`/collections/${slugify(category.name)}`}
               />
             ))}
             <CategoryTile
@@ -293,7 +398,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               eyebrow="Tiny treasures"
               image={productImage(under500[0]) || productImage(products[3])}
               className={styles.categoryAccentTile}
-              onClick={() => chooseCategory('under-500')}
+              href="/collections"
             />
           </div>
         </section>
@@ -388,11 +493,12 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             <p>Need something else? Message us on WhatsApp and we’ll help.</p>
           </div>
           <div className={styles.faqList}>
-            <details><summary>How do I order from Nidsscrochet?<ChevronRight size={18} /></summary><p>Add a piece to your bag and check out securely with Razorpay. UPI, cards, netbanking and supported wallets are available. For custom pieces, message us directly on WhatsApp or Instagram.</p></details>
-            <details><summary>Do you deliver across India?<ChevronRight size={18} /></summary><p>Yes. We deliver pan-India. The checkout uses your existing shipping rules: ₹80 below ₹500, ₹50 for ₹500–₹799, and free shipping from ₹800. Products explicitly set to free shipping in admin remain free.</p></details>
-            <details><summary>Can I request a custom design?<ChevronRight size={18} /></summary><p>Absolutely. Send your idea, reference image, colour preferences and occasion through WhatsApp or Instagram. Custom pieces usually need extra making time.</p></details>
-            <details><summary>Are all pieces handmade?<ChevronRight size={18} /></summary><p>Yes. Nidsscrochet pieces are crocheted by Nidhi using yarn and handwork rather than mass-production machinery.</p></details>
-            <details><summary>How long do custom orders take?<ChevronRight size={18} /></summary><p>Custom pieces usually need around 7–14 days to make, depending on complexity and current order volume. Bulk orders need more advance notice.</p></details>
+            {homeFaqs.map((item) => (
+              <details key={item.q}>
+                <summary>{item.q}<ChevronRight size={18} /></summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
           </div>
         </section>
 
@@ -412,6 +518,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             <p>Small-batch crochet pieces, handmade in Mumbai and sent with care.</p>
           </div>
           <div className={styles.footerLinks}>
+            <Link href="/collections">Collections</Link>
             <a href="#shop">Shop</a>
             <a href="#custom">Custom orders</a>
             <a href="#story">Our story</a>

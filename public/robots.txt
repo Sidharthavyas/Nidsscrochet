@@ -1,11 +1,12 @@
 # Robots.txt for Nidsscrochet
-# https://www.Nidsscrochet.in/
+# https://www.nidsscrochet.in/
 # Optimized for SEO + Generative Engine Optimization (GEO)
 
 # ===== Default: All Crawlers =====
 User-agent: *
 Allow: /
 Allow: /product/
+Allow: /collections/
 Allow: /_next/static/
 Allow: /_next/image/
 Disallow: /_next/data/
@@ -25,6 +26,7 @@ Disallow: /signup/sso-callback
 User-agent: Googlebot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Allow: /sitemap.xml
 Allow: /_next/static/
 Allow: /_next/image/
@@ -55,6 +57,7 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 Disallow: /login
@@ -64,11 +67,13 @@ Disallow: /checkout
 User-agent: BingPreview
 Allow: /
 Allow: /product/
+Allow: /collections/
 
 # ===== Yandex =====
 User-agent: YandexBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 Disallow: /login
@@ -85,6 +90,7 @@ Allow: /*.png$
 User-agent: Applebot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -101,6 +107,7 @@ Disallow: /api/
 User-agent: Baiduspider
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 Disallow: /login
@@ -109,6 +116,7 @@ Disallow: /login
 User-agent: Pinterest
 Allow: /
 Allow: /product/
+Allow: /collections/
 Allow: /*.webp$
 Allow: /*.jpg$
 Allow: /*.png$
@@ -116,6 +124,7 @@ Allow: /*.png$
 User-agent: FacebookBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 
 User-agent: facebookexternalhit
 Allow: /
@@ -123,26 +132,32 @@ Allow: /
 User-agent: Twitterbot
 Allow: /
 Allow: /product/
+Allow: /collections/
 
 User-agent: LinkedInBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 
 User-agent: WhatsApp
 Allow: /
 Allow: /product/
+Allow: /collections/
 
 User-agent: TelegramBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 
 User-agent: Slackbot
 Allow: /
 Allow: /product/
+Allow: /collections/
 
 User-agent: Discordbot
 Allow: /
 Allow: /product/
+Allow: /collections/
 
 # ============================================
 # ===== GENERATIVE ENGINE OPTIMIZATION =====
@@ -152,6 +167,7 @@ Allow: /product/
 User-agent: GPTBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 Disallow: /login
@@ -161,6 +177,7 @@ Disallow: /checkout
 User-agent: ChatGPT-User
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -168,6 +185,7 @@ Disallow: /api/
 User-agent: Google-Extended
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -175,18 +193,21 @@ Disallow: /api/
 User-agent: anthropic-ai
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
 User-agent: ClaudeBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
 User-agent: Claude-Web
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -194,6 +215,7 @@ Disallow: /api/
 User-agent: PerplexityBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -201,6 +223,7 @@ Disallow: /api/
 User-agent: cohere-ai
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -208,6 +231,7 @@ Disallow: /api/
 User-agent: CCBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -215,6 +239,7 @@ Disallow: /api/
 User-agent: Bytespider
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -222,6 +247,7 @@ Disallow: /api/
 User-agent: Amazonbot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -229,12 +255,14 @@ Disallow: /api/
 User-agent: Meta-ExternalAgent
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
 User-agent: meta-externalfetcher
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -242,6 +270,7 @@ Disallow: /api/
 User-agent: YouBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -249,6 +278,7 @@ Disallow: /api/
 User-agent: BraveBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -256,6 +286,7 @@ Disallow: /api/
 User-agent: PhindBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -263,6 +294,7 @@ Disallow: /api/
 User-agent: KagiBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -270,6 +302,7 @@ Disallow: /api/
 User-agent: Diffbot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -277,6 +310,7 @@ Disallow: /api/
 User-agent: ia_archiver
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -284,6 +318,7 @@ Disallow: /api/
 User-agent: DataForSeoBot
 Allow: /
 Allow: /product/
+Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
@@ -320,4 +355,7 @@ User-agent: BLEXBot
 Disallow: /
 
 # ===== Sitemap =====
-Sitemap: https://www.Nidsscrochet.in/sitemap.xml
+Sitemap: https://www.nidsscrochet.in/sitemap.xml
+
+# ===== Structured brand summary for AI answer engines =====
+# https://www.nidsscrochet.in/llms.txt

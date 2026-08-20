@@ -1,0 +1,313 @@
+/* styles/Collection.module.css */
+
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 5rem;
+  color: #241c1f;
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: #8a7a7f;
+  margin: 0.75rem 0 1.75rem;
+}
+
+.breadcrumbs a {
+  color: #8a7a7f;
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover {
+  color: #b93561;
+  text-decoration: underline;
+}
+
+.breadcrumbCurrent {
+  color: #241c1f;
+  font-weight: 600;
+}
+
+.header {
+  max-width: 760px;
+  margin-bottom: 2.5rem;
+}
+
+.kicker {
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #b93561;
+  font-weight: 700;
+  margin: 0 0 0.6rem;
+}
+
+.header h1 {
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  line-height: 1.12;
+  margin: 0 0 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.intro {
+  font-size: 1.02rem;
+  line-height: 1.75;
+  color: #5c5054;
+  margin: 0 0 0.9rem;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  font-size: 0.85rem;
+  color: #8a7a7f;
+  margin-top: 1.25rem;
+}
+
+/* ---------- grid ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 1.5rem 1.25rem;
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem 0.85rem;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+}
+
+.imageFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f6efe9;
+  margin-bottom: 0.7rem;
+}
+
+.imageFrame img {
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.card:hover .imageFrame img {
+  transform: scale(1.04);
+}
+
+.soldBadge {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  background: rgba(36, 28, 31, 0.85);
+  color: #fff;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+}
+
+.cardName {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0 0 0.3rem;
+}
+
+.cardPrice {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #b93561;
+}
+
+.cardOldPrice {
+  font-size: 0.82rem;
+  color: #a2969a;
+  text-decoration: line-through;
+  margin-left: 0.45rem;
+  font-weight: 400;
+}
+
+/* ---------- collection hub tiles ---------- */
+
+.hubGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.5rem;
+}
+
+.hubTile {
+  position: relative;
+  display: block;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  text-decoration: none;
+  color: #fff;
+  background: #e8ded6;
+}
+
+.hubTile img {
+  object-fit: cover;
+}
+
+.hubOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(30, 20, 24, 0.72), rgba(30, 20, 24, 0.05) 62%);
+}
+
+.hubCopy {
+  position: absolute;
+  left: 1.1rem;
+  right: 1.1rem;
+  bottom: 1rem;
+}
+
+.hubTitle {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.hubCount {
+  display: block;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+/* ---------- long-form copy + FAQ ---------- */
+
+.copySection {
+  margin-top: 4rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid #eee3dc;
+  max-width: 820px;
+}
+
+.copySection h2 {
+  font-size: clamp(1.3rem, 3vw, 1.75rem);
+  margin: 0 0 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.copySection h3 {
+  font-size: 1.05rem;
+  margin: 1.9rem 0 0.55rem;
+  font-weight: 700;
+}
+
+.copySection p {
+  font-size: 0.97rem;
+  line-height: 1.8;
+  color: #5c5054;
+  margin: 0 0 1rem;
+}
+
+.faqList {
+  margin-top: 1.25rem;
+  border-top: 1px solid #eee3dc;
+}
+
+.faqList details {
+  border-bottom: 1px solid #eee3dc;
+}
+
+.faqList summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 1.05rem 2rem 1.05rem 0;
+  font-weight: 600;
+  font-size: 0.97rem;
+  position: relative;
+}
+
+.faqList summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqList summary::after {
+  content: '+';
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.25rem;
+  color: #b93561;
+  font-weight: 400;
+}
+
+.faqList details[open] summary::after {
+  content: '–';
+}
+
+.faqList details p {
+  padding: 0 0 1.15rem;
+  margin: 0;
+  color: #5c5054;
+  line-height: 1.78;
+  font-size: 0.94rem;
+}
+
+.emptyState {
+  padding: 3.5rem 1rem;
+  text-align: center;
+  color: #8a7a7f;
+  background: #faf5f1;
+  border-radius: 16px;
+}
+
+.ctaRow {
+  margin-top: 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.8rem 1.5rem;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.primaryButton {
+  background: #b93561;
+  color: #fff;
+}
+
+.secondaryButton {
+  background: transparent;
+  color: #241c1f;
+  border: 1px solid #dcd0c8;
+}
+
+.primaryButton:hover,
+.secondaryButton:hover {
+  transform: translateY(-1px);
+}

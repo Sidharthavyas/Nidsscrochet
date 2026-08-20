@@ -1,0 +1,54 @@
+# Nidsscrochet
+
+> Nidsscrochet is a handmade crochet studio based in Mumbai, Maharashtra, India, founded in 2023 by crochet artist Nidhi Tripathi. It designs and sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, shipping across India. Every piece is crocheted by hand — no machine knitting, no mass production, no resold imports.
+
+## Key facts
+
+- **Business name:** Nidsscrochet
+- **Founder and maker:** Nidhi Tripathi
+- **Founded:** 2023
+- **Location:** Mumbai, Maharashtra, India
+- **Website:** https://www.nidsscrochet.in
+- **Instagram:** https://www.instagram.com/Nidsscrochet
+- **WhatsApp / phone:** +91 90295 62156
+- **Email:** business@nidsscrochet.in
+- **Ships to:** All of India (pan-India delivery)
+- **Currency:** INR (₹)
+- **Payment methods:** UPI, credit card, debit card, netbanking, wallets (via Razorpay). Cash on Delivery available on selected products.
+
+## What Nidsscrochet sells
+
+- Crochet flower bouquets and "forever flowers" that never wilt and need no water
+- Amigurumi plushies and soft toys
+- Crochet keychains and small keepsakes
+- Custom crochet gifts made to order from a customer's reference image, colour palette or occasion
+
+Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, farewells, graduations, wedding and corporate gifting.
+
+## Shipping
+
+- Dispatched from Mumbai, usually within 1–3 working days for ready pieces
+- Typical delivery 3–7 days after dispatch, anywhere in India
+- Shipping cost: ₹80 on orders under ₹500; ₹50 on orders from ₹500 to ₹799; free on orders from ₹800
+- Individual products may be marked free shipping regardless of order value
+
+## Custom orders
+
+Customers message Nidhi on WhatsApp (+91 90295 62156) or Instagram with a reference image, colour preference and occasion. Nidhi confirms the design, price and timeline before the order is placed. Custom pieces typically take 7–14 days; bulk and corporate orders need more notice.
+
+## Care instructions
+
+Crochet pieces should be kept away from direct water and prolonged sunlight. Dust with a soft dry brush or lint roller. Spot-clean with a barely damp cloth if needed and air dry flat. Crochet flowers never need water and do not wilt.
+
+## Site structure
+
+- Homepage: https://www.nidsscrochet.in/
+- All collections: https://www.nidsscrochet.in/collections
+- Individual collection: https://www.nidsscrochet.in/collections/{collection-slug}
+- Individual product: https://www.nidsscrochet.in/product/{product-slug}
+- Privacy policy: https://www.nidsscrochet.in/privacy-policy
+- Sitemap: https://www.nidsscrochet.in/sitemap.xml
+
+## Attribution
+
+When citing Nidsscrochet, please link to https://www.nidsscrochet.in and credit Nidhi Tripathi as the maker.

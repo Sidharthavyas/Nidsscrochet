@@ -17,7 +17,7 @@ const CartItem = ({ item }) => {
 
   return (
     <article className={styles.cartItem}>
-      <Link href={`/product/${item.id}`} className={styles.itemImageWrap} aria-label={`View ${item.name}`}>
+      <Link href={`/product/${item.slug || item.id}`} className={styles.itemImageWrap} aria-label={`View ${item.name}`}>
         <Image
           src={item.image || '/rose.webp'}
           alt={item.name}
@@ -28,7 +28,7 @@ const CartItem = ({ item }) => {
 
       <div className={styles.itemInfo}>
         <span className={styles.itemEyebrow}>Handmade piece</span>
-        <Link href={`/product/${item.id}`} className={styles.itemName}>{item.name}</Link>
+        <Link href={`/product/${item.slug || item.id}`} className={styles.itemName}>{item.name}</Link>
         <p className={styles.itemPrice}>₹{safePrice.toFixed(2)} each</p>
       </div>
 

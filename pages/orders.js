@@ -331,13 +331,13 @@ export default function MyOrders() {
                               )}
                             </div>
                             <div className={styles.itemBody}>
-                              <Link href={`/product/${item.productId}`} className={styles.itemName}>
+                              <Link href={`/product/${item.slug || item.productId}`} className={styles.itemName}>
                                 {item.name}
                               </Link>
                               <p className={styles.itemQty}>
                                 Qty {item.quantity} × ₹{item.price}
                               </p>
-                              <Link href={`/product/${item.productId}`} className={styles.buyAgain}>
+                              <Link href={`/product/${item.slug || item.productId}`} className={styles.buyAgain}>
                                 <RotateCw size={13} /> Buy it again
                               </Link>
                             </div>

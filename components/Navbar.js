@@ -125,7 +125,7 @@ export default function Navbar({ showSearch = false, products = [] }) {
                       {searchQuery.trim() && (
                         <div className={styles.results}>
                           {matches.length > 0 ? matches.map((item) => (
-                            <Link key={item.id} href={`/product/${item.id}`} className={styles.resultItem}>
+                            <Link key={item.id} href={`/product/${item.slug || item.id}`} className={styles.resultItem}>
                               <span className={styles.resultImage}>
                                 {item.image ? <img src={item.image} alt="" /> : null}
                               </span>
@@ -194,7 +194,7 @@ export default function Navbar({ showSearch = false, products = [] }) {
               {showSearch && searchQuery.trim() && matches.length > 0 && (
                 <div className={styles.mobileResults}>
                   {matches.slice(0, 4).map((item) => (
-                    <Link key={item.id} href={`/product/${item.id}`} onClick={closeMobileMenu}>
+                    <Link key={item.id} href={`/product/${item.slug || item.id}`} onClick={closeMobileMenu}>
                       <span className={styles.mobileResultName}>{item.name}</span>
                       <span>₹{cleanPrice(item.price)}</span>
                     </Link>

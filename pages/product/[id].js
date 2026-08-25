@@ -28,6 +28,12 @@ import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
 import Review from '../../models/Review';
 import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
+import {
+  CITY,
+  getCollectionSeo,
+  productImageAlt,
+  productSeoTitle,
+} from '../../lib/seo';
 
 // ================================================
 // FORCE-UNLOCK SCROLLING — bulletproof helper
@@ -95,7 +101,7 @@ function useIsMobile(breakpoint = 768) {
 // ================================================
 // IMAGE LIGHTBOX (performance-safe)
 // ================================================
-function ImageLightbox({ images, currentIndex, onClose }) {
+function ImageLightbox({ images, currentIndex, onClose, imageAlt }) {
   const [activeIndex, setActiveIndex] = useState(currentIndex || 0);
 
   const touchStartRef = useRef(0);
@@ -214,7 +220,7 @@ function ImageLightbox({ images, currentIndex, onClose }) {
             <div className={styles.lightboxImageContainer}>
               <Image
                 src={images[activeIndex]}
-                alt={`Product image ${activeIndex + 1}`}
+                alt={imageAlt ? imageAlt(activeIndex) : `Product image ${activeIndex + 1}`}
                 fill
                 className={styles.lightboxImage}
                 priority={activeIndex === 0}
@@ -606,6 +612,7 @@ const handleBuyNow = useCallback(() => {
   })();
   const canonicalPath = productPath(product);
   const productUrl = `${SITE_URL}${canonicalPath}`;
+  const collectionSeo = getCollectionSeo(product.category);
   const categorySlug = slugify(product.category);
   const categoryUrl = `${SITE_URL}/collections/${categorySlug}`;
   const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
@@ -700,7 +707,7 @@ const handleBuyNow = useCallback(() => {
   return (
     <>
       <Head>
-        <title>{`${product.name} | Buy Handcrafted Crochet | Nidsscrochet`}</title>
+        <title>{productSeoTitle(product, collectionSeo)}</title>
 
         <meta
           name="description"
@@ -708,7 +715,7 @@ const handleBuyNow = useCallback(() => {
         />
         <meta
           name="keywords"
-          content={`${product.name}, ${product.category}, buy ${product.category?.toLowerCase()} online, crochet ${product.category?.toLowerCase()}, handmade ${product.name?.toLowerCase()}, Nidsscrochet, crochet shop Mumbai, handcrafted gifts India`}
+          content={`${product.name}, crochet ${collectionSeo.plural.toLowerCase()}, handmade crochet ${collectionSeo.singular}, crochet ${collectionSeo.plural.toLowerCase()} ${CITY}, buy crochet ${collectionSeo.singular} online India, Nidsscrochet`}
         />
         <link rel="canonical" href={productUrl} />
         <meta
@@ -732,7 +739,7 @@ const handleBuyNow = useCallback(() => {
         <meta property="og:image:height" content="1200" />
         <meta
           property="og:image:alt"
-          content={`${product.name} - Handcrafted crochet by Nidsscrochet`}
+          content={productImageAlt(product, 0, collectionSeo.singular)}
         />
         <meta property="og:site_name" content="Nidsscrochet" />
         <meta property="og:locale" content="en_IN" />
@@ -759,7 +766,10 @@ const handleBuyNow = useCallback(() => {
           content={shortDescription}
         />
         <meta name="twitter:image" content={productImages[0]} />
-        <meta name="twitter:image:alt" content={product.name} />
+        <meta
+          name="twitter:image:alt"
+          content={productImageAlt(product, 0, collectionSeo.singular)}
+        />
 
         {/* SAFETY: dangerouslySetInnerHTML is OK here — JSON.stringify() escapes all HTML entities */}
         <script
@@ -785,7 +795,7 @@ const handleBuyNow = useCallback(() => {
                     name: 'Nidsscrochet',
                     url: 'https://www.nidsscrochet.in',
                   },
-                  category: product.category,
+                  category: `Crochet ${collectionSeo.plural}`,
                   material: product.material || 'Premium cotton and acrylic yarn',
                   ...(product.dimensions ? { size: product.dimensions } : {}),
                   countryOfOrigin: 'IN',
@@ -975,7 +985,7 @@ const handleBuyNow = useCallback(() => {
                 >
                   <Image
                     src={productImages[currentImageIndex]}
-                    alt={`${product.name} - Image ${currentImageIndex + 1}`}
+                    alt={productImageAlt(product, currentImageIndex, collectionSeo.singular)}
                     fill
                     className={styles.modalImg}
                     priority={currentImageIndex === 0}
@@ -1049,7 +1059,7 @@ const handleBuyNow = useCallback(() => {
                     >
                       <Image
                         src={img}
-                        alt={`${product.name} thumbnail ${idx + 1}`}
+                        alt={`${product.name} — handmade crochet ${collectionSeo.singular}, photo ${idx + 1}`}
                         width={70}
                         height={70}
                         sizes="70px"
@@ -1262,7 +1272,9 @@ const handleBuyNow = useCallback(() => {
               <tr>
                 <th scope="row">Category</th>
                 <td>
-                  <Link href={`/collections/${categorySlug}`}>{product.category}</Link>
+                  <Link href={`/collections/${categorySlug}`}>
+                    Crochet {collectionSeo.plural} in {CITY}
+                  </Link>
                 </td>
               </tr>
               <tr>
@@ -1330,7 +1342,7 @@ const handleBuyNow = useCallback(() => {
         {relatedProducts.length > 0 && (
           <section className={styles.relatedSection} aria-labelledby="related-heading">
             <h2 id="related-heading" className={styles.specTitle}>
-              More from {product.category}
+              More handmade crochet {collectionSeo.plural.toLowerCase()}
             </h2>
             <div className={styles.relatedGrid}>
               {relatedProducts.map((item) => (
@@ -1342,7 +1354,7 @@ const handleBuyNow = useCallback(() => {
                   <div className={styles.relatedImageWrap}>
                     <Image
                       src={item.images?.[0] || item.image}
-                      alt={`${item.name} — handmade crochet by Nidsscrochet`}
+                      alt={`${item.name} — handmade crochet ${collectionSeo.singular} by Nidsscrochet, ${CITY}`}
                       fill
                       sizes="(max-width: 768px) 45vw, 22vw"
                       style={{ objectFit: 'cover' }}
@@ -1355,6 +1367,11 @@ const handleBuyNow = useCallback(() => {
                 </Link>
               ))}
             </div>
+            <p style={{ marginTop: '1.25rem', fontWeight: 600 }}>
+              <Link href={`/collections/${categorySlug}`}>
+                See all {collectionSeo.anchor} handmade in {CITY} →
+              </Link>
+            </p>
           </section>
         )}
 
@@ -1664,6 +1681,7 @@ const handleBuyNow = useCallback(() => {
               images={productImages}
               currentIndex={lightboxIndex}
               onClose={() => setLightboxOpen(false)}
+              imageAlt={(index) => productImageAlt(product, index, collectionSeo.singular)}
             />
           )}
         </AnimatePresence>

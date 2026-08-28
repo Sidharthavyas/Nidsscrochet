@@ -1,4 +1,28 @@
 import mongoose from 'mongoose';
+import { COURIER_VALUES, FULFILLMENT_STATUSES, SHIPMENT_STATUSES } from '../lib/orderStatus';
+
+const TrackingEventSchema = new mongoose.Schema({
+  status: { type: String, default: '', trim: true, maxlength: 80 },
+  description: { type: String, default: '', trim: true, maxlength: 240 },
+  location: { type: String, default: '', trim: true, maxlength: 120 },
+  occurredAt: { type: Date, default: null },
+}, { _id: false });
+
+// Courier tracking is deliberately kept in its own sub-document, separate from
+// the handmade journey the customer sees. Nothing here is ever invented: every
+// field stays null until a courier API or the admin supplies a real value.
+const ShipmentSchema = new mongoose.Schema({
+  courier: { type: String, enum: [...COURIER_VALUES, null], default: null },
+  courierName: { type: String, default: '', trim: true, maxlength: 80 },
+  trackingNumber: { type: String, default: '', trim: true, maxlength: 64 },
+  trackingUrl: { type: String, default: '', trim: true, maxlength: 2048 },
+  shipmentStatus: { type: String, enum: SHIPMENT_STATUSES, default: 'not_shipped' },
+  estimatedDeliveryDate: { type: Date, default: null },
+  trackingEvents: { type: [TrackingEventSchema], default: [] },
+  lastTrackingSync: { type: Date, default: null },
+  shippedAt: { type: Date, default: null },
+  deliveredAt: { type: Date, default: null },
+}, { _id: false });
 
 const OrderItemSchema = new mongoose.Schema({
   productId: { type: String, required: true, maxlength: 64 },
@@ -21,6 +45,17 @@ const OrderSchema = new mongoose.Schema({
     default: 'pending',
     index: true,
   },
+  // Standardized handmade pipeline. `status` above stays untouched so analytics,
+  // the reviews gate, the expiry cron and the Razorpay webhooks keep working.
+  // Orders created before this field existed resolve from `status` on read —
+  // see resolveFulfillmentStatus() in lib/orderStatus.js.
+  fulfillmentStatus: {
+    type: String,
+    enum: FULFILLMENT_STATUSES,
+    default: undefined,
+    index: true,
+  },
+  shipment: { type: ShipmentSchema, default: () => ({}) },
   paymentMethod: { type: String, enum: ['online', 'cod'], default: 'online' },
   paymentStatus: {
     type: String,
@@ -82,5 +117,10 @@ OrderSchema.index({ 'customer.clerkUserId': 1, createdAt: -1 });
 OrderSchema.index({ 'customer.email': 1, orderId: 1 });
 OrderSchema.index({ status: 1, expiresAt: 1 });
 OrderSchema.index({ paymentMethod: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ fulfillmentStatus: 1, createdAt: -1 });
+OrderSchema.index(
+  { 'shipment.trackingNumber': 1 },
+  { sparse: true, partialFilterExpression: { 'shipment.trackingNumber': { $type: 'string' } } }
+);
 
 export default mongoose.models.Order || mongoose.model('Order', OrderSchema);

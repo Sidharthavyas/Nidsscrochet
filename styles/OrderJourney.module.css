@@ -1,0 +1,402 @@
+/* =========================================================
+   NIDSSCROCHET — HANDMADE ORDER JOURNEY
+   Uses the same tokens as styles/globals.css and Orders.module.css.
+   Vertical rail on mobile, compact horizontal rail from 760px.
+   ========================================================= */
+
+.journey {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 22px 20px;
+  border-top: 1px solid var(--soft-line);
+}
+
+/* Used when the parent card already supplies horizontal padding. */
+.journeyInline {
+  padding-right: 0;
+  padding-left: 0;
+  padding-bottom: 0;
+  margin-top: 4px;
+}
+
+/* ---------- Meta chips ---------- */
+.metaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.62rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.chipMono {
+  background: #f1eae7;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.pay_paid { background: #e8f6ed; color: #276b4a; }
+.pay_pending { background: #fff1cf; color: #805a14; }
+.pay_failed { background: #fce9eb; color: #993946; }
+.pay_refunded { background: #f1eae7; color: var(--muted); }
+.pay_refund_pending { background: #eee9f8; color: #624e8d; }
+
+/* ---------- Handmade note ---------- */
+.note {
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px dashed var(--blush-2);
+  border-radius: 14px;
+  background: rgba(248, 227, 232, 0.32);
+  color: var(--rose-deep);
+  font-size: 0.76rem;
+  line-height: 1.6;
+}
+
+/* ---------- Timeline ---------- */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: start;
+  gap: 12px;
+  padding-bottom: 18px;
+}
+
+.step:last-child {
+  padding-bottom: 0;
+}
+
+/* Connector: runs from this marker down to the next one. */
+.step::before {
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  left: 16px;
+  width: 2px;
+  background: var(--soft-line);
+  content: '';
+}
+
+.step:last-child::before {
+  display: none;
+}
+
+.step[data-state='done']::before {
+  background: var(--blush-2);
+}
+
+.marker {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--soft-line);
+  border-radius: 50%;
+  background: #fff;
+  transition: background var(--transition), border-color var(--transition), transform var(--transition);
+}
+
+.markerGlyph {
+  font-size: 0.86rem;
+  line-height: 1;
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 7px;
+}
+
+.stepTitle {
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.stepCopy {
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+/* Completed */
+.step[data-state='done'] .marker {
+  border-color: var(--blush-2);
+  background: var(--blush);
+}
+
+.step[data-state='done'] .markerGlyph {
+  opacity: 0.72;
+}
+
+.step[data-state='done'] .stepTitle {
+  color: var(--muted);
+}
+
+/* Current — the one branded highlight in the whole timeline */
+.step[data-state='current'] .marker {
+  border-color: var(--rose);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(185, 53, 97, 0.12);
+  animation: journeyPulse 2.6s ease-in-out infinite;
+}
+
+.step[data-state='current'] .markerGlyph {
+  font-size: 0.94rem;
+}
+
+.step[data-state='current'] .stepTitle {
+  color: var(--rose-deep);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+/* Upcoming */
+.step[data-state='upcoming'] .marker {
+  background: var(--paper);
+  border-style: dashed;
+}
+
+.step[data-state='upcoming'] .markerGlyph {
+  opacity: 0.38;
+}
+
+.step[data-state='upcoming'] .stepTitle {
+  color: var(--muted);
+  opacity: 0.62;
+  font-weight: 650;
+}
+
+@keyframes journeyPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(185, 53, 97, 0.12); }
+  50% { box-shadow: 0 0 0 7px rgba(185, 53, 97, 0.06); }
+}
+
+.currentLine {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 0.94rem;
+  font-style: italic;
+  line-height: 1.55;
+}
+
+/* ---------- Cancelled / awaiting payment ---------- */
+.closedCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--soft-line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.closedCard[data-tone='cancelled'] {
+  border-color: rgba(165, 48, 61, 0.18);
+  background: #fff5f5;
+}
+
+.closedCard strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.closedCard p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.6;
+}
+
+.closedIcon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blush);
+  color: var(--rose-deep);
+  font-size: 0.9rem;
+}
+
+/* ---------- Courier strip ---------- */
+.shipment {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--soft-line);
+  border-radius: 16px;
+  background: #fcf8f4;
+}
+
+.shipmentGrid {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 26px;
+}
+
+.shipmentItem {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shipmentLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shipmentItem strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.shipmentSoft {
+  max-width: 320px;
+  color: var(--muted);
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  line-height: 1.5;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+.trackBtn {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  transition: transform var(--transition-smooth), background var(--transition-smooth);
+}
+
+.trackBtn:hover {
+  transform: translateY(-1px);
+  background: var(--rose-deep);
+}
+
+/* ---------- Desktop: compact horizontal rail ---------- */
+@media (min-width: 760px) {
+  .timeline {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: 6px;
+  }
+
+  .step {
+    flex: 1 1 0;
+    min-width: 0;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .step::before {
+    top: 16px;
+    right: auto;
+    bottom: auto;
+    left: calc(-50% + 17px);
+    width: calc(100% - 34px);
+    height: 2px;
+  }
+
+  .step:first-child::before {
+    display: none;
+  }
+
+  .step:last-child::before {
+    display: block;
+  }
+
+  /* On a horizontal rail the connector belongs to the step BEFORE it, so a
+     completed link is the one whose left neighbour is already done. */
+  .step[data-state='done']::before,
+  .step[data-state='current']::before {
+    background: var(--blush-2);
+  }
+
+  .stepBody {
+    padding-top: 10px;
+    align-items: center;
+  }
+
+  .stepTitle {
+    font-size: 0.7rem;
+  }
+
+  .step[data-state='current'] .stepTitle {
+    font-size: 0.74rem;
+  }
+
+  .stepCopy {
+    display: none;
+  }
+}
+
+/* ---------- Motion preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .step[data-state='current'] .marker {
+    animation: none;
+  }
+
+  .marker,
+  .trackBtn {
+    transition: none;
+  }
+
+  .trackBtn:hover {
+    transform: none;
+  }
+}

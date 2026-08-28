@@ -6,6 +6,16 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import ProtectedRoute from '../../components/ProtectedRoute';
 import AnalyticsOverview from '../../components/admin/AnalyticsOverview';
+import OrderShipmentPanel from '../../components/admin/OrderShipmentPanel';
+import {
+  ALLOWED_FULFILLMENT_TRANSITIONS,
+  canEditPaymentStatus,
+  FULFILLMENT_LABELS,
+  FULFILLMENT_STATUSES,
+  fulfillmentTone,
+  getPaymentBadge,
+  resolveFulfillmentStatus,
+} from '../../lib/orderStatus';
 import styles from '../../styles/Admin.module.css';
 import imageCompression from 'browser-image-compression';
 import {
@@ -66,6 +76,7 @@ function AdminDashboard() {
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersFilter, setOrdersFilter] = useState('all');
+  const [courierOptions, setCourierOptions] = useState([]);
 
   // Users state
   const [users, setUsers] = useState([]);
@@ -190,6 +201,19 @@ function AdminDashboard() {
     }
   };
 
+  // Merge a server-returned order back into the list. The server is the source
+  // of truth for both the fulfilment status and the legacy status, so we never
+  // patch the row optimistically from the dropdown value alone.
+  const mergeOrder = useCallback((updated) => {
+    if (!updated?._id) return;
+    setOrders(prev => prev.map(o => (o._id === updated._id ? { ...o, ...updated } : o)));
+  }, []);
+
+  const flash = useCallback((type, text, ms = 2400) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage({ type: '', text: '' }), ms);
+  }, []);
+
   const updateOrderStatus = async (orderId, newStatus) => {
     try {
       const res = await fetch('/api/orders', {
@@ -198,13 +222,32 @@ function AdminDashboard() {
         body: JSON.stringify({ orderId, status: newStatus }),
       });
       const data = await res.json();
-      if (data.success) {
-        setOrders(prev => prev.map(o => o._id === orderId ? { ...o, status: newStatus } : o));
-        setMessage({ type: 'success', text: '✓ Order status updated!' });
-        setTimeout(() => setMessage({ type: '', text: '' }), 2000);
-      }
+      // The previous version only looked at data.success on the happy path, so
+      // a rejected transition silently reverted the dropdown with no feedback.
+      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to update order status');
+
+      mergeOrder(data.data);
+      flash('success', '✓ Order status updated!');
     } catch (error) {
-      setMessage({ type: 'error', text: 'Failed to update order status' });
+      flash('error', error.message || 'Failed to update order status', 4000);
+    }
+  };
+
+  // Cash-on-delivery only. Online payments stay owned by Razorpay verification.
+  const updateOrderPayment = async (orderId, paymentStatus) => {
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, paymentStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to update payment status');
+
+      mergeOrder(data.data);
+      flash('success', '✓ Payment status updated!');
+    } catch (error) {
+      flash('error', error.message || 'Failed to update payment status', 4000);
     }
   };
 
@@ -256,6 +299,22 @@ function AdminDashboard() {
   useEffect(() => {
     if (activeTab === 'orders' || activeTab === 'analytics') fetchOrders();
   }, [activeTab, fetchOrders, ordersFilter]); // Added ordersFilter to ensure stability
+
+  // Which couriers this deployment can actually sync. Booleans only — no keys.
+  useEffect(() => {
+    if (activeTab !== 'orders' || courierOptions.length) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/orders/shipment');
+        const data = await res.json();
+        if (!cancelled && data?.success) setCourierOptions(data.data.couriers || []);
+      } catch (error) {
+        console.error('Error fetching courier options:', error);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [activeTab, courierOptions.length]);
 
   // Fetch users when Users or Analytics tab is active
   useEffect(() => {
@@ -1646,7 +1705,11 @@ function AdminDashboard() {
                   </div>
 
                   <div className={styles.ordersList}>
-                    {orders.map((order, index) => (
+                    {orders.map((order, index) => {
+                      const fulfillmentStatus = resolveFulfillmentStatus(order);
+                      const paymentBadge = getPaymentBadge(order);
+                      const allowedNext = ALLOWED_FULFILLMENT_TRANSITIONS[fulfillmentStatus] || [];
+                      return (
                       <motion.article
                         key={order._id}
                         className={styles.orderCard}
@@ -1668,20 +1731,40 @@ function AdminDashboard() {
                             <span className={styles.paymentBadge} data-method={order.paymentMethod === 'cod' ? 'cod' : 'online'}>
                               {order.paymentMethod === 'cod' ? 'Cash on delivery' : 'Online payment'}
                             </span>
+                            {canEditPaymentStatus(order) ? (
+                              <select
+                                aria-label={`Payment status for order ${order.orderId || order._id}`}
+                                value={order.paymentStatus}
+                                onChange={(event) => updateOrderPayment(order._id, event.target.value)}
+                                className={styles.statusSelect}
+                                data-status={paymentBadge.tone}
+                              >
+                                <option value="cod_due">Payment pending</option>
+                                <option value="paid">Payment paid</option>
+                              </select>
+                            ) : (
+                              <span className={styles.statusPill} data-status={paymentBadge.tone}>
+                                {paymentBadge.label}
+                              </span>
+                            )}
                             <select
                               aria-label={`Status for order ${order.orderId || order._id}`}
-                              value={order.status}
+                              value={fulfillmentStatus}
                               onChange={(event) => updateOrderStatus(order._id, event.target.value)}
                               className={styles.statusSelect}
-                              data-status={order.status}
+                              data-status={fulfillmentTone(fulfillmentStatus)}
                             >
-                              <option value="pending">Pending</option>
-                              <option value="paid">Paid</option>
-                              <option value="processing">Processing</option>
-                              <option value="shipped">Shipped</option>
-                              <option value="delivered">Delivered</option>
-                              <option value="cancelled">Cancelled</option>
-                              <option value="failed">Failed</option>
+                              {/* Only reachable stages are selectable, so the control can
+                                  no longer offer a change the API will reject. */}
+                              {FULFILLMENT_STATUSES.map(status => (
+                                <option
+                                  key={status}
+                                  value={status}
+                                  disabled={status !== fulfillmentStatus && !allowedNext.includes(status)}
+                                >
+                                  {FULFILLMENT_LABELS[status]}
+                                </option>
+                              ))}
                             </select>
                           </div>
                         </header>
@@ -1732,6 +1815,13 @@ function AdminDashboard() {
                           </section>
                         </div>
 
+                        <OrderShipmentPanel
+                          order={order}
+                          courierOptions={courierOptions}
+                          onUpdated={mergeOrder}
+                          onMessage={({ type, text }) => flash(type, text, type === 'error' ? 4000 : 2400)}
+                        />
+
                         <footer className={styles.orderFooter}>
                           <div className={styles.paymentReference}>
                             {order.paymentId ? <><CreditCard size={13} /> {order.paymentId}</> : <><Truck size={13} /> Payment collected on delivery</>}
@@ -1754,7 +1844,8 @@ function AdminDashboard() {
                           </div>
                         </footer>
                       </motion.article>
-                    ))}
+                      );
+                    })}
                   </div>
                 </>
               )}

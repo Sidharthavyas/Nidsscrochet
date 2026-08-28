@@ -9,22 +9,55 @@ import {
   markRefundPending,
   OrderBusinessError,
 } from '../../../lib/orderService';
+import {
+  canEditPaymentStatus,
+  canTransition,
+  FULFILLMENT_STATUSES,
+  legacyStatusFor,
+  MANUAL_PAYMENT_STATUSES,
+  normalizeFulfillmentInput,
+  resolveFulfillmentStatus,
+} from '../../../lib/orderStatus';
 
-const VALID_TRANSITIONS = {
-  pending: ['cancelled'],
-  created: ['cancelled'],
-  paid: ['processing', 'cancelled'],
-  processing: ['shipped', 'cancelled'],
-  shipped: ['delivered'],
-  delivered: [],
-  cancelled: [],
-  failed: [],
-  refunded: [],
-};
+// Legacy status vocabulary, kept for the GET filter so the existing admin
+// filter chips and any bookmarked ?status= links keep working unchanged.
+const LEGACY_STATUSES = [
+  'pending',
+  'created',
+  'paid',
+  'failed',
+  'processing',
+  'shipped',
+  'delivered',
+  'cancelled',
+  'refunded',
+];
 
 function refundKey(orderId, failedRefundId = '') {
   const material = failedRefundId ? `${orderId}|retry-after:${failedRefundId}` : String(orderId);
   return `cancel_${crypto.createHash('sha256').update(material).digest('hex').slice(0, 40)}`;
+}
+
+/**
+ * Filters accept both the legacy lowercase values and the standardized ones.
+ * A standardized filter also matches older orders that never received a
+ * fulfillmentStatus, by falling back to the legacy status they map to.
+ */
+function buildStatusQuery(status) {
+  if (status === 'guest') return { isGuest: true };
+  if (LEGACY_STATUSES.includes(status)) return { status };
+
+  const upper = String(status).toUpperCase();
+  if (FULFILLMENT_STATUSES.includes(upper)) {
+    const legacy = legacyStatusFor(upper, {});
+    return {
+      $or: [
+        { fulfillmentStatus: upper },
+        { fulfillmentStatus: { $exists: false }, status: legacy },
+      ],
+    };
+  }
+  return null;
 }
 
 export default async function handler(req, res) {
@@ -41,11 +74,11 @@ export default async function handler(req, res) {
       const skip = (page - 1) * limit;
       const status = typeof req.query.status === 'string' ? req.query.status : 'all';
 
-      const query = {};
+      let query = {};
       if (status !== 'all') {
-        if (status === 'guest') query.isGuest = true;
-        else if (Object.prototype.hasOwnProperty.call(VALID_TRANSITIONS, status)) query.status = status;
-        else return res.status(400).json({ success: false, message: 'Invalid status filter' });
+        const statusQuery = buildStatusQuery(status);
+        if (!statusQuery) return res.status(400).json({ success: false, message: 'Invalid status filter' });
+        query = statusQuery;
       }
 
       const [orders, total] = await Promise.all([
@@ -57,27 +90,62 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PUT') {
-      const { orderId, status } = req.body || {};
-      if (!orderId || !status) return res.status(400).json({ success: false, message: 'orderId and status are required' });
-      if (!Object.prototype.hasOwnProperty.call(VALID_TRANSITIONS, status)) {
-        return res.status(400).json({ success: false, message: 'Invalid status' });
+      const { orderId, status, paymentStatus } = req.body || {};
+      if (!orderId) return res.status(400).json({ success: false, message: 'orderId is required' });
+      if (!status && !paymentStatus) {
+        return res.status(400).json({ success: false, message: 'status or paymentStatus is required' });
       }
 
       const currentOrder = await Order.findById(orderId);
       if (!currentOrder) return res.status(404).json({ success: false, message: 'Order not found' });
-      if (currentOrder.paymentStatus === 'refund_pending' && status !== 'cancelled') {
+
+      /* ---------------- Payment status (cash-on-delivery only) --------------- */
+      // Online payments stay owned by Razorpay verification and the webhook —
+      // this branch never touches them.
+      if (paymentStatus && !status) {
+        if (!MANUAL_PAYMENT_STATUSES.includes(paymentStatus)) {
+          return res.status(400).json({ success: false, message: 'Invalid payment status' });
+        }
+        if (!canEditPaymentStatus(currentOrder)) {
+          return res.status(409).json({
+            success: false,
+            message: 'Payment status can only be set by hand on an active cash-on-delivery order.',
+          });
+        }
+
+        const paymentUpdate = { paymentStatus };
+        if (paymentStatus === 'paid') paymentUpdate.paidAt = currentOrder.paidAt || new Date();
+
+        const updated = await Order.findOneAndUpdate(
+          { _id: currentOrder._id, paymentStatus: currentOrder.paymentStatus },
+          { $set: paymentUpdate },
+          { new: true, runValidators: true }
+        ).lean();
+        if (!updated) {
+          return res.status(409).json({ success: false, message: 'Order changed concurrently. Refresh and try again.' });
+        }
+        return res.status(200).json({ success: true, data: updated });
+      }
+
+      /* ---------------- Fulfilment status ----------------------------------- */
+      const nextStatus = normalizeFulfillmentInput(status);
+      if (!nextStatus) return res.status(400).json({ success: false, message: 'Invalid status' });
+
+      const currentStatus = resolveFulfillmentStatus(currentOrder);
+
+      if (currentOrder.paymentStatus === 'refund_pending' && nextStatus !== 'CANCELLED') {
         return res.status(409).json({ success: false, message: 'This order has a refund in progress and cannot move to fulfilment.' });
       }
 
-      const allowed = VALID_TRANSITIONS[currentOrder.status] || [];
-      if (!allowed.includes(status)) {
-        return res.status(400).json({ success: false, message: `Cannot transition from '${currentOrder.status}' to '${status}'.` });
+      if (!canTransition(currentStatus, nextStatus)) {
+        return res.status(400).json({ success: false, message: `Cannot move an order from '${currentStatus}' to '${nextStatus}'.` });
       }
 
-      if (status === 'cancelled') {
+      if (nextStatus === 'CANCELLED') {
         // Unpaid online attempts did not reserve stock/coupons and can be cancelled directly.
         if (['pending', 'created'].includes(currentOrder.status)) {
           currentOrder.status = 'cancelled';
+          currentOrder.fulfillmentStatus = 'CANCELLED';
           currentOrder.failureReason = 'admin_cancelled';
           await currentOrder.save();
           return res.status(200).json({ success: true, data: currentOrder.toObject() });
@@ -124,13 +192,34 @@ export default async function handler(req, res) {
         }
 
         const cancelled = await cancelAndRestockOrder(currentOrder._id, refund);
-        return res.status(200).json({ success: true, data: cancelled.toObject() });
+        const cancelledDoc = cancelled.toObject();
+
+        // Only stamp CANCELLED once the ledger actually reached the cancelled
+        // state — a refund still in flight leaves the order in refund_pending.
+        if (cancelledDoc.status === 'cancelled' && cancelledDoc.fulfillmentStatus !== 'CANCELLED') {
+          await Order.updateOne({ _id: cancelled._id }, { $set: { fulfillmentStatus: 'CANCELLED' } });
+          cancelledDoc.fulfillmentStatus = 'CANCELLED';
+        }
+        return res.status(200).json({ success: true, data: cancelledDoc });
       }
 
-      const statusUpdate = { status };
-      if (currentOrder.paymentMethod === 'cod' && status === 'delivered') {
+      const legacyStatus = legacyStatusFor(nextStatus, currentOrder);
+      const statusUpdate = { fulfillmentStatus: nextStatus, status: legacyStatus };
+
+      // Cash collected on the doorstep — unchanged behaviour, now also fired
+      // when the order reaches DELIVERED through the new pipeline.
+      if (currentOrder.paymentMethod === 'cod' && nextStatus === 'DELIVERED') {
         statusUpdate.paymentStatus = 'paid';
         statusUpdate.paidAt = currentOrder.paidAt || new Date();
+      }
+
+      // Shipment timestamps stay factual: set only on the first real transition.
+      if (nextStatus === 'SHIPPED' && !currentOrder.shipment?.shippedAt) {
+        statusUpdate['shipment.shippedAt'] = new Date();
+      }
+      if (nextStatus === 'DELIVERED') {
+        if (!currentOrder.shipment?.deliveredAt) statusUpdate['shipment.deliveredAt'] = new Date();
+        if (currentOrder.shipment?.trackingNumber) statusUpdate['shipment.shipmentStatus'] = 'delivered';
       }
 
       const order = await Order.findOneAndUpdate(

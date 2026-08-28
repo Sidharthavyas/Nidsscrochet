@@ -1,0 +1,191 @@
+/* =========================================================
+   NIDSSCROCHET ADMIN — SHIPMENT SUBPANEL
+   Mirrors the .customerPanel / .orderItemsPanel treatment in
+   styles/Admin.module.css so it sits inside the existing order card.
+   ========================================================= */
+
+.panel {
+  min-width: 0;
+  margin: 0 20px 16px;
+  padding: 15px;
+  border: 1px solid var(--soft-line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+  color: var(--rose-deep);
+  font-size: 0.66rem;
+}
+
+.syncStamp {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+/* ---------- Fields ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+.field > span {
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  outline: 0;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.72rem;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(185, 53, 97, 0.1);
+}
+
+.field input::placeholder {
+  color: var(--muted);
+  opacity: 0.72;
+}
+
+/* ---------- Actions ---------- */
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.primary,
+.ghost {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.64);
+  color: var(--ink);
+  font-size: 0.64rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform var(--transition), background var(--transition), border-color var(--transition);
+}
+
+.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fffaf5;
+}
+
+.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--rose-deep);
+  background: var(--rose-deep);
+}
+
+.ghost:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--line-strong);
+  background: #fff;
+}
+
+.primary:disabled,
+.ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+/* ---------- Courier scans ---------- */
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 13px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px dashed var(--line);
+  list-style: none;
+}
+
+.events li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.events strong {
+  font-size: 0.64rem;
+  font-weight: 800;
+}
+
+.events span {
+  color: var(--ink);
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+
+.events small {
+  color: var(--muted);
+  font-size: 0.56rem;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    margin: 0 16px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .ghost,
+  .field input,
+  .field select {
+    transition: none;
+  }
+
+  .primary:hover:not(:disabled),
+  .ghost:hover:not(:disabled) {
+    transform: none;
+  }
+}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -9,15 +9,19 @@ import {
   Search,
   ShoppingBag,
   Calendar,
+  RefreshCw,
   RotateCw,
   Loader2,
 } from 'lucide-react';
+import OrderJourney from '../components/OrderJourney';
+import { CUSTOMER_STAGES, getOrderJourney } from '../lib/orderStatus';
 import styles from '../styles/Orders.module.css';
 
 export default function MyOrders() {
   const { isLoaded, userId } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
 
   // Guest track-order state
@@ -33,27 +37,43 @@ export default function MyOrders() {
     if (userId) setActiveTab('my-orders');
   }, [userId]);
 
-  useEffect(() => {
-    const fetchOrders = async () => {
-      if (!userId) return;
-      try {
-        const res = await fetch('/api/orders/user');
-        const data = await res.json();
-        if (data.success) {
-          setOrders(data.data);
-        } else {
-          setError(data.message || 'Failed to fetch orders');
-        }
-      } catch (err) {
-        console.error(err);
-        setError('Something went wrong.');
-      } finally {
-        setLoading(false);
+  const fetchOrders = useCallback(async ({ silent = false } = {}) => {
+    if (!userId) return;
+    if (!silent) setLoading(true);
+    setRefreshing(silent);
+    try {
+      // The API is no-store, so this always reflects the latest admin update.
+      const res = await fetch('/api/orders/user', { cache: 'no-store' });
+      const data = await res.json();
+      if (data.success) {
+        setOrders(data.data);
+        setError(null);
+      } else {
+        setError(data.message || 'Failed to fetch orders');
       }
-    };
+    } catch (err) {
+      console.error(err);
+      setError('Something went wrong.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
     if (userId) fetchOrders();
     else setLoading(false);
-  }, [userId]);
+  }, [userId, fetchOrders]);
+
+  // Come back to the tab and the journey is up to date — no re-order needed.
+  useEffect(() => {
+    if (!userId) return undefined;
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') fetchOrders({ silent: true });
+    };
+    document.addEventListener('visibilitychange', onFocus);
+    return () => document.removeEventListener('visibilitychange', onFocus);
+  }, [userId, fetchOrders]);
 
   const handleTrackOrder = async (e) => {
     e.preventDefault();
@@ -80,24 +100,29 @@ export default function MyOrders() {
     }
   };
 
-  // Map a status to its pill class + dot colour (kept in sync with old logic)
-  const statusMeta = (status) => {
-    switch (status) {
-      case 'paid':
-        return { cls: styles.statusPaid, dot: '#8b5cf6', label: 'Payment confirmed' };
-      case 'processing':
-        return { cls: styles.statusProcessing, dot: '#f59e0b', label: 'Processing' };
-      case 'shipped':
-        return { cls: styles.statusShipped, dot: '#3b82f6', label: 'Shipped' };
-      case 'delivered':
-        return { cls: styles.statusDelivered, dot: '#10b981', label: 'Delivered' };
-      case 'cancelled':
-        return { cls: styles.statusCancelled, dot: '#ef4444', label: 'Cancelled' };
-      case 'failed':
-        return { cls: styles.statusFailed, dot: '#ef4444', label: 'Order failed' };
-      default:
-        return { cls: styles.statusDefault, dot: '#6b7280', label: status };
+  // Pill styling stays on the existing classes; only the wording changes, from
+  // courier language ("Processing", "Shipped") to the handmade stages.
+  const STAGE_PILL = [
+    { cls: styles.statusPaid, dot: '#b93561' },       // Order received
+    { cls: styles.statusProcessing, dot: '#c58a1c' }, // Being handmade
+    { cls: styles.statusProcessing, dot: '#c58a1c' }, // Finishing touches
+    { cls: styles.statusProcessing, dot: '#8b6a3a' }, // Packed with care
+    { cls: styles.statusShipped, dot: '#3d6488' },    // On its way to you
+    { cls: styles.statusShipped, dot: '#3d6488' },    // Almost at your door
+    { cls: styles.statusDelivered, dot: '#276b4a' },  // Delivered
+  ];
+
+  const stageMeta = (order) => {
+    const journey = getOrderJourney(order);
+    if (journey.cancelled) {
+      return { cls: styles.statusCancelled, dot: '#ef4444', label: journey.cancelledMeta.title };
     }
+    if (journey.awaitingPayment) {
+      return { cls: styles.statusDefault, dot: '#6b7280', label: 'Waiting on payment' };
+    }
+    const stage = CUSTOMER_STAGES[journey.currentIndex] || CUSTOMER_STAGES[0];
+    const pill = STAGE_PILL[journey.currentIndex] || STAGE_PILL[0];
+    return { cls: pill.cls, dot: pill.dot, label: `${stage.icon} ${stage.title}` };
   };
 
   if (!isLoaded) return null;
@@ -148,6 +173,18 @@ export default function MyOrders() {
           >
             <Search size={15} /> Track order
           </button>
+          {userId && activeTab === 'my-orders' && (
+            <button
+              type="button"
+              onClick={() => fetchOrders({ silent: true })}
+              disabled={refreshing}
+              className={styles.tab}
+              aria-label="Refresh order progress"
+            >
+              {refreshing ? <span className={styles.spinner} /> : <RefreshCw size={15} />}
+              Refresh
+            </button>
+          )}
         </div>
 
         {/* ── Track order tab ── */}
@@ -215,7 +252,7 @@ export default function MyOrders() {
                     </p>
                   </div>
                   {(() => {
-                    const m = statusMeta(trackedOrder.status);
+                    const m = stageMeta(trackedOrder);
                     return (
                       <span className={`${styles.statusPill} ${m.cls}`}>
                         <span className={styles.statusDot} style={{ backgroundColor: m.dot }} />
@@ -242,6 +279,8 @@ export default function MyOrders() {
                     </span>
                   </div>
                 ))}
+
+                <OrderJourney order={trackedOrder} variant="inline" />
               </motion.div>
             )}
           </div>
@@ -271,7 +310,7 @@ export default function MyOrders() {
             ) : (
               <div className={styles.ordersList}>
                 {orders.map((order) => {
-                  const m = statusMeta(order.status);
+                  const m = stageMeta(order);
                   const hasFooter = order.shippingCharges > 0 || order.discountAmount > 0;
                   return (
                     <motion.div
@@ -318,6 +357,9 @@ export default function MyOrders() {
                           <span className={styles.codTag}>Cash on delivery</span>
                         )}
                       </div>
+
+                      {/* Handmade journey + courier tracking */}
+                      <OrderJourney order={order} />
 
                       {/* Items */}
                       <div className={styles.orderItems}>

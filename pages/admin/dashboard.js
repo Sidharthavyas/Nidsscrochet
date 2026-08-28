@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import ProtectedRoute from '../../components/ProtectedRoute';
+import AnalyticsOverview from '../../components/admin/AnalyticsOverview';
 import styles from '../../styles/Admin.module.css';
 import imageCompression from 'browser-image-compression';
 import {
@@ -786,7 +787,7 @@ function AdminDashboard() {
                 <div>
                   <span className={styles.sectionEyebrow}>Operations snapshot</span>
                   <h1>Store overview</h1>
-                  <p>Revenue, fulfillment, stock and customer activity in one place.</p>
+                  <p>Traffic, acquisition, conversion, revenue, fulfillment and stock in one place.</p>
                 </div>
                 <motion.button
                   type="button"
@@ -797,6 +798,9 @@ function AdminDashboard() {
                   <RefreshCw size={15} /> Refresh data
                 </motion.button>
               </div>
+
+              {/* First-party business analytics (traffic, sources, funnel, top products) */}
+              <AnalyticsOverview />
 
               {ordersLoading || usersLoading ? (
                 <div className={styles.loading}><span className={styles.loadingSpinner} /> Loading store activity…</div>

@@ -20,13 +20,14 @@ const ProductSchema = new mongoose.Schema(
       trim: true,
       maxlength: [100, 'Name cannot exceed 100 characters'],
     },
+    // NOTE: no field-level `index` / `unique` / `sparse` here on purpose. The
+    // slug index is declared once, with the other indexes, at the bottom of this
+    // file. Declaring it in both places produced Mongoose's
+    // "Duplicate schema index on {slug:1}" warning on every build.
     slug: {
       type: String,
-      unique: true,
-      sparse: true,       // sparse so existing docs without a slug don't collide on null
       trim: true,
       lowercase: true,
-      index: true,
       maxlength: [80, 'Slug cannot exceed 80 characters'],
       match: [/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug may only contain lowercase letters, numbers and hyphens'],
     },
@@ -156,6 +157,7 @@ ProductSchema.pre('findOneAndUpdate', async function ensureSlugOnUpdate(next) {
   }
 });
 
+// sparse so legacy docs without a slug don't collide on null
 ProductSchema.index({ slug: 1 }, { unique: true, sparse: true });
 ProductSchema.index({ category: 1, createdAt: -1 });
 ProductSchema.index({ featured: 1 });

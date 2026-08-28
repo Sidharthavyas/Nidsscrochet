@@ -1,6 +1,7 @@
 import { createContext, useContext, useReducer, useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { computeShipping } from '../lib/shipping';
+import { trackAddToCart } from '../lib/analyticsClient';
 const CartContext = createContext();
 
 // Ensures every cart item has shipping_charges and cod_available fields
@@ -346,6 +347,13 @@ export const CartProvider = ({ children }) => {
     };
     
     dispatch({ type: 'ADD_TO_CART', payload: cartItem });
+
+    // First-party analytics — fire and forget, never blocks the cart.
+    trackAddToCart({
+      productId: cartItem.id,
+      productSlug: cartItem.slug,
+      productName: cartItem.name,
+    });
   }, []);
 
   const updateQuantity = useCallback((id, quantity) => {

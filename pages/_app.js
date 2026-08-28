@@ -8,6 +8,7 @@ import { useRouter } from 'next/router';
 import { ClerkProvider } from '@clerk/nextjs';
 import { CartProvider } from '@/context/CartContext';
 import { ToastProvider } from '@/components/Toast';
+import AnalyticsTracker from '@/components/AnalyticsTracker';
 
 const poppins = Poppins({
   weight: ['400', '500', '600', '700'],
@@ -92,6 +93,8 @@ export default function App({ Component, pageProps }) {
               });
             `}
           </Script>
+          {/* First-party analytics for the admin Overview tab (privacy-conscious, cookie-based) */}
+          <AnalyticsTracker />
           <Component {...pageProps} />
           <Analytics />
         </div>

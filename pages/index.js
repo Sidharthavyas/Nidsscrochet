@@ -121,8 +121,8 @@ function ReviewCard({ review }) {
 }
 
 export default function Home({ initialProducts, initialCategories, initialBanner, initialReviews }) {
-  const products = initialProducts || [];
-  const categories = initialCategories || [];
+  const products = useMemo(() => initialProducts || [], [initialProducts]);
+  const categories = useMemo(() => initialCategories || [], [initialCategories]);
   const banner = initialBanner || { text: '', active: false };
   const reviews = initialReviews || [];
   const { addToCart } = useCart();

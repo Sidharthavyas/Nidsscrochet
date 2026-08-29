@@ -403,6 +403,58 @@
 .statusDefault { background: #f1eae7; color: var(--muted); }
 
 /* ---------- Orders list ---------- */
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.filterChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--soft-line);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 253, 249, 0.9);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.filterChip:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.filterChipActive,
+.filterChipActive:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fffaf5;
+}
+
+.filterCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(59, 23, 37, 0.09);
+  font-size: 0.64rem;
+  font-weight: 800;
+}
+
+.filterChipActive .filterCount {
+  background: rgba(255, 250, 245, 0.22);
+}
+
 .ordersList {
   display: flex;
   flex-direction: column;

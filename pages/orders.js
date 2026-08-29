@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -14,7 +14,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import OrderJourney from '../components/OrderJourney';
-import { CUSTOMER_STAGES, getOrderJourney } from '../lib/orderStatus';
+import { CUSTOMER_STAGES, getOrderJourney, ORDER_GROUPS, orderGroupKey } from '../lib/orderStatus';
 import styles from '../styles/Orders.module.css';
 
 export default function MyOrders() {
@@ -23,6 +23,7 @@ export default function MyOrders() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [groupFilter, setGroupFilter] = useState('all');
 
   // Guest track-order state
   const [activeTab, setActiveTab] = useState(userId ? 'my-orders' : 'track');
@@ -74,6 +75,41 @@ export default function MyOrders() {
     document.addEventListener('visibilitychange', onFocus);
     return () => document.removeEventListener('visibilitychange', onFocus);
   }, [userId, fetchOrders]);
+
+  // Leaving the page open should still surface an admin update. Polling pauses
+  // while the tab is hidden so a backgrounded tab costs nothing.
+  useEffect(() => {
+    if (!userId) return undefined;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') fetchOrders({ silent: true });
+    }, 60000);
+    return () => window.clearInterval(id);
+  }, [userId, fetchOrders]);
+
+  // Counts come from the full list, so a chip never hides how many are behind it.
+  const groupCounts = useMemo(() => {
+    return orders.reduce((acc, order) => {
+      const key = orderGroupKey(order);
+      acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    }, {});
+  }, [orders]);
+
+  const visibleGroups = useMemo(
+    () => ORDER_GROUPS.filter((group) => groupCounts[group.key] > 0),
+    [groupCounts]
+  );
+
+  const visibleOrders = useMemo(
+    () => (groupFilter === 'all' ? orders : orders.filter((order) => orderGroupKey(order) === groupFilter)),
+    [orders, groupFilter]
+  );
+
+  // A chip can disappear after a refresh (the last cancelled order is archived,
+  // say). Falling back to 'all' avoids stranding the customer on an empty list.
+  useEffect(() => {
+    if (groupFilter !== 'all' && !groupCounts[groupFilter]) setGroupFilter('all');
+  }, [groupCounts, groupFilter]);
 
   const handleTrackOrder = async (e) => {
     e.preventDefault();
@@ -309,7 +345,33 @@ export default function MyOrders() {
               </div>
             ) : (
               <div className={styles.ordersList}>
-                {orders.map((order) => {
+                {/* Twenty orders on one page is unreadable without these. Chips
+                    only appear for buckets that actually contain something. */}
+                {visibleGroups.length > 1 && (
+                  <div className={styles.filterRow} role="group" aria-label="Filter your orders">
+                    <button
+                      type="button"
+                      onClick={() => setGroupFilter('all')}
+                      className={`${styles.filterChip} ${groupFilter === 'all' ? styles.filterChipActive : ''}`}
+                      aria-pressed={groupFilter === 'all'}
+                    >
+                      All <span className={styles.filterCount}>{orders.length}</span>
+                    </button>
+                    {visibleGroups.map((group) => (
+                      <button
+                        type="button"
+                        key={group.key}
+                        onClick={() => setGroupFilter(group.key)}
+                        className={`${styles.filterChip} ${groupFilter === group.key ? styles.filterChipActive : ''}`}
+                        aria-pressed={groupFilter === group.key}
+                      >
+                        {group.label} <span className={styles.filterCount}>{groupCounts[group.key]}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {visibleOrders.map((order) => {
                   const m = stageMeta(order);
                   const hasFooter = order.shippingCharges > 0 || order.discountAmount > 0;
                   return (

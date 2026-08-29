@@ -13,6 +13,8 @@ import {
   canEditPaymentStatus,
   canTransition,
   FULFILLMENT_STATUSES,
+  LEGACY_IMPLIED_FULFILLMENT,
+  LEGACY_TERMINAL_STATUSES,
   legacyStatusFor,
   MANUAL_PAYMENT_STATUSES,
   normalizeFulfillmentInput,
@@ -40,24 +42,43 @@ function refundKey(orderId, failedRefundId = '') {
 
 /**
  * Filters accept both the legacy lowercase values and the standardized ones.
- * A standardized filter also matches older orders that never received a
- * fulfillmentStatus, by falling back to the legacy status they map to.
+ *
+ * This mirrors resolveFulfillmentStatus() rather than guessing a single legacy
+ * value: the old version called legacyStatusFor(upper, {}) with an empty order,
+ * so CONFIRMED resolved to 'paid' only, and every cash-on-delivery order (which
+ * lives at legacy 'processing') was missing from the Confirmed filter.
  */
 function buildStatusQuery(status) {
   if (status === 'guest') return { isGuest: true };
   if (LEGACY_STATUSES.includes(status)) return { status };
 
   const upper = String(status).toUpperCase();
-  if (FULFILLMENT_STATUSES.includes(upper)) {
-    const legacy = legacyStatusFor(upper, {});
-    return {
-      $or: [
-        { fulfillmentStatus: upper },
-        { fulfillmentStatus: { $exists: false }, status: legacy },
-      ],
-    };
+  if (!FULFILLMENT_STATUSES.includes(upper)) return null;
+
+  const terminal = LEGACY_TERMINAL_STATUSES;
+
+  // Terminal legacy states and an explicit fulfilment cancel both mean cancelled.
+  if (upper === 'CANCELLED') {
+    return { $or: [{ status: { $in: terminal } }, { fulfillmentStatus: 'CANCELLED' }] };
   }
-  return null;
+
+  // Legacy 'pending'/'created' always wins over any stored stage.
+  if (upper === 'PENDING') {
+    return { status: { $in: ['pending', 'created'] }, fulfillmentStatus: { $ne: 'CANCELLED' } };
+  }
+
+  const notFinished = { $nin: [...terminal, 'delivered', 'pending', 'created'] };
+  const clauses = [{
+    fulfillmentStatus: upper,
+    status: upper === 'DELIVERED' ? { $nin: terminal } : notFinished,
+  }];
+
+  const implied = LEGACY_IMPLIED_FULFILLMENT[upper] || [];
+  if (implied.length) {
+    clauses.push({ fulfillmentStatus: { $exists: false }, status: { $in: implied } });
+  }
+
+  return { $or: clauses };
 }
 
 export default async function handler(req, res) {
@@ -194,9 +215,14 @@ export default async function handler(req, res) {
         const cancelled = await cancelAndRestockOrder(currentOrder._id, refund);
         const cancelledDoc = cancelled.toObject();
 
-        // Only stamp CANCELLED once the ledger actually reached the cancelled
-        // state — a refund still in flight leaves the order in refund_pending.
-        if (cancelledDoc.status === 'cancelled' && cancelledDoc.fulfillmentStatus !== 'CANCELLED') {
+        // Stamp CANCELLED unconditionally. When a Razorpay refund is still in
+        // flight, cancelAndRestockOrder leaves the legacy `status` at 'paid'
+        // until the refund.processed webhook lands — previously that meant the
+        // admin saw a success toast while the row stayed on its old status and
+        // the customer was still told their piece was being made. The
+        // cancellation decision is final at this point; only the money is
+        // pending, and that is what the payment badge reports.
+        if (cancelledDoc.fulfillmentStatus !== 'CANCELLED') {
           await Order.updateOne({ _id: cancelled._id }, { $set: { fulfillmentStatus: 'CANCELLED' } });
           cancelledDoc.fulfillmentStatus = 'CANCELLED';
         }

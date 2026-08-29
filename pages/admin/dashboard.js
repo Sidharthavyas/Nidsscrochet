@@ -18,6 +18,15 @@ import {
 } from '../../lib/orderStatus';
 import styles from '../../styles/Admin.module.css';
 import imageCompression from 'browser-image-compression';
+
+// One chip per stage the dropdown can actually set, so filtering and updating
+// speak the same language.
+const ORDER_FILTERS = [
+  { key: 'all', label: 'All orders' },
+  ...FULFILLMENT_STATUSES.map((status) => ({ key: status, label: FULFILLMENT_LABELS[status] })),
+  { key: 'guest', label: 'Guest orders' },
+];
+
 import {
   BarChart3,
   BadgePercent,
@@ -167,7 +176,7 @@ function AdminDashboard() {
   const fetchOrders = useCallback(async () => {
     setOrdersLoading(true);
     try {
-      const res = await fetch(`/api/orders?status=${ordersFilter}`);
+      const res = await fetch(`/api/orders?status=${ordersFilter}`, { cache: 'no-store' });
       const data = await res.json();
       if (data.success) setOrders(data.data);
     } catch (error) {
@@ -754,8 +763,11 @@ function AdminDashboard() {
     product.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // A cancelled order awaiting its refund still reads legacy 'paid', so it must
+  // be excluded explicitly or it inflates revenue until the webhook lands.
   const confirmedOrders = orders.filter(order =>
-    ['paid', 'processing', 'shipped', 'delivered'].includes(order.status)
+    ['paid', 'processing', 'shipped', 'delivered'].includes(order.status) &&
+    resolveFulfillmentStatus(order) !== 'CANCELLED'
   );
   const totalRevenue = confirmedOrders.reduce((sum, order) => sum + (order.amount || 0), 0);
   const lowStockProducts = products.filter(product => Number(product.stock) > 0 && Number(product.stock) <= 3);
@@ -1660,14 +1672,17 @@ function AdminDashboard() {
 
               <div className={styles.orderToolbar}>
                 <div className={styles.filterScroller} aria-label="Filter orders by status">
-                  {['all', 'paid', 'processing', 'shipped', 'delivered', 'pending', 'cancelled', 'failed', 'guest'].map(status => (
+                  {/* Same vocabulary as the status dropdown. The old chips read
+                      'Paid / Processing' while the dropdown said 'Confirmed /
+                      Handmaking', so the two never lined up. */}
+                  {ORDER_FILTERS.map(({ key, label }) => (
                     <button
                       type="button"
-                      key={status}
-                      className={`${styles.filterButton} ${ordersFilter === status ? styles.active : ''}`}
-                      onClick={() => setOrdersFilter(status)}
+                      key={key}
+                      className={`${styles.filterButton} ${ordersFilter === key ? styles.active : ''}`}
+                      onClick={() => setOrdersFilter(key)}
                     >
-                      {status === 'all' ? 'All orders' : status === 'guest' ? 'Guest orders' : status.charAt(0).toUpperCase() + status.slice(1)}
+                      {label}
                     </button>
                   ))}
                 </div>
@@ -1681,7 +1696,7 @@ function AdminDashboard() {
               ) : orders.length === 0 ? (
                 <div className={styles.emptyState}>
                   <PackageOpen size={24} />
-                  <p>No orders found{ordersFilter !== 'all' ? ` with status “${ordersFilter}”` : ''}.</p>
+                  <p>No orders found{ordersFilter !== 'all' ? ` under “${ORDER_FILTERS.find((f) => f.key === ordersFilter)?.label || ordersFilter}”` : ''}.</p>
                 </div>
               ) : (
                 <>
@@ -1753,6 +1768,10 @@ function AdminDashboard() {
                               onChange={(event) => updateOrderStatus(order._id, event.target.value)}
                               className={styles.statusSelect}
                               data-status={fulfillmentTone(fulfillmentStatus)}
+                              disabled={allowedNext.length === 0}
+                              title={allowedNext.length === 0
+                                ? `${FULFILLMENT_LABELS[fulfillmentStatus]} is final — this order can no longer be moved.`
+                                : undefined}
                             >
                               {/* Only reachable stages are selectable, so the control can
                                   no longer offer a change the API will reject. */}

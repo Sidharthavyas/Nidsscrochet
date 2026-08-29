@@ -18,6 +18,115 @@ const poppins = Poppins({
   fallback: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
 });
 
+// Clerk renders its modal in a portal on document.body, outside the
+// poppins.className wrapper below — so it cannot inherit the font and was
+// falling back to Clerk's own default face. poppins.style.fontFamily hands it
+// the generated family name explicitly. CSS custom properties from globals.css
+// are avoided here for the same reason: --sans names the literal 'Poppins',
+// which next/font never registers.
+const SERIF = "Georgia, 'Times New Roman', serif";
+const INK = '#3b1725';
+const MUTED = '#806b73';
+const ROSE = '#b93561';
+const ROSE_DEEP = '#84203f';
+const LINE = 'rgba(59, 23, 37, 0.13)';
+const SOFT_LINE = 'rgba(59, 23, 37, 0.075)';
+
+const clerkAppearance = {
+  layout: {
+    logoImageUrl: '/rose.webp',
+    logoPlacement: 'inside',
+    socialButtonsVariant: 'blockButton',
+    showOptionalFields: false,
+  },
+  variables: {
+    colorPrimary: ROSE,
+    colorBackground: '#fffdf9',
+    colorInputBackground: '#ffffff',
+    colorInputText: INK,
+    colorText: INK,
+    colorTextSecondary: MUTED,
+    colorDanger: '#993946',
+    colorSuccess: '#276b4a',
+    fontFamily: poppins.style.fontFamily,
+    fontFamilyButtons: poppins.style.fontFamily,
+    fontSize: '0.9rem',
+    borderRadius: '14px',
+  },
+  elements: {
+    // Softer, deeper shadow so the modal sits on the page the way the product
+    // cards do, rather than floating like a stock dialog.
+    cardBox: {
+      borderRadius: '26px',
+      border: `1px solid ${SOFT_LINE}`,
+      boxShadow: '0 28px 80px rgba(59, 23, 37, 0.14)',
+    },
+    card: { backgroundColor: '#fffdf9' },
+    logoImage: { height: '40px', width: 'auto' },
+
+    // Georgia here echoes the hero type; the rest of the modal stays Poppins.
+    headerTitle: {
+      fontFamily: SERIF,
+      fontWeight: 400,
+      fontSize: '1.55rem',
+      letterSpacing: '-0.01em',
+    },
+    headerSubtitle: { fontSize: '0.8rem', color: MUTED },
+
+    // Pill controls, matching every other button on the site.
+    socialButtonsBlockButton: {
+      borderRadius: '9999px',
+      minHeight: '46px',
+      border: `1px solid ${LINE}`,
+      backgroundColor: '#ffffff',
+      fontWeight: 600,
+      '&:hover': { backgroundColor: '#fffaf3', borderColor: 'rgba(59, 23, 37, 0.22)' },
+    },
+    dividerLine: { backgroundColor: SOFT_LINE },
+    dividerText: {
+      fontSize: '0.68rem',
+      fontWeight: 700,
+      letterSpacing: '0.08em',
+      textTransform: 'uppercase',
+      color: MUTED,
+    },
+    formFieldLabel: {
+      fontSize: '0.7rem',
+      fontWeight: 700,
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+      color: MUTED,
+    },
+    formFieldInput: {
+      borderRadius: '9999px',
+      minHeight: '46px',
+      paddingInline: '1.1rem',
+      border: `1px solid ${LINE}`,
+      '&:focus': { borderColor: ROSE, boxShadow: '0 0 0 3px rgba(185, 53, 97, 0.12)' },
+    },
+    formButtonPrimary: {
+      borderRadius: '9999px',
+      minHeight: '46px',
+      fontSize: '0.8rem',
+      fontWeight: 700,
+      letterSpacing: '0.02em',
+      textTransform: 'none',
+      boxShadow: '0 12px 34px rgba(140, 32, 63, 0.18)',
+      '&:hover': { backgroundColor: ROSE_DEEP },
+    },
+
+    // The default footer ships a grey strip that reads as a different surface.
+    footer: { background: 'transparent', borderTop: `1px solid ${SOFT_LINE}` },
+    footerActionText: { fontSize: '0.78rem', color: MUTED },
+    footerActionLink: {
+      fontWeight: 700,
+      color: ROSE,
+      '&:hover': { color: ROSE_DEEP },
+    },
+    identityPreviewEditButton: { color: ROSE },
+  },
+};
+
 export default function App({ Component, pageProps }) {
   const router = useRouter();
 
@@ -53,21 +162,7 @@ export default function App({ Component, pageProps }) {
   return (
     <ClerkProvider
       publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
-      appearance={{
-        layout: {
-          logoImageUrl: "/rose.webp",
-          socialButtonsVariant: "iconButton",
-        },
-        variables: {
-          colorPrimary: "#B93561",
-          colorBackground: "#FFFDF9",
-          colorInputBackground: "#FFFFFF",
-          colorInputText: "#3B1725",
-          colorText: "#3B1725",
-          colorTextSecondary: "#806B73",
-          borderRadius: "14px",
-        },
-      }}
+      appearance={clerkAppearance}
     >
       <CartProvider>
         <ToastProvider>

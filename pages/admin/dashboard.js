@@ -65,6 +65,25 @@ import {
   X,
 } from 'lucide-react';
 
+const editableMoney = (value) => String(value ?? '')
+  .trim()
+  .replace(/^₹\s*/, '')
+  .replace(/,/g, '')
+  .replace(/[^\d.]/g, '');
+
+const formatMoney = (value) => {
+  const amount = Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, ''));
+  if (!Number.isFinite(amount)) return '—';
+  return `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+};
+
+const discountPercent = (price, salePrice) => {
+  const regular = Number.parseFloat(String(price ?? '').replace(/[^\d.]/g, ''));
+  const sale = Number.parseFloat(String(salePrice ?? '').replace(/[^\d.]/g, ''));
+  if (!Number.isFinite(regular) || !Number.isFinite(sale) || regular <= 0 || sale <= 0 || sale >= regular) return 0;
+  return Math.round(((regular - sale) / regular) * 100);
+};
+
 function AdminDashboard() {
   const router = useRouter();
   const [products, setProducts] = useState([]);
@@ -199,17 +218,6 @@ function AdminDashboard() {
     }
   }, []);
 
-  // Revalidate homepage after product changes
-  const triggerRevalidation = async () => {
-    try {
-      await fetch('/api/revalidate', {
-        method: 'POST',
-      });
-    } catch (err) {
-      console.error('Revalidation failed (non-critical):', err);
-    }
-  };
-
   // Merge a server-returned order back into the list. The server is the source
   // of truth for both the fulfilment status and the legacy status, so we never
   // patch the row optimistically from the dropdown value alone.
@@ -291,7 +299,6 @@ function AdminDashboard() {
         return next;
       });
       setMessage({ type: 'success', text: 'Stock level updated.' });
-      triggerRevalidation();
       setTimeout(() => setMessage({ type: '', text: '' }), 2200);
     } catch (error) {
       setMessage({ type: 'error', text: error.message || 'Failed to update stock' });
@@ -431,45 +438,59 @@ function AdminDashboard() {
     });
   };
 
-  // NEW: Handle multiple image selection (max 5)
+  // Keep existing images and append newly selected ones so text/price edits do
+  // not accidentally replace the product gallery.
   const handleImageChange = (e) => {
-    const files = Array.from(e.target.files);
-
-    if (files.length > 5) {
-      setMessage({ type: 'error', text: 'Maximum 5 images allowed' });
+    const files = Array.from(e.target.files || []);
+    if (imagePreviews.length + files.length > 5) {
+      setMessage({ type: 'error', text: 'Maximum 5 images allowed in total' });
+      e.target.value = '';
       return;
     }
 
-    setImageFiles(files);
-
-    // Create previews
-    const previews = files.map(file => URL.createObjectURL(file));
-    setImagePreviews(previews);
+    const previews = files.map((file) => URL.createObjectURL(file));
+    setImageFiles((prev) => [...prev, ...files]);
+    setImagePreviews((prev) => [...prev, ...previews]);
+    e.target.value = '';
   };
 
-  // NEW: Remove image from selection
   const removeImage = (index) => {
-    setImageFiles(prev => prev.filter((_, i) => i !== index));
-    setImagePreviews(prev => prev.filter((_, i) => i !== index));
+    const preview = imagePreviews[index];
+    if (preview?.startsWith('blob:')) {
+      const fileIndex = imagePreviews
+        .slice(0, index)
+        .filter((item) => item?.startsWith('blob:')).length;
+      setImageFiles((prev) => prev.filter((_, i) => i !== fileIndex));
+      URL.revokeObjectURL(preview);
+    }
+    setImagePreviews((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // NEW: Start editing a product
+  // Start editing with canonical numeric money values. Legacy records may still
+  // contain a leading rupee symbol, which should never be fed back to validation.
   const handleEdit = (product) => {
+    imagePreviews.forEach((preview) => {
+      if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
+    });
     setEditingProduct(product);
     setFormData({
       category: product.category,
       name: product.name,
       description: product.description,
-      price: product.price,
-      salePrice: product.salePrice || '',
-      stock: product.stock.toString(),
-      featured: product.featured,
+      price: editableMoney(product.price),
+      salePrice: editableMoney(product.salePrice),
+      stock: String(product.stock ?? 0),
+      featured: !!product.featured,
       shipping_charges: product.shipping_charges === null || product.shipping_charges === undefined
-  ? ''
-  : product.shipping_charges.toString(),
+        ? ''
+        : String(product.shipping_charges),
       cod_available: !!product.cod_available,
     });
-    setImagePreviews(product.images || [product.image]);
+    setImagePreviews(
+      product.images?.length
+        ? product.images
+        : (product.image ? [product.image] : [])
+    );
     setImageFiles([]);
     setDrawerOpen(true);
   };
@@ -482,6 +503,9 @@ function AdminDashboard() {
   };
 
   const resetForm = () => {
+    imagePreviews.forEach((preview) => {
+      if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
+    });
     setFormData({
       category: categories[0]?.name || '',
       name: '',
@@ -507,6 +531,34 @@ function AdminDashboard() {
       return;
     }
 
+    const normalizedPrice = editableMoney(formData.price);
+    const normalizedSalePrice = editableMoney(formData.salePrice);
+    const priceNumber = Number(normalizedPrice);
+    const saleNumber = normalizedSalePrice ? Number(normalizedSalePrice) : null;
+    const stockNumber = Number(formData.stock);
+    const shippingNumber = formData.shipping_charges === '' ? null : Number(formData.shipping_charges);
+
+    if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedPrice) || !Number.isFinite(priceNumber) || priceNumber <= 0) {
+      setMessage({ type: 'error', text: 'Enter a valid price greater than ₹0 (maximum 2 decimal places).' });
+      return;
+    }
+    if (normalizedSalePrice && (!/^\d+(?:\.\d{1,2})?$/.test(normalizedSalePrice) || !Number.isFinite(saleNumber) || saleNumber <= 0 || saleNumber >= priceNumber)) {
+      setMessage({ type: 'error', text: 'Sale price must be greater than ₹0 and lower than the regular price.' });
+      return;
+    }
+    if (!Number.isInteger(stockNumber) || stockNumber < 0 || stockNumber > 99999) {
+      setMessage({ type: 'error', text: 'Stock must be a whole number between 0 and 99999.' });
+      return;
+    }
+    if (shippingNumber !== null && (!Number.isFinite(shippingNumber) || shippingNumber < 0 || shippingNumber > 1000000)) {
+      setMessage({ type: 'error', text: 'Shipping charges must be zero or a positive amount.' });
+      return;
+    }
+    if (imagePreviews.length === 0) {
+      setMessage({ type: 'error', text: 'Please keep or select at least one product image.' });
+      return;
+    }
+
     setUploading(true);
     setMessage({ type: '', text: '' });
 
@@ -516,14 +568,14 @@ function AdminDashboard() {
       formDataToSend.append('category', formData.category);
       formDataToSend.append('name', formData.name);
       formDataToSend.append('description', formData.description);
-      formDataToSend.append('price', formData.price);
-      formDataToSend.append('salePrice', formData.salePrice || '');
+      formDataToSend.append('price', normalizedPrice);
+      formDataToSend.append('salePrice', normalizedSalePrice);
       formDataToSend.append('stock', formData.stock);
       formDataToSend.append('featured', formData.featured);
       formDataToSend.append(
-  'shipping_charges',
-  formData.shipping_charges === '' ? '' : formData.shipping_charges
-);
+        'shipping_charges',
+        formData.shipping_charges === '' ? '' : formData.shipping_charges
+      );
       formDataToSend.append('cod_available', formData.cod_available);
 
       // Compress and append multiple images before upload
@@ -547,23 +599,20 @@ function AdminDashboard() {
       if (editingProduct) {
         formDataToSend.append('id', editingProduct._id);
         // Keep existing images that weren't replaced
-        const existingImages = imagePreviews.filter(img => typeof img === 'string' && img.startsWith('http'));
+        const existingImages = imagePreviews.filter((img) => typeof img === 'string' && !img.startsWith('blob:'));
         formDataToSend.append('existingImages', JSON.stringify(existingImages));
       }
 
-      const url = editingProduct ? '/api/products' : '/api/products';
       const method = editingProduct ? 'PUT' : 'POST';
 
-      const response = await fetch(url, {
+      const response = await fetch('/api/products', {
         method,
-        headers: {
-        },
         body: formDataToSend,
       });
 
       const data = await response.json();
 
-      if (data.success) {
+      if (response.ok && data.success) {
         setMessage({
           type: 'success',
           text: `✓ Product ${editingProduct ? 'updated' : 'added'} successfully!`
@@ -572,14 +621,13 @@ function AdminDashboard() {
         resetForm();
         setEditingProduct(null);
         fetchProducts();
-        triggerRevalidation();
 
         setTimeout(() => {
           setDrawerOpen(false);
           setMessage({ type: '', text: '' });
         }, 2000);
       } else {
-        setMessage({ type: 'error', text: data.message || 'Operation failed' });
+        setMessage({ type: 'error', text: data.errors?.join(' · ') || data.message || 'Operation failed' });
       }
     } catch (error) {
       setMessage({ type: 'error', text: 'Error processing request' });
@@ -628,18 +676,13 @@ function AdminDashboard() {
 
     try {
 
-      const response = await fetch(`/api/products?id=${id}&permanent=true`, {
-        method: 'DELETE',
-        headers: {
-        },
-      });
+      const response = await fetch(`/api/products?id=${id}&permanent=true`, { method: 'DELETE' });
 
       const data = await response.json();
 
-      if (data.success) {
+      if (response.ok && data.success) {
         setMessage({ type: 'success', text: '✓ Product deleted successfully' });
         fetchProducts();
-        triggerRevalidation();
         setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       } else {
         setMessage({ type: 'error', text: data.message || 'Delete failed' });
@@ -738,15 +781,7 @@ function AdminDashboard() {
 
       const data = await response.json();
 
-      if (data.success) {
-        // Bust the ISR cache so the homepage reflects the new banner immediately
-        try {
-          await fetch('/api/revalidate', {
-            method: 'POST',
-          });
-        } catch (_) {
-          // Revalidation is best-effort — don't block success message
-        }
+      if (response.ok && data.success) {
         setMessage({ type: 'success', text: '✓ Banner updated successfully!' });
         setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       } else {
@@ -1099,11 +1134,14 @@ function AdminDashboard() {
                         <div className={styles.formGroup}>
                           <label>Price (₹) *</label>
                           <input
-                            type="text"
+                            type="number"
                             name="price"
                             value={formData.price}
                             onChange={handleInputChange}
-                            placeholder="₹299"
+                            placeholder="299"
+                            min="0.01"
+                            max="10000000"
+                            step="0.01"
                             required
                           />
                         </div>
@@ -1111,11 +1149,14 @@ function AdminDashboard() {
                         <div className={styles.formGroup}>
                           <label>Sale Price (₹)</label>
                           <input
-                            type="text"
+                            type="number"
                             name="salePrice"
                             value={formData.salePrice}
                             onChange={handleInputChange}
-                            placeholder="₹199 (optional)"
+                            placeholder="199 (optional)"
+                            min="0.01"
+                            max="10000000"
+                            step="0.01"
                           />
                         </div>
                       </div>
@@ -1129,6 +1170,8 @@ function AdminDashboard() {
                             value={formData.stock}
                             onChange={handleInputChange}
                             min="0"
+                            max="99999"
+                            step="1"
                           />
                         </div>
                         <div className={styles.formGroup}>
@@ -1139,6 +1182,8 @@ function AdminDashboard() {
                             value={formData.shipping_charges}
                             onChange={handleInputChange}
                             min="0"
+                            max="1000000"
+                            step="0.01"
                             placeholder="0 = Free Shipping"
                           />
                           <small>Leave blank = auto tier (₹80/50/40/free). Set to 0 = always free for this product.</small>
@@ -1313,14 +1358,14 @@ function AdminDashboard() {
                           <div className={styles.productMeta}>
                             {product.salePrice ? (
                               <span className={styles.priceStack}>
-                                <span className={styles.salePrice}>{product.salePrice}</span>
-                                <span className={styles.originalPrice}>{product.price}</span>
+                                <span className={styles.salePrice}>{formatMoney(product.salePrice)}</span>
+                                <span className={styles.originalPrice}>{formatMoney(product.price)}</span>
                                 <span className={styles.discountBadge}>
-                                  {Math.round(((parseFloat(product.price.replace(/[^\d.]/g, '')) - parseFloat(product.salePrice.replace(/[^\d.]/g, ''))) / parseFloat(product.price.replace(/[^\d.]/g, ''))) * 100)}% off
+                                  {discountPercent(product.price, product.salePrice)}% off
                                 </span>
                               </span>
                             ) : (
-                              <span className={styles.price}>{product.price}</span>
+                              <span className={styles.price}>{formatMoney(product.price)}</span>
                             )}
                             <span className={styles.stock} data-stock={product.stock === 0 ? 'out' : product.stock <= 3 ? 'low' : 'ok'}>{product.stock} in stock</span>
                           </div>

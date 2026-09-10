@@ -28,7 +28,13 @@ const WHATSAPP_URL =
   'https://wa.me/919029562156?text=Hi%20Nidhi%21%20I%27d%20love%20to%20create%20a%20custom%20crochet%20piece.';
 
 const numericPrice = (value) => parseFloat(String(value || '').replace(/[^\d.]/g, '')) || 0;
-const formatPrice = (value) => `₹${Math.round(numericPrice(value)).toLocaleString('en-IN')}`;
+const hasValidSale = (product) => {
+  const regular = numericPrice(product?.price);
+  const sale = numericPrice(product?.salePrice);
+  return sale > 0 && regular > 0 && sale < regular;
+};
+const effectivePrice = (product) => (hasValidSale(product) ? product.salePrice : product?.price);
+const formatPrice = (value) => `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const productImage = (product) => product?.images?.[0] || product?.image || '';
 
 export default function CollectionPage({
@@ -90,9 +96,7 @@ export default function CollectionPage({
                 '@type': 'Offer',
                 url: `${SITE_URL}${productPath(product)}`,
                 priceCurrency: 'INR',
-                price: String(
-                  numericPrice(product.salePrice || product.price) || 0
-                ),
+                price: String(numericPrice(effectivePrice(product)) || 0),
                 availability:
                   product.stock > 0
                     ? 'https://schema.org/InStock'
@@ -185,9 +189,7 @@ export default function CollectionPage({
           <div className={styles.grid}>
             {products.map((product) => {
               const image = productImage(product);
-              const hasSale =
-                product.salePrice &&
-                numericPrice(product.salePrice) < numericPrice(product.price);
+              const hasSale = hasValidSale(product);
               return (
                 <Link
                   key={product._id}
@@ -208,7 +210,7 @@ export default function CollectionPage({
                   </div>
                   <h2 className={styles.cardName}>{product.name}</h2>
                   <p className={styles.cardPrice}>
-                    {formatPrice(product.salePrice || product.price)}
+                    {formatPrice(effectivePrice(product))}
                     {hasSale && (
                       <span className={styles.cardOldPrice}>{formatPrice(product.price)}</span>
                     )}
@@ -330,7 +332,7 @@ export async function getStaticProps({ params }) {
       .lean();
 
     const prices = productsRaw
-      .map((p) => parseFloat(String(p.salePrice || p.price).replace(/[^\d.]/g, '')))
+      .map((product) => numericPrice(effectivePrice(product)))
       .filter((n) => Number.isFinite(n) && n > 0);
 
     const priceRange = {

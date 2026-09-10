@@ -16,6 +16,15 @@ const MAX_QTY_PER_ITEM = 20;
 
 const money = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 
+function productUnitPrice(product) {
+  const regular = Number.parseFloat(String(product?.price ?? '').replace(/[^0-9.]/g, ''));
+  const sale = Number.parseFloat(String(product?.salePrice ?? '').replace(/[^0-9.]/g, ''));
+  const raw = Number.isFinite(sale) && sale > 0 && Number.isFinite(regular) && regular > 0 && sale < regular
+    ? sale
+    : regular;
+  return money(raw);
+}
+
 function normalizeCustomer(customer, userId) {
   return {
     clerkUserId: userId || null,
@@ -107,8 +116,7 @@ export default async function handler(req, res) {
       if (quantity > Number(product.stock || 0)) {
         return res.status(409).json({ success: false, message: `Insufficient stock for "${product.name}".` });
       }
-      const rawPrice = product.salePrice || product.price;
-      const unitPrice = money(parseFloat(String(rawPrice).replace(/[^0-9.]/g, '') || '0'));
+      const unitPrice = productUnitPrice(product);
       if (!Number.isFinite(unitPrice) || unitPrice <= 0) return res.status(409).json({ success: false, message: `Invalid price for "${product.name}"` });
 
       subtotal = money(subtotal + unitPrice * quantity);

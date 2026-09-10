@@ -7,7 +7,13 @@ import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from '@cl
 import CartButton from '@/components/CartButton';
 import styles from '../styles/Navbar.module.css';
 
-const cleanPrice = (value) => String(value || '').replace(/[^\d]/g, '');
+const numericPrice = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
+const effectivePrice = (product) => {
+  const regular = numericPrice(product?.price);
+  const sale = numericPrice(product?.salePrice);
+  return sale > 0 && regular > 0 && sale < regular ? sale : regular;
+};
+const formatPrice = (value) => `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 export default function Navbar({ showSearch = false, products = [] }) {
   const router = useRouter();
@@ -22,7 +28,7 @@ export default function Navbar({ showSearch = false, products = [] }) {
     name: product.name,
     category: product.category,
     image: product.images?.[0] || product.image,
-    price: product.salePrice || product.price,
+    price: effectivePrice(product),
     searchText: `${product.name || ''} ${product.category || ''} ${product.description || ''}`.toLowerCase(),
   })), [products]);
 
@@ -133,7 +139,7 @@ export default function Navbar({ showSearch = false, products = [] }) {
                                 <strong>{item.name}</strong>
                                 <small>{item.category}</small>
                               </span>
-                              <span className={styles.resultPrice}>₹{cleanPrice(item.price)}</span>
+                              <span className={styles.resultPrice}>{formatPrice(item.price)}</span>
                             </Link>
                           )) : <div className={styles.noResults}>No matching pieces yet.</div>}
                         </div>
@@ -196,7 +202,7 @@ export default function Navbar({ showSearch = false, products = [] }) {
                   {matches.slice(0, 4).map((item) => (
                     <Link key={item.id} href={`/product/${item.slug || item.id}`} onClick={closeMobileMenu}>
                       <span className={styles.mobileResultName}>{item.name}</span>
-                      <span>₹{cleanPrice(item.price)}</span>
+                      <span>{formatPrice(item.price)}</span>
                     </Link>
                   ))}
                 </div>

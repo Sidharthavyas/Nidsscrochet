@@ -4,6 +4,17 @@ import { computeShipping } from '../lib/shipping';
 import { trackAddToCart } from '../lib/analyticsClient';
 const CartContext = createContext();
 
+const moneyNumber = (value) => {
+  const amount = Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, ''));
+  return Number.isFinite(amount) ? amount : 0;
+};
+
+const effectiveProductPrice = (product) => {
+  const regular = moneyNumber(product?.price);
+  const sale = moneyNumber(product?.salePrice);
+  return sale > 0 && regular > 0 && sale < regular ? sale : regular;
+};
+
 // Ensures every cart item has shipping_charges and cod_available fields
 const normalizeItem = (item) => ({
   ...item,
@@ -80,9 +91,7 @@ const cartReducer = (state, action) => {
             (p) => (p._id || p.id) === item.id
           );
           if (!fresh) return item;
-          const freshPrice = parseFloat(
-            String(fresh.salePrice || fresh.price).replace(/[^\d.]/g, '')
-          ) || item.price;
+          const freshPrice = effectiveProductPrice(fresh) || item.price;
           return {
             ...item,
             price: freshPrice,
@@ -112,24 +121,25 @@ export const CartProvider = ({ children }) => {
   const stateRef = useRef(state);
   const syncTimeoutRef = useRef(null);
   const isSyncingRef = useRef(false);
+  const pendingSyncRef = useRef(null);
 
-  // FIX: Track whether we've had a user-driven mutation since hydration.
-  // This prevents the save effect from overwriting localStorage/DB with []
-  // before LOAD_CART has run.
-  const hasHydratedRef = useRef(false);
-  const userMutatedRef = useRef(false);
-  
   // Keep ref in sync with state
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
 
-  // CRITICAL FIX: Debounced backend sync using latest state from ref
-  const syncToBackend = useCallback(async (items) => {
-    if (!isSignedIn || isSyncingRef.current) return;
-    
+  // Debounced backend sync. If a second mutation happens while a request is in
+  // flight, keep the newest snapshot and send it immediately afterwards instead
+  // of silently dropping that cart change.
+  const syncToBackend = useCallback(async function syncItems(items) {
+    if (!isSignedIn) return;
+    if (isSyncingRef.current) {
+      pendingSyncRef.current = items;
+      return;
+    }
+
+    isSyncingRef.current = true;
     try {
-      isSyncingRef.current = true;
       await fetch('/api/cart', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -139,6 +149,9 @@ export const CartProvider = ({ children }) => {
       console.error('Error syncing cart to backend:', error);
     } finally {
       isSyncingRef.current = false;
+      const pendingItems = pendingSyncRef.current;
+      pendingSyncRef.current = null;
+      if (pendingItems) syncItems(pendingItems);
     }
   }, [isSignedIn]);
 
@@ -153,111 +166,122 @@ export const CartProvider = ({ children }) => {
     }, 500);
   }, [syncToBackend]);
 
-  // HYDRATION: Load cart on mount
+  // HYDRATION: load the saved cart and refresh product-controlled fields before
+  // exposing it to cart/checkout. The previous fixed 100ms delay could run before
+  // the saved cart request completed, leaving an old admin-set price in the cart.
   useEffect(() => {
     if (!isLoaded) return;
+    let cancelled = false;
+
+    const refreshItemsFromAPI = async (items) => {
+      const normalizedItems = (items || []).map(normalizeItem);
+      if (normalizedItems.length === 0) return normalizedItems;
+
+      const ids = [...new Set(normalizedItems.map((item) => item.id).filter(Boolean))];
+      if (ids.length === 0) return normalizedItems;
+
+      try {
+        const responses = await Promise.all(
+          ids.map((id) =>
+            fetch(`/api/products?id=${encodeURIComponent(id)}`)
+              .then(async (response) => {
+                if (response.status === 404) return { id, unavailable: true };
+                if (!response.ok) return { id, unavailable: false, data: null };
+                const payload = await response.json();
+                return { id, unavailable: false, data: payload?.success ? payload.data : null };
+              })
+              .catch(() => ({ id, unavailable: false, data: null }))
+          )
+        );
+        const unavailableIds = new Set(
+          responses.filter((result) => result.unavailable).map((result) => result.id)
+        );
+        const freshProducts = responses.map((result) => result.data).filter(Boolean);
+
+        return normalizedItems
+          .filter((item) => !unavailableIds.has(item.id))
+          .map((item) => {
+            const fresh = freshProducts.find((product) => (product._id || product.id) === item.id);
+            if (!fresh) return item;
+            const freshPrice = effectiveProductPrice(fresh);
+            return {
+              ...item,
+              slug: fresh.slug || item.slug || null,
+              name: fresh.name || item.name,
+              price: Number.isFinite(freshPrice) && freshPrice > 0 ? freshPrice : item.price,
+              image: fresh.images?.[0] || fresh.image || item.image,
+              shipping_charges: fresh.shipping_charges === 0
+                ? 0
+                : (fresh.shipping_charges != null ? parseFloat(fresh.shipping_charges) : null),
+              cod_available: !!fresh.cod_available,
+            };
+          });
+      } catch (error) {
+        console.error('Error refreshing cart items:', error);
+        return normalizedItems;
+      }
+    };
 
     const loadCart = async () => {
-      if (isSignedIn && userId) {
-        // Load from backend for authenticated users
-        try {
+      let loadedItems = [];
+
+      try {
+        if (isSignedIn && userId) {
           const guestCart = localStorage.getItem('guestCart');
-          const guestCartItems = guestCart ? JSON.parse(guestCart) : [];
+          let guestCartItems = [];
+          try {
+            guestCartItems = guestCart ? JSON.parse(guestCart) : [];
+          } catch {
+            localStorage.removeItem('guestCart');
+          }
 
           if (guestCartItems.length > 0) {
-            // Merge guest cart with user cart
             const response = await fetch('/api/cart/merge', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ items: guestCartItems }),
             });
-
             if (response.ok) {
               const data = await response.json();
-              dispatch({ type: 'LOAD_CART', payload: data.items });
+              loadedItems = data.items || [];
               localStorage.removeItem('guestCart');
-              // FIX #2: Sync merged cart to backend immediately so DB is
-              // guaranteed up-to-date even if user never mutates the cart.
-              if (data.items?.length > 0) {
-                syncToBackend(data.items);
-              }
             }
           } else {
-            // Load existing user cart
             const response = await fetch('/api/cart');
             if (response.ok) {
               const data = await response.json();
-              dispatch({ type: 'LOAD_CART', payload: data.items || [] });
-              // FIX #1: Sync hydrated cart to backend immediately.
-              // This ensures the DB stays in sync even when the user
-              // reloads without modifying the cart (the save-effect guard
-              // skips LOAD_CART, so without this the DB would never be
-              // written to, causing cart to "disappear" on next reload).
-              if (data.items?.length > 0) {
-                syncToBackend(data.items);
-              }
+              loadedItems = data.items || [];
             }
           }
-        } catch (error) {
-          console.error('Error loading cart from backend:', error);
-        }
-      } else {
-        // Load from localStorage for guests
-        const savedCart = localStorage.getItem('guestCart');
-        if (savedCart) {
-          try {
-            const cartItems = JSON.parse(savedCart);
-            dispatch({ type: 'LOAD_CART', payload: cartItems });
-          } catch (error) {
-            console.error('Error loading cart from localStorage:', error);
+        } else {
+          const savedCart = localStorage.getItem('guestCart');
+          if (savedCart) {
+            try {
+              loadedItems = JSON.parse(savedCart) || [];
+            } catch {
+              localStorage.removeItem('guestCart');
+            }
           }
         }
+
+        const refreshedItems = await refreshItemsFromAPI(loadedItems);
+        if (cancelled) return;
+        dispatch({ type: 'LOAD_CART', payload: refreshedItems });
+
+        // Persist refreshed product-controlled fields for signed-in users so the
+        // next session also starts with current prices/shipping.
+        if (isSignedIn && refreshedItems.length > 0) {
+          syncToBackend(refreshedItems);
+        }
+      } catch (error) {
+        console.error('Error loading cart:', error);
+      } finally {
+        if (!cancelled) setIsHydrated(true);
       }
-      
-      // FIX: Mark hydration complete AFTER dispatch has been called.
-      // We use a ref so the save effect doesn't fire on the same render cycle.
-      hasHydratedRef.current = true;
-      setIsHydrated(true);
     };
 
     loadCart();
-
-    // ── Refresh stale cart items with fresh prices/shipping from API ──
-    // This runs once after hydration so cart/checkout always reflect
-    // the latest admin-set prices and shipping_charges.
-    const refreshCartFromAPI = async () => {
-      // Wait a tick for LOAD_CART to have fired
-      await new Promise((r) => setTimeout(r, 100));
-
-      const currentItems = stateRef.current.items;
-      if (currentItems.length === 0) return;
-
-      const ids = currentItems.map((i) => i.id).filter(Boolean);
-      if (ids.length === 0) return;
-
-      try {
-        // Fetch each product's fresh data from the API
-        const responses = await Promise.all(
-          ids.map((id) =>
-            fetch(`/api/products?id=${id}`)
-              .then((r) => (r.ok ? r.json() : null))
-              .catch(() => null)
-          )
-        );
-
-        const freshProducts = responses
-          .filter((r) => r?.success && r.data)
-          .map((r) => r.data);
-
-        if (freshProducts.length > 0) {
-          dispatch({ type: 'REFRESH_ITEMS', payload: freshProducts });
-        }
-      } catch (err) {
-        console.error('Error refreshing cart items:', err);
-      }
-    };
-
-    refreshCartFromAPI();
+    return () => { cancelled = true; };
   }, [isLoaded, isSignedIn, userId, syncToBackend]);
 
   // Load coupon from localStorage
@@ -274,49 +298,18 @@ export const CartProvider = ({ children }) => {
     }
   }, []);
 
-  // FIX: Save to localStorage / sync to backend — but ONLY after hydration
-  // AND only when items have actually changed from a user action (not from LOAD_CART).
-  //
-  // The old code had a race condition:
-  //   1. Component mounts → state.items = []
-  //   2. LOAD_CART dispatches → items = [saved items]
-  //   3. But between steps 1 and 2, this effect fires with items=[] and isHydrated=true
-  //   4. This overwrites localStorage with [] → cart vanishes on next refresh
-  //
-  // FIX: We skip the very first change after hydration (which is the LOAD_CART itself).
-  // We only persist after user-driven mutations (add, remove, update, clear).
-  const prevItemsRef = useRef(state.items);
+  // Persist only after hydration. This also fixes the empty-cart edge case where
+  // the first item added after hydration was previously mistaken for LOAD_CART
+  // and skipped, so it disappeared on refresh.
   useEffect(() => {
-    // Don't persist until hydration is fully complete
-    if (!hasHydratedRef.current) return;
+    if (!isHydrated) return;
 
-    // Skip the FIRST state.items change after hydration — that change is always
-    // LOAD_CART (either from the backend or from localStorage), NOT a user action.
-    // Without this guard, the effect would fire with items=[] (the initial reducer
-    // state) and overwrite localStorage/DB before LOAD_CART runs, erasing the cart.
-    //
-    // Edge-case: empty cart + user immediately adds an item.
-    // In that scenario the guard consumes the add here, BUT addToCart triggers a
-    // *second* render of this effect (with the new item present), so the item IS
-    // persisted on that second run — the skip never silently drops data.
-    if (!userMutatedRef.current) {
-      // Mark: next change will be a real user mutation
-      userMutatedRef.current = true;
-      prevItemsRef.current = state.items;
-      return;
-    }
-
-    // Items actually changed → persist
     if (isSignedIn) {
       debouncedSync();
-    } else {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('guestCart', JSON.stringify(state.items));
-      }
+    } else if (typeof window !== 'undefined') {
+      localStorage.setItem('guestCart', JSON.stringify(state.items));
     }
-
-    prevItemsRef.current = state.items;
-  }, [state.items, isSignedIn, debouncedSync]);
+  }, [state.items, isSignedIn, isHydrated, debouncedSync]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -328,9 +321,9 @@ export const CartProvider = ({ children }) => {
   }, []);
 
   const addToCart = useCallback((product, quantity = 1) => {
-    // Use salePrice if available, otherwise use regular price
-    const rawPrice = product.salePrice || product.price;
-    const numericPrice = parseFloat(String(rawPrice).replace(/[^\d.]/g, '')) || 0;
+    // Only honor a sale price when it is a positive amount below the regular
+    // price. This protects old catalogue records from becoming the cart price.
+    const numericPrice = effectiveProductPrice(product);
 
     const cartItem = {
       id: product._id || product.id,

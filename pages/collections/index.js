@@ -17,6 +17,13 @@ const cleanName = (value = '') =>
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu, '')
     .trim();
 
+const numericPrice = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
+const effectivePrice = (product) => {
+  const regular = numericPrice(product?.price);
+  const sale = numericPrice(product?.salePrice);
+  return sale > 0 && regular > 0 && sale < regular ? sale : regular;
+};
+
 export default function CollectionsHub({ collections, totalProducts }) {
   const canonical = `${SITE_URL}/collections`;
   const description = `Browse every Nidsscrochet collection — ${collections
@@ -142,7 +149,7 @@ export async function getStaticProps() {
       };
       bucket.count += 1;
       if (!bucket.image) bucket.image = product.images?.[0] || product.image || '';
-      const price = parseFloat(String(product.salePrice || product.price).replace(/[^\d.]/g, ''));
+      const price = effectivePrice(product);
       if (Number.isFinite(price) && price > 0) bucket.minPrice = Math.min(bucket.minPrice, price);
       grouped.set(product.category, bucket);
     }

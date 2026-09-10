@@ -6,7 +6,8 @@ const CartItemSchema = new mongoose.Schema({
   price: { type: Number, required: true, min: 0, max: 10_000_000 },
   image: { type: String, required: true, maxlength: 2048 },
   quantity: { type: Number, required: true, min: 1, max: 99, default: 1 },
-  shipping_charges: { type: Number, default: 0, min: 0, max: 1_000_000 },
+  // null = use the normal order-value shipping tier; 0 = explicitly free.
+  shipping_charges: { type: Number, default: null, min: 0, max: 1_000_000 },
   cod_available: { type: Boolean, default: false },
 }, { _id: false });
 

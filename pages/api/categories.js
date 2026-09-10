@@ -3,6 +3,7 @@ import { verifyAdmin } from '../../lib/authMiddleware';
 import connectDB from '../../lib/mongodb';
 import Category from '../../models/Category';
 import { sanitizeHTML } from '../../lib/security';
+import { slugify } from '../../lib/slug';
 
 function normalizeName(value) {
   const name = sanitizeHTML(String(value || '')).trim().slice(0, 50);
@@ -20,6 +21,23 @@ function normalizeOrder(value) {
   const number = Number(value ?? 0);
   if (!Number.isInteger(number) || number < -10000 || number > 10000) throw new Error('Invalid category order');
   return number;
+}
+
+async function revalidateCategoryPages(res, names = []) {
+  if (typeof res.revalidate !== 'function') return;
+  const paths = new Set(['/', '/collections']);
+  names.filter(Boolean).forEach((name) => {
+    const categorySlug = slugify(name);
+    if (categorySlug) paths.add(`/collections/${categorySlug}`);
+  });
+  for (const path of paths) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      await res.revalidate(path);
+    } catch (error) {
+      console.warn(`[categories] Revalidation failed for ${path}:`, error?.message || error);
+    }
+  }
 }
 
 export default async function handler(req, res) {
@@ -44,6 +62,7 @@ export default async function handler(req, res) {
         const icon = sanitizeHTML(String(req.body?.icon || '🎨')).trim().slice(0, 32) || '🎨';
         const order = normalizeOrder(req.body?.order);
         const category = await Category.create({ name, slug, icon, order, active: true });
+        await revalidateCategoryPages(res, [category.name]);
         return res.status(201).json({ success: true, message: 'Category created successfully', data: category });
       } catch (error) {
         if (error?.code === 11000) return res.status(409).json({ success: false, message: 'Category with this name already exists' });
@@ -56,6 +75,8 @@ export default async function handler(req, res) {
       if (!mongoose.Types.ObjectId.isValid(String(id || ''))) return res.status(400).json({ success: false, message: 'Valid category ID is required' });
 
       try {
+        const existing = await Category.findById(id).select('name').lean();
+        if (!existing) return res.status(404).json({ success: false, message: 'Category not found' });
         const updates = {};
         if (req.body.name !== undefined) {
           updates.name = normalizeName(req.body.name);
@@ -70,6 +91,7 @@ export default async function handler(req, res) {
 
         const category = await Category.findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true });
         if (!category) return res.status(404).json({ success: false, message: 'Category not found' });
+        await revalidateCategoryPages(res, [existing.name, category.name]);
         return res.status(200).json({ success: true, message: 'Category updated successfully', data: category });
       } catch (error) {
         if (error?.code === 11000) return res.status(409).json({ success: false, message: 'Category with this name already exists' });
@@ -82,6 +104,7 @@ export default async function handler(req, res) {
       if (!mongoose.Types.ObjectId.isValid(String(id || ''))) return res.status(400).json({ success: false, message: 'Valid category ID is required' });
       const category = await Category.findByIdAndDelete(id);
       if (!category) return res.status(404).json({ success: false, message: 'Category not found' });
+      await revalidateCategoryPages(res, [category.name]);
       return res.status(200).json({ success: true, message: 'Category deleted successfully', data: category });
     }
 

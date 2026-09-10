@@ -38,11 +38,17 @@ const cleanCategoryName = (value = '') =>
 
 const productImage = (product) => product?.images?.[0] || product?.image || '';
 const numericPrice = (value) => parseFloat(String(value || '').replace(/[^\d.]/g, '')) || 0;
-const formatPrice = (value) => `₹${Math.round(numericPrice(value)).toLocaleString('en-IN')}`;
+const hasValidSale = (product) => {
+  const regular = numericPrice(product?.price);
+  const sale = numericPrice(product?.salePrice);
+  return sale > 0 && regular > 0 && sale < regular;
+};
+const effectivePrice = (product) => (hasValidSale(product) ? product.salePrice : product?.price);
+const formatPrice = (value) => `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 function ProductCard({ product, onAdd, added }) {
   const image = productImage(product);
-  const hasSale = Boolean(product.salePrice && numericPrice(product.salePrice) < numericPrice(product.price));
+  const hasSale = hasValidSale(product);
   const available = product.stock > 0;
 
   return (
@@ -71,7 +77,7 @@ function ProductCard({ product, onAdd, added }) {
           <Link href={productPath(product)} className={styles.productName} title={product.name}>{product.name}</Link>
         </div>
         <div className={styles.priceRow}>
-          <span className={styles.productPrice}>{formatPrice(product.salePrice || product.price)}</span>
+          <span className={styles.productPrice}>{formatPrice(effectivePrice(product))}</span>
           {hasSale && <span className={styles.oldPrice}>{formatPrice(product.price)}</span>}
         </div>
       </div>
@@ -159,7 +165,10 @@ export default function Home({ initialProducts, initialCategories, initialBanner
       .slice(0, 3);
   }, [categories, products]);
 
-  const under500 = useMemo(() => products.filter((product) => numericPrice(product.salePrice || product.price) > 0 && numericPrice(product.salePrice || product.price) <= 500), [products]);
+  const under500 = useMemo(() => products.filter((product) => {
+    const price = numericPrice(effectivePrice(product));
+    return price > 0 && price <= 500;
+  }), [products]);
 
   const catalogueProducts = useMemo(() => {
     if (activeCategory === 'all') return products;

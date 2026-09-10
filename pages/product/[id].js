@@ -35,6 +35,15 @@ import {
   productSeoTitle,
 } from '../../lib/seo';
 
+const moneyNumber = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
+const formatMoney = (value) => `₹${moneyNumber(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const hasValidSale = (product) => {
+  const regular = moneyNumber(product?.price);
+  const sale = moneyNumber(product?.salePrice);
+  return sale > 0 && regular > 0 && sale < regular;
+};
+const effectivePrice = (product) => (hasValidSale(product) ? product.salePrice : product?.price);
+
 // ================================================
 // FORCE-UNLOCK SCROLLING — bulletproof helper
 // ================================================
@@ -283,7 +292,7 @@ function ShareModal({ product, productUrl, onClose }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const shareText = `Check out this beautiful ${product.name} from Nidsscrochet! ₹${product.price}`;
+  const shareText = `Check out this beautiful ${product.name} from Nidsscrochet! ${formatMoney(effectivePrice(product))}`;
   const enc = encodeURIComponent;
 
   const shareLinks = {
@@ -437,7 +446,8 @@ const handleAddToCart = useCallback(() => {
       ...product,
       _id: product._id,
       name: product.name,
-      price: product.salePrice || product.price,
+      price: product.price,
+      salePrice: hasValidSale(product) ? product.salePrice : null,
       image: productImages[0],
       shipping_charges: product.shipping_charges,
       cod_available: product.cod_available,
@@ -466,7 +476,8 @@ const handleBuyNow = useCallback(() => {
       ...product,
       _id: product._id,
       name: product.name,
-      price: product.salePrice || product.price,
+      price: product.price,
+      salePrice: hasValidSale(product) ? product.salePrice : null,
       image: productImages[0],
       shipping_charges: product.shipping_charges,
       cod_available: product.cod_available,
@@ -629,7 +640,7 @@ const handleBuyNow = useCallback(() => {
     },
     {
       q: `How much does the ${product.name} cost?`,
-      a: `The ${product.name} costs ₹${product.salePrice || product.price}${product.salePrice ? ` (reduced from ₹${product.price})` : ''}. ${
+      a: `The ${product.name} costs ${formatMoney(effectivePrice(product))}${hasValidSale(product) ? ` (reduced from ${formatMoney(product.price)})` : ''}. ${
         product.shipping_charges === 0
           ? 'Shipping is free on this piece.'
           : product.shipping_charges > 0
@@ -662,7 +673,7 @@ const handleBuyNow = useCallback(() => {
   const handleShare = async () => {
     const shareData = {
       title: `${product.name} | Nidsscrochet`,
-      text: `Check out this beautiful ${product.name} from Nidsscrochet! ₹${product.price}`,
+      text: `Check out this beautiful ${product.name} from Nidsscrochet! ${formatMoney(effectivePrice(product))}`,
       url: productUrl,
     };
     if (typeof navigator !== 'undefined' && navigator.share) {
@@ -689,17 +700,10 @@ const handleBuyNow = useCallback(() => {
   };
 
   const getSalePercent = () => {
-    try {
-      const orig = parseFloat(
-        String(product.price).replace(/[^\d.]/g, '')
-      );
-      const sale = parseFloat(
-        String(product.salePrice).replace(/[^\d.]/g, '')
-      );
-      if (orig > 0 && sale > 0)
-        return Math.round(((orig - sale) / orig) * 100);
-    } catch {
-      /* ignore */
+    const regular = moneyNumber(product.price);
+    const sale = moneyNumber(product.salePrice);
+    if (regular > 0 && sale > 0 && sale < regular) {
+      return Math.round(((regular - sale) / regular) * 100);
     }
     return 0;
   };
@@ -732,7 +736,7 @@ const handleBuyNow = useCallback(() => {
         />
         <meta
           property="og:description"
-          content={`${shortDescription} ₹${product.salePrice || product.price}.`}
+          content={`${shortDescription} ${formatMoney(effectivePrice(product))}.`}
         />
         <meta property="og:image" content={productImages[0]} />
         <meta property="og:image:width" content="1200" />
@@ -745,7 +749,7 @@ const handleBuyNow = useCallback(() => {
         <meta property="og:locale" content="en_IN" />
         <meta
           property="product:price:amount"
-          content={product.price?.toString().replace(/[^\d.]/g, '')}
+          content={String(moneyNumber(effectivePrice(product)))}
         />
         <meta property="product:price:currency" content="INR" />
         <meta
@@ -759,7 +763,7 @@ const handleBuyNow = useCallback(() => {
         <meta name="twitter:card" content="summary_large_image" />
         <meta
           name="twitter:title"
-          content={`${product.name} — ₹${product.price} | Nidsscrochet`}
+          content={`${product.name} — ${formatMoney(effectivePrice(product))} | Nidsscrochet`}
         />
         <meta
           name="twitter:description"
@@ -805,9 +809,7 @@ const handleBuyNow = useCallback(() => {
                     url: productUrl,
                     priceCurrency: 'INR',
                     price:
-                      (product.salePrice || product.price)
-                        ?.toString()
-                        .replace(/[^\d.]/g, '') || '0',
+                      String(moneyNumber(effectivePrice(product))),
                     priceValidUntil,
                     availability:
                       product.stock > 0
@@ -1109,15 +1111,15 @@ const handleBuyNow = useCallback(() => {
               <div className={styles.modalPriceSection}>
                 <div className={styles.priceWrapper}>
                   <span className={styles.priceLabel}>Price</span>
-                  {product.salePrice ? (
+                  {hasValidSale(product) ? (
                     <div className={styles.priceSaleRow}>
-                      <span className={styles.modalPrice}>₹{product.salePrice}</span>
-                      <span className={styles.oldPrice}>₹{product.price}</span>
+                      <span className={styles.modalPrice}>{formatMoney(product.salePrice)}</span>
+                      <span className={styles.oldPrice}>{formatMoney(product.price)}</span>
                       {getSalePercent() > 0 && <span className={styles.saleBadge}>{getSalePercent()}% off</span>}
                     </div>
                   ) : (
                     <span className={styles.modalPrice}>
-                      ₹{product.price}
+                      {formatMoney(product.price)}
                     </span>
                   )}
                 </div>
@@ -1280,9 +1282,9 @@ const handleBuyNow = useCallback(() => {
               <tr>
                 <th scope="row">Price</th>
                 <td>
-                  ₹{product.salePrice || product.price}
-                  {product.salePrice && (
-                    <span className={styles.specStrike}> (was ₹{product.price})</span>
+                  {formatMoney(effectivePrice(product))}
+                  {hasValidSale(product) && (
+                    <span className={styles.specStrike}> (was {formatMoney(product.price)})</span>
                   )}
                 </td>
               </tr>
@@ -1362,7 +1364,7 @@ const handleBuyNow = useCallback(() => {
                   </div>
                   <span className={styles.relatedName}>{item.name}</span>
                   <span className={styles.relatedPrice}>
-                    ₹{item.salePrice || item.price}
+                    {formatMoney(effectivePrice(item))}
                   </span>
                 </Link>
               ))}
@@ -1721,10 +1723,10 @@ export async function getStaticProps({ params }) {
     await connectDB();
 
     // Look up by slug first; fall back to ObjectId for legacy links.
-    let product = await Product.findOne({ slug: id }).lean();
+    let product = await Product.findOne({ slug: id, active: true }).lean();
 
     if (!product && isObjectId(id)) {
-      product = await Product.findById(id).lean();
+      product = await Product.findOne({ _id: id, active: true }).lean();
 
       // Legacy /product/<objectid> URL -> 301 to /product/<slug>.
       // Permanent redirects pass ranking signals to the new URL.

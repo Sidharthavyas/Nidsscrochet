@@ -2,6 +2,27 @@ import mongoose from 'mongoose';
 import connectDB from '../../../lib/mongodb';
 import Product from '../../../models/Product';
 import { verifyAdmin } from '../../../lib/authMiddleware';
+import { slugify } from '../../../lib/slug';
+
+async function revalidateInventoryPages(res, product) {
+  if (typeof res.revalidate !== 'function' || !product) return;
+  const paths = new Set([
+    '/',
+    '/collections',
+    `/product/${product.slug || product._id.toString()}`,
+  ]);
+  const categorySlug = slugify(product.category);
+  if (categorySlug) paths.add(`/collections/${categorySlug}`);
+
+  for (const path of paths) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      await res.revalidate(path);
+    } catch (error) {
+      console.warn(`[inventory] Revalidation failed for ${path}:`, error?.message || error);
+    }
+  }
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'PUT') return res.status(405).json({ success: false, message: 'Method not allowed' });
@@ -29,6 +50,7 @@ export default async function handler(req, res) {
     );
     if (!updatedProduct) return res.status(404).json({ success: false, message: 'Product not found' });
 
+    await revalidateInventoryPages(res, updatedProduct);
     return res.status(200).json({ success: true, data: updatedProduct });
   } catch (error) {
     console.error('[inventory] Error:', error?.message || error);

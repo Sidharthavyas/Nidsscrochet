@@ -25,7 +25,7 @@ import {
 } from '../../lib/seo';
 
 const WHATSAPP_URL =
-  'https://wa.me/919029562156?text=Hi%20Nidhi%21%20I%27d%20love%20to%20create%20a%20custom%20crochet%20piece.';
+  'https://wa.me/91 7559456758?text=Hi%20Nidhi%21%20I%27d%20love%20to%20create%20a%20custom%20crochet%20piece.';
 
 const numericPrice = (value) => parseFloat(String(value || '').replace(/[^\d.]/g, '')) || 0;
 const hasValidSale = (product) => {

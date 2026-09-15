@@ -104,7 +104,7 @@ export default function Document() {
             </p>
             <p>
               Order via WhatsApp:{' '}
-              <a href="https://wa.me/917559456758">+91  7559456758</a>
+              <a href="https://wa.me/917559456758">+91 75594 56758</a>
             </p>
             <p>
               Enable JavaScript to shop online at{' '}

@@ -59,8 +59,8 @@ export default function Custom404() {
 
           <p className={styles.errorPageContact}>
             Need help? Call us at{' '}
-            <a href="tel:9029562156" className={styles.errorPageLink}>
-              9029562156
+            <a href="tel: 7559456758" className={styles.errorPageLink}>
+               7559456758
             </a>{' '}
             or DM on{' '}
             <a

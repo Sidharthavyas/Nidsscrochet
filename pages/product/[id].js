@@ -668,7 +668,7 @@ const handleBuyNow = useCallback(() => {
         }]
       : []),
   ];
-  const whatsappCustomUrl = `https://wa.me/919029562156?text=${encodeURIComponent(`Hi Nidhi! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`)}`;
+  const whatsappCustomUrl = `https://wa.me/91 7559456758?text=${encodeURIComponent(`Hi Nidhi! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`)}`;
 
   const handleShare = async () => {
     const shareData = {
@@ -1249,7 +1249,7 @@ const handleBuyNow = useCallback(() => {
                 </button>
 
                 <a
-                  href="tel:9029562156"
+                  href="tel: 7559456758"
                   className={`${styles.modalBtn} ${styles.modalBtnSecondary}`}
                 >
                   <span className={styles.btnIcon}>📞</span>

@@ -28,7 +28,7 @@ import Category from '../models/Category';
 import Banner from '../models/Banner';
 import Review from '../models/Review';
 
-const WHATSAPP_URL = 'https://wa.me/919029562156?text=Hi%20Nidhi%21%20I%27d%20love%20to%20create%20a%20custom%20crochet%20piece.';
+const WHATSAPP_URL = 'https://wa.me/91 755 945 6758?text=Hi%20Nidhi%21%20I%27d%20love%20to%20create%20a%20custom%20crochet%20piece.';
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
 
 const cleanCategoryName = (value = '') =>
@@ -247,7 +247,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           jobTitle: 'Founder and Crochet Artist',
         },
         email: 'business@nidsscrochet.in',
-        telephone: '+91-9029562156',
+        telephone: '+91- 755 945 6758',
         address: {
           '@type': 'PostalAddress',
           addressLocality: 'Mumbai',
@@ -258,7 +258,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         contactPoint: [
           {
             '@type': 'ContactPoint',
-            telephone: '+91-9029562156',
+            telephone: '+91- 755 945 6758',
             contactType: 'customer service',
             areaServed: 'IN',
             availableLanguage: ['English', 'Hindi'],

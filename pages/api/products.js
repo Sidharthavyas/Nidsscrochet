@@ -7,11 +7,21 @@ import mongoose from 'mongoose';
 import { verifyAdmin } from '../../lib/authMiddleware';
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
+import { sanitizeHTML } from '../../lib/security';
 import { slugify } from '../../lib/slug';
 
 const unlinkFile = promisify(fs.unlink);
 const MAX_IMAGES = 5;
 const MAX_PRICE = 10_000_000;
+
+// Vercel rejects request bodies larger than ~4.5 MB before the function ever
+// runs, and the client never sees a JSON error when that happens — just an
+// opaque 413. Staying under that ceiling here means oversized uploads fail with
+// a readable message from our own code instead.
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
+
+const CLOUDINARY_TIMEOUT_MS = 20_000;
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME || '',
@@ -23,6 +33,9 @@ cloudinary.config({
 export const config = {
   api: {
     bodyParser: false,
+    // Multipart is streamed to disk by formidable; the value below only guards
+    // against an absurdly large body being buffered by the platform adapter.
+    responseLimit: false,
   },
 };
 
@@ -33,50 +46,116 @@ class ProductInputError extends Error {
   }
 }
 
+// A misconfigured Cloudinary account used to surface as a bare
+// "Internal server error" with nothing in the UI to act on. Fail loudly and
+// early instead, naming the variable that is missing.
+function assertCloudinaryConfigured() {
+  const missing = [
+    ['CLOUDINARY_CLOUD_NAME', process.env.CLOUDINARY_CLOUD_NAME],
+    ['CLOUDINARY_API_KEY', process.env.CLOUDINARY_API_KEY],
+    ['CLOUDINARY_API_SECRET', process.env.CLOUDINARY_API_SECRET],
+  ].filter(([, value]) => !String(value || '').trim()).map(([name]) => name);
+
+  if (missing.length > 0) {
+    const error = new Error(`Image hosting is not configured. Missing environment variable(s): ${missing.join(', ')}`);
+    error.isConfigError = true;
+    throw error;
+  }
+}
+
 const parseFormData = (req) => new Promise((resolve, reject) => {
   const uploadDir = process.env.VERCEL ? '/tmp' : os.tmpdir();
 
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
+  try {
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+  } catch (error) {
+    reject(new Error(`Cannot create upload directory ${uploadDir}: ${error?.message || error}`));
+    return;
   }
+
+  const rejectedFiles = [];
 
   const form = new IncomingForm({
     multiples: true,
     keepExtensions: true,
-    maxFileSize: 10 * 1024 * 1024,
+    maxFileSize: MAX_FILE_BYTES,
+    maxTotalFileSize: MAX_TOTAL_BYTES,
     maxFiles: MAX_IMAGES,
     uploadDir,
-    filter: ({ mimetype }) => Boolean(mimetype && mimetype.startsWith('image/')),
+    filter: ({ mimetype }) => {
+      const ok = Boolean(mimetype && mimetype.startsWith('image/'));
+      // Formidable drops filtered parts silently. Remembering them lets the
+      // handler say "that file wasn't an image" instead of the misleading
+      // "at least one product image is required".
+      if (!ok) rejectedFiles.push(mimetype || 'unknown type');
+      return ok;
+    },
   });
 
   form.parse(req, (err, fields, files) => {
     if (err) {
-      console.error('Form parse error:', err);
+      console.error('[products] Form parse error:', err?.message || err, 'code:', err?.code);
       reject(err);
       return;
     }
-    resolve({ fields, files });
+    resolve({ fields, files, rejectedFiles });
   });
 });
 
-const uploadToCloudinary = async (filePath) => {
-  if (!fs.existsSync(filePath)) {
+const uploadToCloudinary = async (file) => {
+  const filePath = file?.filepath;
+  if (!filePath || !fs.existsSync(filePath)) {
     throw new Error(`Temporary upload file not found: ${filePath}`);
   }
 
   const result = await cloudinary.uploader.upload(filePath, {
     folder: 'Nidsscrochet',
+    resource_type: 'image',
+    // IMPORTANT: this is an *incoming* transformation (applied while storing the
+    // asset). `fetch_format: 'auto'` (f_auto) is a delivery-only parameter and
+    // Cloudinary rejects the whole upload when it appears here — which is what
+    // made every "Add product" fail with a generic 500. Format negotiation is
+    // already handled at delivery time by next/image.
     transformation: [
       { width: 1200, height: 1200, crop: 'limit', quality: 'auto:good' },
-      { fetch_format: 'auto' },
     ],
-    allowed_formats: ['jpg', 'png', 'jpeg', 'webp', 'gif'],
+    // `allowed_formats` used to reject perfectly valid phone uploads (HEIC/AVIF)
+    // with an unreadable error. `resource_type: 'image'` already refuses
+    // anything that is not an image, so the extra allow-list only caused harm.
+    timeout: CLOUDINARY_TIMEOUT_MS,
   });
 
   return {
     url: result.secure_url,
     publicId: result.public_id,
   };
+};
+
+// Uploading five images one after another routinely pushed the request past the
+// 30s function limit, so the product was saved but the admin saw a timeout.
+// Cloudinary handles these concurrently without trouble.
+const uploadAllToCloudinary = async (files) => {
+  if (files.length === 0) return [];
+  assertCloudinaryConfigured();
+
+  const settled = await Promise.allSettled(files.map((file) => uploadToCloudinary(file)));
+  const uploaded = [];
+  const failures = [];
+
+  settled.forEach((entry, index) => {
+    if (entry.status === 'fulfilled') uploaded.push(entry.value);
+    else failures.push({ index, reason: entry.reason });
+  });
+
+  if (failures.length > 0) {
+    // Clean up whatever did land before bubbling the first real reason up.
+    await Promise.all(uploaded.map((item) => deleteFromCloudinary(item.publicId)));
+    throw failures[0].reason;
+  }
+
+  return uploaded;
 };
 
 const deleteFromCloudinary = async (publicId) => {
@@ -98,15 +177,23 @@ const getFieldValue = (field) => {
 
 const hasField = (fields, key) => Object.prototype.hasOwnProperty.call(fields || {}, key);
 
+// The storefront renders these straight into the page, so strip markup here the
+// same way the categories route already does.
+const cleanText = (value, max) => sanitizeHTML(String(value ?? '')).trim().slice(0, max);
+
 const getImageFiles = (files) => {
   const images = files?.images;
   if (!images) return [];
-  return Array.isArray(images) ? images : [images];
+  return (Array.isArray(images) ? images : [images]).filter((file) => file && file.size > 0);
 };
 
-const getTempFilePaths = (files) => getImageFiles(files)
-  .map((file) => file?.filepath)
-  .filter(Boolean);
+const getTempFilePaths = (files) => {
+  const images = files?.images;
+  if (!images) return [];
+  return (Array.isArray(images) ? images : [images])
+    .map((file) => file?.filepath)
+    .filter(Boolean);
+};
 
 const cleanupTempFiles = async (paths) => {
   for (const filepath of paths) {
@@ -225,6 +312,9 @@ function parseImagesToKeep(fieldValue, existingRecords) {
   return kept;
 }
 
+// Revalidation is a nice-to-have that runs *after* the product is already
+// written. It used to run serially and un-capped, which could burn the rest of
+// the function budget and turn a successful save into a client-visible timeout.
 async function revalidateStorefront(res, { product, categories = [] } = {}) {
   if (typeof res.revalidate !== 'function') return;
 
@@ -237,26 +327,39 @@ async function revalidateStorefront(res, { product, categories = [] } = {}) {
     if (categorySlug) paths.add(`/collections/${categorySlug}`);
   });
 
-  for (const path of paths) {
-    try {
-      // eslint-disable-next-line no-await-in-loop
-      await res.revalidate(path);
-    } catch (error) {
-      console.warn(`[products] Revalidation failed for ${path}:`, error?.message || error);
-    }
-  }
+  const revalidateAll = Promise.all(
+    [...paths].map((path) => Promise.resolve()
+      .then(() => res.revalidate(path))
+      .catch((error) => {
+        console.warn(`[products] Revalidation failed for ${path}:`, error?.message || error);
+      }))
+  );
+
+  // Never let cache warming hold the admin's response hostage.
+  await Promise.race([
+    revalidateAll,
+    new Promise((resolve) => setTimeout(resolve, 5000)),
+  ]);
 }
 
+// Turns the various error shapes (our own, Mongoose, formidable, Cloudinary,
+// network) into a response the admin UI can actually display.
 function sendKnownError(res, error) {
   if (error instanceof ProductInputError) {
     return res.status(400).json({ success: false, message: error.message });
   }
 
+  if (error?.isConfigError) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+
+  // formidable
   if (Number.isInteger(error?.httpCode) && error.httpCode >= 400 && error.httpCode < 500) {
-    return res.status(error.httpCode).json({
-      success: false,
-      message: error.message || 'Invalid upload request',
-    });
+    let message = error.message || 'Invalid upload request';
+    if (error.code === 1009) message = `Total image size is too large. Keep all images under ${Math.floor(MAX_TOTAL_BYTES / (1024 * 1024))} MB combined.`;
+    if (error.code === 1016) message = `One image is too large. Each image must be under ${Math.floor(MAX_FILE_BYTES / (1024 * 1024))} MB.`;
+    if (error.code === 1015) message = `Maximum ${MAX_IMAGES} images allowed`;
+    return res.status(error.httpCode).json({ success: false, message });
   }
 
   if (error?.name === 'ValidationError') {
@@ -270,6 +373,33 @@ function sendKnownError(res, error) {
 
   if (error?.code === 11000) {
     return res.status(409).json({ success: false, message: 'A product with this URL already exists' });
+  }
+
+  // Cloudinary SDK errors carry http_code + a human-readable message. Passing
+  // it through is the difference between "Internal server error" and
+  // "Invalid image file".
+  const cloudinaryCode = error?.http_code ?? error?.error?.http_code;
+  const cloudinaryMessage = error?.message || error?.error?.message;
+  if (Number.isInteger(cloudinaryCode)) {
+    const status = cloudinaryCode >= 400 && cloudinaryCode < 500 ? cloudinaryCode : 502;
+    return res.status(status).json({
+      success: false,
+      message: `Image upload failed: ${cloudinaryMessage || 'Cloudinary rejected the image'}`,
+    });
+  }
+
+  if (error?.name === 'TimeoutError' || /timeout/i.test(String(cloudinaryMessage || ''))) {
+    return res.status(504).json({
+      success: false,
+      message: 'Image upload timed out. Try again with fewer or smaller images.',
+    });
+  }
+
+  if (['ENOTFOUND', 'ECONNRESET', 'ECONNREFUSED', 'EAI_AGAIN'].includes(error?.code)) {
+    return res.status(502).json({
+      success: false,
+      message: 'Could not reach the image host. Check the server network connection and try again.',
+    });
   }
 
   return null;
@@ -296,14 +426,22 @@ export default async function handler(req, res) {
     await connectDB();
 
     if (method === 'GET') {
-      const { category, id, featured, search, sort, limit, page } = query;
+      const { category, id, featured, search, sort, limit, page, includeInactive } = query;
+
+      // The admin dashboard needs to see deactivated products too — otherwise a
+      // product that is switched off disappears from the panel and can never be
+      // switched back on. Anyone without a valid admin session still only ever
+      // sees active products.
+      const wantsInactive = String(includeInactive || '') === 'true';
+      const isAdmin = wantsInactive ? verifyAdmin(req).valid : false;
+      const activeFilter = isAdmin ? {} : { active: true };
 
       if (id) {
         if (!mongoose.Types.ObjectId.isValid(String(id))) {
           return res.status(400).json({ success: false, message: 'Invalid product ID' });
         }
 
-        const product = await Product.findOne({ _id: id, active: true });
+        const product = await Product.findOne({ _id: id, ...activeFilter });
         if (!product) {
           return res.status(404).json({ success: false, message: 'Product not found' });
         }
@@ -311,7 +449,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, data: product });
       }
 
-      const queryFilter = { active: true };
+      const queryFilter = { ...activeFilter };
       if (category && String(category).toLowerCase() !== 'all') queryFilter.category = category;
       if (featured === 'true') queryFilter.featured = true;
       if (search) queryFilter.$text = { $search: String(search).slice(0, 100) };
@@ -329,8 +467,11 @@ export default async function handler(req, res) {
 
       const parsedPage = Number.parseInt(page, 10);
       const parsedLimit = Number.parseInt(limit, 10);
+      const maxLimit = isAdmin ? 500 : 100;
       const pageNum = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-      const limitNum = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 100) : 100;
+      const limitNum = Number.isInteger(parsedLimit) && parsedLimit > 0
+        ? Math.min(parsedLimit, maxLimit)
+        : maxLimit;
       const skip = (pageNum - 1) * limitNum;
 
       const [products, total] = await Promise.all([
@@ -355,16 +496,28 @@ export default async function handler(req, res) {
 
     if (method === 'POST') {
       let tempFilePaths = [];
-      const uploadedIds = [];
+      let uploadedIds = [];
       let product = null;
 
       try {
-        const { fields, files } = await parseFormData(req);
+        const { fields, files, rejectedFiles } = await parseFormData(req);
         tempFilePaths = getTempFilePaths(files);
         const imageFiles = getImageFiles(files);
 
-        if (imageFiles.length === 0) throw new ProductInputError('At least one product image is required');
+        if (imageFiles.length === 0) {
+          if (rejectedFiles.length > 0) {
+            throw new ProductInputError(`Only image files can be uploaded (received: ${rejectedFiles.join(', ')})`);
+          }
+          throw new ProductInputError('At least one product image is required');
+        }
         if (imageFiles.length > MAX_IMAGES) throw new ProductInputError(`Maximum ${MAX_IMAGES} images allowed`);
+
+        const name = cleanText(getFieldValue(fields.name), 100);
+        const description = cleanText(getFieldValue(fields.description), 500);
+        const category = cleanText(getFieldValue(fields.category), 50);
+        if (!category) throw new ProductInputError('Category is required');
+        if (!name) throw new ProductInputError('Product name is required');
+        if (!description) throw new ProductInputError('Description is required');
 
         const price = normalizeMoney(getFieldValue(fields.price), 'Price');
         const salePrice = normalizeMoney(getFieldValue(fields.salePrice), 'Sale price', { optional: true });
@@ -372,18 +525,18 @@ export default async function handler(req, res) {
           throw new ProductInputError('Sale price must be lower than regular price');
         }
 
-        const uploadedImages = [];
-        for (const file of imageFiles) {
-          // eslint-disable-next-line no-await-in-loop
-          const uploaded = await uploadToCloudinary(file.filepath);
-          uploadedImages.push(uploaded);
-          uploadedIds.push(uploaded.publicId);
-        }
+        // Validate everything *before* spending time and Cloudinary quota on
+        // uploads, so a typo in the price no longer leaves orphaned assets.
+        const stock = normalizeStock(getFieldValue(fields.stock) || '0');
+        const shippingCharges = normalizeShipping(getFieldValue(fields.shipping_charges));
+
+        const uploadedImages = await uploadAllToCloudinary(imageFiles);
+        uploadedIds = uploadedImages.map((item) => item.publicId);
 
         product = await Product.create({
-          category: getFieldValue(fields.category),
-          name: getFieldValue(fields.name),
-          description: getFieldValue(fields.description),
+          category,
+          name,
+          description,
           price,
           salePrice,
           image: uploadedImages[0].url,
@@ -391,8 +544,8 @@ export default async function handler(req, res) {
           cloudinaryId: uploadedImages[0].publicId,
           cloudinaryIds: uploadedImages.map((item) => item.publicId),
           featured: getFieldValue(fields.featured) === 'true',
-          stock: normalizeStock(getFieldValue(fields.stock) || '0'),
-          shipping_charges: normalizeShipping(getFieldValue(fields.shipping_charges)),
+          stock,
+          shipping_charges: shippingCharges,
           cod_available: getFieldValue(fields.cod_available) === 'true',
           active: true,
         });
@@ -405,11 +558,9 @@ export default async function handler(req, res) {
         });
       } catch (error) {
         if (!product) {
-          for (const publicId of uploadedIds) {
-            // eslint-disable-next-line no-await-in-loop
-            await deleteFromCloudinary(publicId);
-          }
+          await Promise.all(uploadedIds.map((publicId) => deleteFromCloudinary(publicId)));
         }
+        console.error('[products] POST failed:', error?.message || error);
         const response = sendKnownError(res, error);
         if (response) return response;
         throw error;
@@ -420,11 +571,11 @@ export default async function handler(req, res) {
 
     if (method === 'PUT') {
       let tempFilePaths = [];
-      const newlyUploadedIds = [];
+      let newlyUploadedIds = [];
       let saved = false;
 
       try {
-        const { fields, files } = await parseFormData(req);
+        const { fields, files, rejectedFiles } = await parseFormData(req);
         tempFilePaths = getTempFilePaths(files);
         const productId = String(getFieldValue(fields.id) || '');
 
@@ -442,9 +593,21 @@ export default async function handler(req, res) {
         ].filter(Boolean).map(String));
         const updates = {};
 
-        if (hasField(fields, 'category')) updates.category = getFieldValue(fields.category);
-        if (hasField(fields, 'name')) updates.name = getFieldValue(fields.name);
-        if (hasField(fields, 'description')) updates.description = getFieldValue(fields.description);
+        if (hasField(fields, 'category')) {
+          const category = cleanText(getFieldValue(fields.category), 50);
+          if (!category) throw new ProductInputError('Category is required');
+          updates.category = category;
+        }
+        if (hasField(fields, 'name')) {
+          const name = cleanText(getFieldValue(fields.name), 100);
+          if (!name) throw new ProductInputError('Product name is required');
+          updates.name = name;
+        }
+        if (hasField(fields, 'description')) {
+          const description = cleanText(getFieldValue(fields.description), 500);
+          if (!description) throw new ProductInputError('Description is required');
+          updates.description = description;
+        }
         if (hasField(fields, 'featured')) updates.featured = getFieldValue(fields.featured) === 'true';
         if (hasField(fields, 'stock')) updates.stock = normalizeStock(getFieldValue(fields.stock));
         if (hasField(fields, 'shipping_charges')) updates.shipping_charges = normalizeShipping(getFieldValue(fields.shipping_charges));
@@ -469,6 +632,10 @@ export default async function handler(req, res) {
         updates.salePrice = finalSalePrice;
 
         const imageFiles = getImageFiles(files);
+        if (imageFiles.length === 0 && rejectedFiles.length > 0) {
+          throw new ProductInputError(`Only image files can be uploaded (received: ${rejectedFiles.join(', ')})`);
+        }
+
         const existingRecords = getExistingImageRecords(product);
         const hasExistingImages = hasField(fields, 'existingImages');
         const keptExisting = parseImagesToKeep(
@@ -484,13 +651,8 @@ export default async function handler(req, res) {
             throw new ProductInputError(`Maximum ${MAX_IMAGES} images allowed`);
           }
 
-          const uploadedRecords = [];
-          for (const file of imageFiles) {
-            // eslint-disable-next-line no-await-in-loop
-            const uploaded = await uploadToCloudinary(file.filepath);
-            uploadedRecords.push(uploaded);
-            newlyUploadedIds.push(uploaded.publicId);
-          }
+          const uploadedRecords = await uploadAllToCloudinary(imageFiles);
+          newlyUploadedIds = uploadedRecords.map((record) => record.publicId);
 
           const allRecords = [...keptExisting, ...uploadedRecords];
           updates.images = allRecords.map((record) => record.url);
@@ -511,12 +673,10 @@ export default async function handler(req, res) {
           );
           // Use the pre-edit snapshot so stale IDs left by the previous
           // implementation are cleaned up too.
-          for (const publicId of previousPublicIds) {
-            if (!keptIds.has(publicId) && !newlyUploadedIds.includes(publicId)) {
-              // eslint-disable-next-line no-await-in-loop
-              await deleteFromCloudinary(publicId);
-            }
-          }
+          const orphans = [...previousPublicIds].filter(
+            (publicId) => !keptIds.has(publicId) && !newlyUploadedIds.includes(publicId)
+          );
+          await Promise.all(orphans.map((publicId) => deleteFromCloudinary(publicId)));
         }
 
         await revalidateStorefront(res, {
@@ -531,11 +691,9 @@ export default async function handler(req, res) {
         });
       } catch (error) {
         if (!saved) {
-          for (const publicId of newlyUploadedIds) {
-            // eslint-disable-next-line no-await-in-loop
-            await deleteFromCloudinary(publicId);
-          }
+          await Promise.all(newlyUploadedIds.map((publicId) => deleteFromCloudinary(publicId)));
         }
+        console.error('[products] PUT failed:', error?.message || error);
         const response = sendKnownError(res, error);
         if (response) return response;
         throw error;
@@ -561,10 +719,7 @@ export default async function handler(req, res) {
 
       if (permanent === 'true') {
         await Product.findByIdAndDelete(id);
-        for (const publicId of publicIds) {
-          // eslint-disable-next-line no-await-in-loop
-          await deleteFromCloudinary(publicId);
-        }
+        await Promise.all([...publicIds].map((publicId) => deleteFromCloudinary(publicId)));
         await revalidateStorefront(res, { product, categories: [category] });
         return res.status(200).json({ success: true, message: 'Product permanently deleted', data: product });
       }
@@ -584,7 +739,7 @@ export default async function handler(req, res) {
     res.setHeader('Allow', ['GET', 'POST', 'PUT', 'DELETE']);
     return res.status(405).json({ success: false, message: `Method ${method} not allowed` });
   } catch (error) {
-    console.error('Products API error:', error?.message || error);
+    console.error('Products API error:', error?.stack || error?.message || error);
     return res.status(500).json({
       success: false,
       message: 'Internal server error',

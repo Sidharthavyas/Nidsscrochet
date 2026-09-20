@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+      import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Image from 'next/image';
@@ -596,6 +596,11 @@ function AdminDashboard() {
     setDrawerOpen(false);
   };
 
+  // NOTE: this deliberately does NOT touch `drawerOpen`. It used to end with
+  // setDrawerOpen(false), which meant the "Add product" button's
+  // setDrawerOpen(true) was batched into the same render and immediately
+  // overwritten — the drawer never opened and no upload could ever start.
+  // Every caller now decides for itself whether the drawer should be open.
   const resetForm = () => {
     imagePreviews.forEach((preview) => {
       if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
@@ -614,7 +619,6 @@ function AdminDashboard() {
     });
     setImageFiles([]);
     setImagePreviews([]);
-    setDrawerOpen(false);
   };
 
   const handleSubmit = async (e) => {
@@ -1161,16 +1165,13 @@ function AdminDashboard() {
 
                 <motion.button
                   onClick={() => {
-                    if (drawerOpen && editingProduct) {
-                      cancelEdit();
-                      setDrawerOpen(false);
-                    } else {
-                      setDrawerOpen(!drawerOpen);
-                      if (!drawerOpen) {
-                        setEditingProduct(null);
-                        resetForm();
-                      }
-                    }
+                    // Compute the target state first so the result no longer
+                    // depends on the order state setters happen to run in.
+                    const nextOpen = !drawerOpen;
+                    setEditingProduct(null);
+                    resetForm();
+                    setMessage({ type: '', text: '' });
+                    setDrawerOpen(nextOpen);
                   }}
                   className={styles.addBtn}
                   whileHover={{ scale: 1.05 }}

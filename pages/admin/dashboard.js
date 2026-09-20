@@ -65,6 +65,73 @@ import {
   X,
 } from 'lucide-react';
 
+const MAX_IMAGES = 5;
+// Vercel refuses request bodies over ~4.5 MB before the API route runs, and the
+// browser only sees an unparseable 413 when that happens. Keep the whole
+// multipart payload comfortably underneath it.
+const MAX_UPLOAD_BYTES = 3.8 * 1024 * 1024;
+const MAX_SOURCE_IMAGE_BYTES = 25 * 1024 * 1024;
+const COMPRESSION_SKIP_BYTES = 350 * 1024;
+
+// browser-image-compression resolves with a *Blob*, not a File. FormData
+// ignores a Blob's `name` property and sends it as `filename="blob"`, which
+// left the server with an extension-less temp file. Re-wrapping in a real File
+// keeps the original name and mime type all the way to Cloudinary.
+const toNamedFile = (blob, original) => {
+  if (typeof File === 'undefined') return blob;
+  if (blob instanceof File && blob.name && blob.name !== 'blob') return blob;
+  try {
+    return new File([blob], original.name || 'image.jpg', {
+      type: blob.type || original.type || 'image/jpeg',
+      lastModified: original.lastModified || Date.now(),
+    });
+  } catch {
+    return blob;
+  }
+};
+
+const compressImage = async (file) => {
+  // Small files are already fine; running them through the canvas pipeline can
+  // actually make them bigger.
+  if (file.size <= COMPRESSION_SKIP_BYTES) return file;
+
+  try {
+    const compressed = await imageCompression(file, {
+      maxSizeMB: 0.5,
+      maxWidthOrHeight: 1200,
+      // The site's CSP does not allow scripts from cdn.jsdelivr.net, and the
+      // web-worker path tries to `importScripts` the library from there. It
+      // fails, logs a CSP violation, and silently falls back to the main
+      // thread anyway — so go straight to the main thread.
+      useWebWorker: false,
+      initialQuality: 0.8,
+    });
+    const result = toNamedFile(compressed, file);
+    return result.size > 0 && result.size < file.size ? result : file;
+  } catch (error) {
+    console.error('Image compression error:', error);
+    return file;
+  }
+};
+
+// A 413, a 504 or an edge-level error returns HTML, and calling response.json()
+// on it throws — which is how a real upload failure used to turn into the
+// useless "Error processing request".
+const readResponse = async (response) => {
+  const raw = await response.text();
+  try {
+    return JSON.parse(raw);
+  } catch {
+    if (response.status === 413) {
+      return { success: false, message: 'Upload is too large. Use fewer or smaller images and try again.' };
+    }
+    return {
+      success: false,
+      message: `Server returned ${response.status} ${response.statusText || ''}`.trim(),
+    };
+  }
+};
+
 const editableMoney = (value) => String(value ?? '')
   .trim()
   .replace(/^₹\s*/, '')
@@ -135,6 +202,7 @@ function AdminDashboard() {
     featured: false,
     shipping_charges: '',
     cod_available: false,
+    active: true,
   });
 
   const [categoryFormData, setCategoryFormData] = useState({
@@ -150,9 +218,12 @@ function AdminDashboard() {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [activeTab, setActiveTab] = useState('analytics');
 
+  // `includeInactive` is honoured only for a valid admin session, so this is the
+  // one place that can see deactivated products. Without it a product that gets
+  // switched off vanishes from the panel and can never be switched back on.
   const fetchProducts = useCallback(async () => {
     try {
-      const response = await fetch('/api/products');
+      const response = await fetch('/api/products?includeInactive=true&limit=500', { cache: 'no-store' });
       const data = await response.json();
       if (data.success) {
         setProducts(data.data);
@@ -164,20 +235,23 @@ function AdminDashboard() {
     }
   }, []);
 
+  // No `formData.category` dependency: it used to change this callback's
+  // identity on every category pick, which re-ran the mount effect and
+  // refetched the whole catalogue each time.
   const fetchCategories = useCallback(async () => {
     try {
       const response = await fetch('/api/categories');
       const data = await response.json();
       if (data.success) {
         setCategories(data.data);
-        if (data.data.length > 0 && !formData.category) {
-          setFormData(prev => ({ ...prev, category: data.data[0].name }));
+        if (data.data.length > 0) {
+          setFormData(prev => (prev.category ? prev : { ...prev, category: data.data[0].name }));
         }
       }
     } catch (error) {
       console.error('Error fetching categories:', error);
     }
-  }, [formData.category]);
+  }, []);
 
   const fetchBanner = useCallback(async () => {
     try {
@@ -442,8 +516,27 @@ function AdminDashboard() {
   // not accidentally replace the product gallery.
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files || []);
-    if (imagePreviews.length + files.length > 5) {
-      setMessage({ type: 'error', text: 'Maximum 5 images allowed in total' });
+    if (imagePreviews.length + files.length > MAX_IMAGES) {
+      setMessage({ type: 'error', text: `Maximum ${MAX_IMAGES} images allowed in total` });
+      e.target.value = '';
+      return;
+    }
+
+    // Catch the two problems that used to reach the server as an opaque 500 or
+    // a platform-level 413: a non-image file, and a photo that is far too big.
+    const notImages = files.filter((file) => !String(file.type || '').startsWith('image/'));
+    if (notImages.length > 0) {
+      setMessage({ type: 'error', text: `Only image files can be uploaded. Skipped: ${notImages.map((f) => f.name).join(', ')}` });
+      e.target.value = '';
+      return;
+    }
+
+    const tooBig = files.filter((file) => file.size > MAX_SOURCE_IMAGE_BYTES);
+    if (tooBig.length > 0) {
+      setMessage({
+        type: 'error',
+        text: `Each image must be under ${Math.floor(MAX_SOURCE_IMAGE_BYTES / (1024 * 1024))} MB before compression. Too large: ${tooBig.map((f) => f.name).join(', ')}`,
+      });
       e.target.value = '';
       return;
     }
@@ -485,6 +578,7 @@ function AdminDashboard() {
         ? ''
         : String(product.shipping_charges),
       cod_available: !!product.cod_available,
+      active: product.active !== false,
     });
     setImagePreviews(
       product.images?.length
@@ -516,6 +610,7 @@ function AdminDashboard() {
       featured: false,
       shipping_charges: '',
       cod_available: false,
+      active: true,
     });
     setImageFiles([]);
     setImagePreviews([]);
@@ -578,26 +673,29 @@ function AdminDashboard() {
       );
       formDataToSend.append('cod_available', formData.cod_available);
 
-      // Compress and append multiple images before upload
-      for (const file of imageFiles) {
-        try {
-          const options = {
-            maxSizeMB: 0.5,
-            maxWidthOrHeight: 1200,
-            useWebWorker: true,
-          };
-          const compressedFile = await imageCompression(file, options);
-          formDataToSend.append('images', compressedFile);
-        } catch (error) {
-          console.error("Image compression error:", error);
-          // Fallback to original file if compression fails
-          formDataToSend.append('images', file);
-        }
+      // Compress in parallel, then check the combined size before sending so an
+      // oversized payload fails here with a clear message rather than as an
+      // unparseable 413 from the platform.
+      const prepared = await Promise.all(imageFiles.map((file) => compressImage(file)));
+      const totalBytes = prepared.reduce((sum, file) => sum + (file.size || 0), 0);
+
+      if (totalBytes > MAX_UPLOAD_BYTES) {
+        setUploading(false);
+        setMessage({
+          type: 'error',
+          text: `Images total ${(totalBytes / (1024 * 1024)).toFixed(1)} MB after compression, which is over the ${(MAX_UPLOAD_BYTES / (1024 * 1024)).toFixed(1)} MB limit. Remove an image or use smaller files.`,
+        });
+        return;
       }
+
+      prepared.forEach((file) => formDataToSend.append('images', file));
 
       // NEW: If editing, add product ID and existing images
       if (editingProduct) {
         formDataToSend.append('id', editingProduct._id);
+        // Without this the panel can list a deactivated product but never
+        // bring it back onto the storefront.
+        formDataToSend.append('active', formData.active);
         // Keep existing images that weren't replaced
         const existingImages = imagePreviews.filter((img) => typeof img === 'string' && !img.startsWith('blob:'));
         formDataToSend.append('existingImages', JSON.stringify(existingImages));
@@ -608,9 +706,10 @@ function AdminDashboard() {
       const response = await fetch('/api/products', {
         method,
         body: formDataToSend,
+        credentials: 'same-origin',
       });
 
-      const data = await response.json();
+      const data = await readResponse(response);
 
       if (response.ok && data.success) {
         setMessage({
@@ -627,10 +726,18 @@ function AdminDashboard() {
           setMessage({ type: '', text: '' });
         }, 2000);
       } else {
-        setMessage({ type: 'error', text: data.errors?.join(' · ') || data.message || 'Operation failed' });
+        if (response.status === 401) {
+          setMessage({ type: 'error', text: 'Your admin session expired. Please sign in again.' });
+        } else {
+          setMessage({ type: 'error', text: data.errors?.join(' · ') || data.message || `Operation failed (HTTP ${response.status})` });
+        }
       }
     } catch (error) {
-      setMessage({ type: 'error', text: 'Error processing request' });
+      console.error('Product save failed:', error);
+      setMessage({
+        type: 'error',
+        text: error?.message ? `Could not reach the server: ${error.message}` : 'Could not reach the server. Check your connection and try again.',
+      });
     } finally {
       setUploading(false);
     }
@@ -1217,6 +1324,23 @@ function AdminDashboard() {
                         </label>
                       </div>
 
+                      {/* Only meaningful on an existing record — a new product
+                          is always created visible. */}
+                      {editingProduct && (
+                        <div className={styles.formGroup}>
+                          <label className={styles.checkboxLabel}>
+                            <input
+                              type="checkbox"
+                              name="active"
+                              checked={formData.active}
+                              onChange={handleInputChange}
+                            />
+                            <span><Eye size={14} /> Visible on the storefront</span>
+                          </label>
+                          <small>Uncheck to hide this product from shoppers without deleting it.</small>
+                        </div>
+                      )}
+
                       {/* NEW: Multiple Image Upload */}
                       <div className={styles.formGroup}>
                         <label>Product Images * (Max 5)</label>
@@ -1377,6 +1501,9 @@ function AdminDashboard() {
                             )}
                             {product.cod_available && (
                               <span><CreditCard size={11} /> COD</span>
+                            )}
+                            {product.active === false && (
+                              <span><EyeOff size={11} /> Hidden from storefront</span>
                             )}
                           </div>
                         </div>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { CheckCircle, ShoppingBag, Package, IndianRupee, Printer, Phone, Instagram } from 'lucide-react';
 import Navbar from '@/components/Navbar';
+import { PHONE_DISPLAY, PHONE_HREF } from '../lib/contact';
 
 export default function OrderSuccess() {
   const router = useRouter();
@@ -232,8 +233,8 @@ export default function OrderSuccess() {
           <div style={{ textAlign: 'center', marginTop: '2rem', animation: 'fadeInUp 0.4s ease 0.4s both' }}>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-gray)', marginBottom: '0.5rem' }}>Need help with your order?</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-              <a href="tel:9029562156" style={{ fontSize: '0.85rem', color: 'var(--pink)', textDecoration: 'none', fontWeight: 500 }}>
-                <Phone style={{ width: '14px', height: '14px', display: 'inline', marginRight: '4px' }} /> Call Us: 9029562156
+              <a href={PHONE_HREF} style={{ fontSize: '0.85rem', color: 'var(--pink)', textDecoration: 'none', fontWeight: 500 }}>
+                <Phone style={{ width: '14px', height: '14px', display: 'inline', marginRight: '4px' }} /> Call Us: {PHONE_DISPLAY}
               </a>
               <a href="https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3"
                 target="_blank" rel="noopener noreferrer"

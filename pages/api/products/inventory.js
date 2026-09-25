@@ -16,7 +16,6 @@ async function revalidateInventoryPages(res, product) {
 
   for (const path of paths) {
     try {
-      // eslint-disable-next-line no-await-in-loop
       await res.revalidate(path);
     } catch (error) {
       console.warn(`[inventory] Revalidation failed for ${path}:`, error?.message || error);

@@ -28,9 +28,10 @@ import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
 import Review from '../../models/Review';
 import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
-import { WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
+import { PHONE_HREF, WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
 import {
   CITY,
+  crochetPhrase,
   getCollectionSeo,
   productImageAlt,
   productSeoTitle,
@@ -625,6 +626,13 @@ const handleBuyNow = useCallback(() => {
   const canonicalPath = productPath(product);
   const productUrl = `${SITE_URL}${canonicalPath}`;
   const collectionSeo = getCollectionSeo(product.category);
+  // "crochet plushies" / "custom crochet gifts" — never "crochet custom crochet gifts".
+  const crochetPlural = crochetPhrase(collectionSeo.plural.toLowerCase());
+  const crochetSingular = crochetPhrase(collectionSeo.singular);
+  const crochetPluralTitle = (() => {
+    const phrase = crochetPhrase(collectionSeo.plural);
+    return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+  })();
   const categorySlug = slugify(product.category);
   const categoryUrl = `${SITE_URL}/collections/${categorySlug}`;
   const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
@@ -658,7 +666,7 @@ const handleBuyNow = useCallback(() => {
       a: `Yes. Custom colours and variations are available. Message Nidhi on WhatsApp at ${WHATSAPP_DISPLAY} with the colours or reference you have in mind and she will confirm the design, price and timeline before you order.`,
     },
     {
-      q: `How do I care for a crochet ${product.category?.toLowerCase() || 'piece'}?`,
+      q: `How do I care for a ${crochetSingular}?`,
       a: product.careInstructions
         || 'Keep it away from direct water and harsh sunlight. Dust it gently with a soft dry brush or a lint roller. If it needs more, spot-clean with a barely damp cloth and let it air dry flat.',
     },
@@ -720,7 +728,7 @@ const handleBuyNow = useCallback(() => {
         />
         <meta
           name="keywords"
-          content={`${product.name}, crochet ${collectionSeo.plural.toLowerCase()}, handmade crochet ${collectionSeo.singular}, crochet ${collectionSeo.plural.toLowerCase()} ${CITY}, buy crochet ${collectionSeo.singular} online India, Nidsscrochet`}
+          content={`${product.name}, ${crochetPlural}, handmade ${crochetSingular}, ${crochetPlural} ${CITY}, buy ${crochetSingular} online India, Nidsscrochet`}
         />
         <link rel="canonical" href={productUrl} />
         <meta
@@ -800,7 +808,7 @@ const handleBuyNow = useCallback(() => {
                     name: 'Nidsscrochet',
                     url: 'https://www.nidsscrochet.in',
                   },
-                  category: `Crochet ${collectionSeo.plural}`,
+                  category: crochetPluralTitle,
                   material: product.material || 'Premium cotton and acrylic yarn',
                   ...(product.dimensions ? { size: product.dimensions } : {}),
                   countryOfOrigin: 'IN',
@@ -1062,7 +1070,7 @@ const handleBuyNow = useCallback(() => {
                     >
                       <Image
                         src={img}
-                        alt={`${product.name} — handmade crochet ${collectionSeo.singular}, photo ${idx + 1}`}
+                        alt={`${product.name} — handmade ${crochetSingular}, photo ${idx + 1}`}
                         width={70}
                         height={70}
                         sizes="70px"
@@ -1250,7 +1258,7 @@ const handleBuyNow = useCallback(() => {
                 </button>
 
                 <a
-                  href="tel:7559456758"
+                  href={PHONE_HREF}
                   className={`${styles.modalBtn} ${styles.modalBtnSecondary}`}
                 >
                   <span className={styles.btnIcon}>📞</span>
@@ -1276,7 +1284,7 @@ const handleBuyNow = useCallback(() => {
                 <th scope="row">Category</th>
                 <td>
                   <Link href={`/collections/${categorySlug}`}>
-                    Crochet {collectionSeo.plural} in {CITY}
+                    {crochetPluralTitle} in {CITY}
                   </Link>
                 </td>
               </tr>
@@ -1345,7 +1353,7 @@ const handleBuyNow = useCallback(() => {
         {relatedProducts.length > 0 && (
           <section className={styles.relatedSection} aria-labelledby="related-heading">
             <h2 id="related-heading" className={styles.specTitle}>
-              More handmade crochet {collectionSeo.plural.toLowerCase()}
+              More handmade {crochetPlural}
             </h2>
             <div className={styles.relatedGrid}>
               {relatedProducts.map((item) => (
@@ -1357,7 +1365,7 @@ const handleBuyNow = useCallback(() => {
                   <div className={styles.relatedImageWrap}>
                     <Image
                       src={item.images?.[0] || item.image}
-                      alt={`${item.name} — handmade crochet ${collectionSeo.singular} by Nidsscrochet, ${CITY}`}
+                      alt={`${item.name} — handmade ${crochetSingular} by Nidsscrochet, ${CITY}`}
                       fill
                       sizes="(max-width: 768px) 45vw, 22vw"
                       style={{ objectFit: 'cover' }}

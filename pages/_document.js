@@ -1,5 +1,6 @@
 // pages/_document.js
 import { Html, Head, Main, NextScript } from 'next/document';
+import { WHATSAPP_DISPLAY, whatsappUrl } from '../lib/contact';
 
 export default function Document() {
   return (
@@ -104,7 +105,7 @@ export default function Document() {
             </p>
             <p>
               Order via WhatsApp:{' '}
-              <a href="https://wa.me/917559456758">+91 75594 56758</a>
+              <a href={whatsappUrl()}>{WHATSAPP_DISPLAY}</a>
             </p>
             <p>
               Enable JavaScript to shop online at{' '}

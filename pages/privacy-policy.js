@@ -1,6 +1,7 @@
 import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
+import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappUrl } from "../lib/contact";
 
 const LAST_UPDATED = "27 April 2026";
 const EFFECTIVE_DATE = "27 April 2026";
@@ -526,7 +527,7 @@ export default function PrivacyPolicy() {
 
               <div className="pp-card">
                 <div className="pp-card-title">G. WhatsApp &amp; Instagram Messages</div>
-                <p>If you contact us via <strong>WhatsApp (+91 90295 62156)</strong> or <strong>Instagram (@Nidsscrochet)</strong>, the content of those messages is handled by Meta's platforms and their respective privacy policies. We only use such messages to respond to your queries.</p>
+                <p>If you contact us via <strong>WhatsApp ({WHATSAPP_DISPLAY})</strong> or <strong>Instagram (@Nidsscrochet)</strong>, the content of those messages is handled by Meta's platforms and their respective privacy policies. We only use such messages to respond to your queries.</p>
               </div>
             </section>
 
@@ -899,7 +900,7 @@ export default function PrivacyPolicy() {
                     </div>
                     <div className="pp-grievance-row">
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1.5C4.41 1.5 1.5 4.41 1.5 8c0 1.16.3 2.26.84 3.2L1.5 14.5l3.3-.84A6.5 6.5 0 108 1.5z" stroke="#c44070" strokeWidth="1.4"/></svg>
-                      <span>WhatsApp: <a href="https://wa.me/91 7559456758">wa.me/91 7559456758</a></span>
+                      <span>WhatsApp: <a href={whatsappUrl()}>wa.me/{WHATSAPP_NUMBER}</a></span>
                     </div>
                     <div className="pp-grievance-row">
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 9.5A1.5 1.5 0 108 6.5 1.5 1.5 0 008 9.5zM8 2C5.24 2 3 4.24 3 7c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5z" stroke="#c44070" strokeWidth="1.4"/></svg>
@@ -949,7 +950,7 @@ export default function PrivacyPolicy() {
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">WhatsApp</div>
-                  <p><a href="https://wa.me/91 7559456758" style={{color:'#c44070'}}>+91 90295 62156</a><br/><span style={{fontSize:'12px', color:'#7a5060'}}>Fastest response</span></p>
+                  <p><a href={whatsappUrl()} style={{color:'#c44070'}}>{WHATSAPP_DISPLAY}</a><br/><span style={{fontSize:'12px', color:'#7a5060'}}>Fastest response</span></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">Instagram DM</div>
@@ -976,7 +977,7 @@ export default function PrivacyPolicy() {
             <Link href="/cart">Cart</Link>
             <Link href="/orders">My Orders</Link>
             <a href="https://www.instagram.com/Nidsscrochet" target="_blank" rel="noopener noreferrer">Instagram</a>
-            <a href="https://wa.me/91 7559456758" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer">WhatsApp</a>
           </div>
           <p>© {new Date().getFullYear()} Nidsscrochet by Nidhi Tripathi. All rights reserved.</p>
           <p style={{marginTop:'6px', fontSize:'12px', opacity:0.7}}>

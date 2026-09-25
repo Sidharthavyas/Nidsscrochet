@@ -1,7 +1,7 @@
 import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
-import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappUrl } from "../lib/contact";
+import { PHONE_DISPLAY, PHONE_HREF, WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappUrl } from "../lib/contact";
 
 const LAST_UPDATED = "27 April 2026";
 const EFFECTIVE_DATE = "27 April 2026";
@@ -958,7 +958,7 @@ export default function PrivacyPolicy() {
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">Phone</div>
-                  <p><a href="tel: 7559456758" style={{color:'#c44070'}}>90295 62156</a></p>
+                  <p><a href={PHONE_HREF} style={{color:'#c44070'}}>{PHONE_DISPLAY}</a></p>
                 </div>
               </div>
 

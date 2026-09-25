@@ -21,6 +21,7 @@ import Navbar from '@/components/Navbar';
 import { useCart } from '@/context/CartContext';
 import styles from '../styles/HomePremium.module.css';
 import { productPath, slugify, SITE_URL } from '../lib/slug';
+import { WHATSAPP_CUSTOM_ORDER_MESSAGE, WHATSAPP_DISPLAY, whatsappUrl } from '../lib/contact';
 
 import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
@@ -28,7 +29,7 @@ import Category from '../models/Category';
 import Banner from '../models/Banner';
 import Review from '../models/Review';
 
-const WHATSAPP_URL = 'https://wa.me/917559456758?text=Hi%20Nidhi%21%20I%27d%20love%20to%20create%20a%20custom%20crochet%20piece.';
+const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
 
 const cleanCategoryName = (value = '') =>
@@ -193,7 +194,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
   const homeFaqs = [
     {
       q: 'How do I order from Nidsscrochet?',
-      a: 'Add a piece to your bag and check out securely with Razorpay. UPI, cards, netbanking and supported wallets are available. For custom pieces, message Nidhi directly on WhatsApp at +91 90295 62156 or on Instagram @Nidsscrochet.',
+      a: `Add a piece to your bag and check out securely with Razorpay. UPI, cards, netbanking and supported wallets are available. For custom pieces, message Nidhi directly on WhatsApp at ${WHATSAPP_DISPLAY} or on Instagram @Nidsscrochet.`,
     },
     {
       q: 'Do you deliver across India?',

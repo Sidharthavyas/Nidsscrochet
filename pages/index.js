@@ -21,7 +21,7 @@ import Navbar from '@/components/Navbar';
 import { useCart } from '@/context/CartContext';
 import styles from '../styles/HomePremium.module.css';
 import { productPath, slugify, SITE_URL } from '../lib/slug';
-import { WHATSAPP_CUSTOM_ORDER_MESSAGE, WHATSAPP_DISPLAY, whatsappUrl } from '../lib/contact';
+import { PHONE_SCHEMA, WHATSAPP_CUSTOM_ORDER_MESSAGE, WHATSAPP_DISPLAY, whatsappUrl } from '../lib/contact';
 
 import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
@@ -248,7 +248,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           jobTitle: 'Founder and Crochet Artist',
         },
         email: 'business@nidsscrochet.in',
-        telephone: '+91-7559456758',
+        telephone: PHONE_SCHEMA,
         address: {
           '@type': 'PostalAddress',
           addressLocality: 'Mumbai',
@@ -259,7 +259,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         contactPoint: [
           {
             '@type': 'ContactPoint',
-            telephone: '+91-7559456758',
+            telephone: PHONE_SCHEMA,
             contactType: 'customer service',
             areaServed: 'IN',
             availableLanguage: ['English', 'Hindi'],

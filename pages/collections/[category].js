@@ -203,7 +203,7 @@ export default function CollectionPage({
                   key={product._id}
                   href={productPath(product)}
                   className={styles.card}
-                  title={`${product.name} — handmade crochet ${seo.singular}`}
+                  title={`${product.name} — handmade ${crochetPhrase(seo.singular)}`}
                 >
                   <div className={styles.imageFrame}>
                     {image && (

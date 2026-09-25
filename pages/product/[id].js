@@ -28,6 +28,7 @@ import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
 import Review from '../../models/Review';
 import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
+import { WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
 import {
   CITY,
   getCollectionSeo,
@@ -654,7 +655,7 @@ const handleBuyNow = useCallback(() => {
     },
     {
       q: `Can I get the ${product.name} in different colours?`,
-      a: `Yes. Custom colours and variations are available. Message Nidhi on WhatsApp at +91 90295 62156 with the colours or reference you have in mind and she will confirm the design, price and timeline before you order.`,
+      a: `Yes. Custom colours and variations are available. Message Nidhi on WhatsApp at ${WHATSAPP_DISPLAY} with the colours or reference you have in mind and she will confirm the design, price and timeline before you order.`,
     },
     {
       q: `How do I care for a crochet ${product.category?.toLowerCase() || 'piece'}?`,
@@ -668,7 +669,7 @@ const handleBuyNow = useCallback(() => {
         }]
       : []),
   ];
-  const whatsappCustomUrl = `https://wa.me/917559456758?text=${encodeURIComponent(`Hi Nidhi! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`)}`;
+  const whatsappCustomUrl = whatsappUrl(`Hi Nidhi! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`);
 
   const handleShare = async () => {
     const shareData = {

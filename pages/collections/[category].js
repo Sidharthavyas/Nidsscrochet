@@ -20,12 +20,17 @@ import {
   CITY,
   clampMeta,
   collectionImageAlt,
+  crochetPhrase,
   getCollectionSeo,
   stripEmoji,
 } from '../../lib/seo';
+import {
+  WHATSAPP_CUSTOM_ORDER_MESSAGE,
+  WHATSAPP_DISPLAY,
+  whatsappUrl,
+} from '../../lib/contact';
 
-const WHATSAPP_URL =
-  'https://wa.me/917559456758?text=Hi%20Nidhi%21%20I%27d%20love%20to%20create%20a%20custom%20crochet%20piece.';
+const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 
 const numericPrice = (value) => parseFloat(String(value || '').replace(/[^\d.]/g, '')) || 0;
 const hasValidSale = (product) => {
@@ -50,10 +55,13 @@ export default function CollectionPage({
   const count = products.length;
   const lowerPlural = seo.plural.toLowerCase();
 
+  // A preset may supply a complete hand-written description; otherwise compose
+  // one from its lead line plus the live product count and starting price.
   const metaDescription = clampMeta(
-    `${seo.metaLead} ${count} ${count === 1 ? 'design' : 'designs'} from ${formatPrice(
-      priceRange.min
-    )}, custom colours and pan-India delivery.`
+    seo.metaDescription ||
+      `${seo.metaLead} ${count} ${count === 1 ? 'design' : 'designs'} from ${formatPrice(
+        priceRange.min
+      )}, custom colours and pan-India delivery.`
   );
 
   const schema = {
@@ -69,7 +77,7 @@ export default function CollectionPage({
         isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}#website` },
         about: {
           '@type': 'Thing',
-          name: `Handmade crochet ${lowerPlural}`,
+          name: `Handmade ${crochetPhrase(lowerPlural)}`,
         },
         provider: { '@id': `${SITE_URL}#organization` },
         breadcrumb: { '@id': `${canonical}#breadcrumb` },
@@ -285,7 +293,7 @@ export default function CollectionPage({
           )}
 
           <h2 style={{ marginTop: '3rem' }}>
-            Frequently asked questions about crochet {lowerPlural}
+            Frequently asked questions about {crochetPhrase(lowerPlural)}
           </h2>
           <div className={styles.faqList}>
             {faqs.map((item) => (
@@ -372,25 +380,25 @@ export async function getStaticProps({ params }) {
     const faqs = [
       ...(seo.faqs || []),
       {
-        q: `How much do handmade crochet ${lower} cost in India?`,
-        a: `${BRAND} crochet ${lower} range from ${formatPrice(priceRange.min)} to ${formatPrice(
+        q: `How much do handmade ${crochetPhrase(lower)} cost in India?`,
+        a: `${BRAND} ${crochetPhrase(lower)} range from ${formatPrice(priceRange.min)} to ${formatPrice(
           priceRange.max
         )}. Pricing depends on size, yarn quantity and how many hours the piece takes to crochet. Shipping is ₹80 under ₹500, ₹50 between ₹500 and ₹799, and free from ₹800.`,
       },
       {
-        q: `Are these crochet ${lower} really handmade?`,
+        q: `Are these ${crochetPhrase(lower)} really handmade?`,
         a: `Yes. Every piece is crocheted by hand by Nidhi Tripathi in ${CITY}. Nothing is machine-knitted or imported and resold, which is why small differences between two of the same design are expected.`,
       },
       {
-        q: `Can I order crochet ${lower} in custom colours?`,
-        a: `Yes. Message Nidhi on WhatsApp at +91 90295 62156 with the colours, size or reference image you want. She confirms the design, price and timeline before you order. Custom pieces usually take 7 to 14 days.`,
+        q: `Can I order ${crochetPhrase(lower)} in custom colours?`,
+        a: `Yes. Message Nidhi on WhatsApp at ${WHATSAPP_DISPLAY} with the colours, size or reference image you want. She confirms the design, price and timeline before you order. Custom pieces usually take 7 to 14 days.`,
       },
       {
-        q: `Do you deliver crochet ${lower} in ${CITY} and across India?`,
+        q: `Do you deliver ${crochetPhrase(lower)} in ${CITY} and across India?`,
         a: `Yes. Ready pieces are dispatched from ${CITY} within 1 to 3 working days and usually arrive in 3 to 7 days anywhere in India. Custom and made-to-order pieces take longer, and Nidhi confirms the timeline with you in advance.`,
       },
       {
-        q: `How do I care for a crochet ${singular}?`,
+        q: `How do I care for a ${crochetPhrase(singular)}?`,
         a: `Keep it away from direct water and prolonged sunlight. Dust it with a soft dry brush or a lint roller, and spot-clean with a barely damp cloth if needed, then air dry flat. Crochet pieces never need water and will not wilt.`,
       },
       {

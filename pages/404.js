@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Home, ShoppingBag, Scissors } from 'lucide-react';
 import styles from '../styles/Home.module.css';
+import { PHONE_DISPLAY, PHONE_HREF } from '../lib/contact';
 
 export default function Custom404() {
   return (
@@ -59,8 +60,8 @@ export default function Custom404() {
 
           <p className={styles.errorPageContact}>
             Need help? Call us at{' '}
-            <a href="tel: 7559456758" className={styles.errorPageLink}>
-               7559456758
+            <a href={PHONE_HREF} className={styles.errorPageLink}>
+              {PHONE_DISPLAY}
             </a>{' '}
             or DM on{' '}
             <a

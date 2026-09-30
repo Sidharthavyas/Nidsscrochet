@@ -1,0 +1,174 @@
+/* =========================================================
+   NIDSSCROCHET ADMIN — CUSTOMER REVIEWS (general testimonials)
+   Uses the same tokens and card treatment as styles/Admin.module.css.
+   ========================================================= */
+
+.slotNote {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+  padding: 12px 15px;
+  border: 1px solid var(--soft-line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.slotNote strong { color: var(--ink); }
+.slotNote svg { flex: 0 0 auto; color: var(--rose-deep); }
+.slotNote[data-full='true'] { background: #fff7e3; border-color: rgba(128, 90, 20, 0.16); }
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--soft-line);
+  border-radius: 20px;
+  background: #fff;
+  transition: opacity var(--transition);
+}
+
+.card[data-state='featured'] { border-color: rgba(185, 53, 97, 0.28); box-shadow: 0 0 0 3px rgba(185, 53, 97, 0.05); }
+.card[aria-busy='true'] { opacity: 0.6; }
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.identity strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.02rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stars { display: flex; gap: 1px; color: var(--butter); }
+
+.statePill {
+  flex: 0 0 auto;
+  padding: 0.28rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.statePill[data-state='pending'] { background: #fff1cf; color: #805a14; }
+.statePill[data-state='live'] { background: #e8f6ed; color: #276b4a; }
+.statePill[data-state='featured'] { background: var(--blush); color: var(--rose-deep); }
+
+.body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.photo {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--blush);
+}
+
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+
+.comment {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.78rem;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  font-size: 0.64rem;
+}
+
+.verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #276b4a;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.unverified { color: var(--muted); font-weight: 700; }
+.metaItem { color: var(--muted); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--soft-line);
+}
+
+.primary,
+.secondary,
+.danger {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.64rem;
+  font-weight: 750;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.primary { border-color: var(--ink); background: var(--ink); color: #fff; }
+.primary:hover:not(:disabled) { background: var(--rose-deep); border-color: var(--rose-deep); }
+.secondary:hover:not(:disabled) { border-color: var(--line-strong); }
+.danger { margin-left: auto; color: #a03440; }
+.danger:hover:not(:disabled) { border-color: rgba(160, 52, 64, 0.2); background: #fff0f1; }
+
+.primary:disabled,
+.secondary:disabled,
+.danger:disabled { opacity: 0.5; }
+
+@media (max-width: 900px) {
+  .list { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .danger { margin-left: 0; }
+}

@@ -210,6 +210,7 @@ export default function Navbar({ showSearch = false, products = [] }) {
               <a href={router.pathname === '/' ? '#shop' : '/#shop'} onClick={closeMobileMenu}>Shop</a>
               <a href={router.pathname === '/' ? '#custom' : '/#custom'} onClick={closeMobileMenu}>Custom orders</a>
               <a href={router.pathname === '/' ? '#story' : '/#story'} onClick={closeMobileMenu}>Our story</a>
+              <Link href="/reviews" onClick={closeMobileMenu}>Customer love</Link>
               <SignedIn><Link href="/orders">My orders</Link></SignedIn>
               <div className={styles.mobileCartRow}><CartButton variant="menu" /></div>
               <SignedOut>

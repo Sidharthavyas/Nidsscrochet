@@ -1,7 +1,7 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
-const ADMIN_ROUTES = ['/api/products', '/api/banner', '/api/coupons', '/api/categories'];
+const ADMIN_ROUTES = ['/api/products', '/api/banner', '/api/coupons', '/api/categories', '/api/testimonials/admin'];
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const PUBLIC_API_EXCEPTIONS = new Set([
   '/api/coupons/validate',

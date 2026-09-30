@@ -8,16 +8,16 @@ import {
   ChevronRight,
   Heart,
   Instagram,
-  Mail,
   MapPin,
   MessageCircle,
   PackageCheck,
   Scissors,
   ShieldCheck,
   Sparkles,
-  Star,
 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
+import SiteFooter from '@/components/SiteFooter';
+import TestimonialCard from '@/components/TestimonialCard';
 import { useCart } from '@/context/CartContext';
 import styles from '../styles/HomePremium.module.css';
 import { productPath, slugify, SITE_URL } from '../lib/slug';
@@ -28,6 +28,8 @@ import Product from '../models/Product';
 import Category from '../models/Category';
 import Banner from '../models/Banner';
 import Review from '../models/Review';
+import Testimonial from '../models/Testimonial';
+import { MAX_FEATURED_TESTIMONIALS, toPublicTestimonial } from '../lib/testimonials';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
@@ -110,20 +112,6 @@ function CategoryTile({ title, eyebrow, image, className = '', href }) {
         <span className={styles.categoryArrow}>Explore <ArrowRight size={14} /></span>
       </span>
     </Link>
-  );
-}
-
-function ReviewCard({ review }) {
-  return (
-    <article className={styles.reviewCard}>
-      <div className={styles.stars} aria-label={`${review.rating} out of 5 stars`}>
-        {Array.from({ length: 5 }).map((_, index) => (
-          <Star key={index} size={15} fill={index < review.rating ? 'currentColor' : 'none'} />
-        ))}
-      </div>
-      <p className={styles.reviewQuote}>“{review.comment}”</p>
-      <p className={styles.reviewName}>{review.name}</p>
-    </article>
   );
 }
 
@@ -465,14 +453,19 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           </div>
         </section>
 
+        {/* Featured general reviews only — chosen by hand in the admin
+            "Customer love" tab. Hidden entirely until at least one exists. */}
         {reviews.length > 0 && (
-          <section className={`${styles.section} ${styles.reviewSection}`}>
+          <section className={`${styles.section} ${styles.reviewSection}`} aria-labelledby="customer-love-heading">
             <div className={styles.centerHeading}>
               <p className={styles.sectionKicker}>Customer love</p>
-              <h2>Made by hand. <em>Loved in real life.</em></h2>
+              <h2 id="customer-love-heading">Made by hand. <em>Loved in real life.</em></h2>
             </div>
-            <div className={styles.reviewGrid}>
-              {reviews.map((review) => <ReviewCard key={review._id} review={review} />)}
+            <div className={styles.reviewGrid} data-count={reviews.length}>
+              {reviews.map((review) => <TestimonialCard key={review._id} review={review} />)}
+            </div>
+            <div className={styles.reviewMore}>
+              <Link href="/reviews" className={styles.textLink}>Read all reviews <ArrowRight size={15} /></Link>
             </div>
           </section>
         )}
@@ -521,31 +514,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         </section>
       </main>
 
-      <footer className={styles.footer}>
-        <div className={styles.footerTop}>
-          <div>
-            <Link href="/" className={styles.footerBrand}>Nidsscrochet<span>·</span></Link>
-            <p>Small-batch crochet pieces, handmade in Mumbai and sent with care.</p>
-          </div>
-          <div className={styles.footerLinks}>
-            <Link href="/collections">Collections</Link>
-            <a href="#shop">Shop</a>
-            <a href="#custom">Custom orders</a>
-            <a href="#story">Our story</a>
-            <Link href="/orders">My orders</Link>
-            <Link href="/privacy-policy">Privacy</Link>
-          </div>
-          <div className={styles.footerContact}>
-            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a>
-            <a href="mailto:business@nidsscrochet.in"><Mail size={16} /> Email us</a>
-          </div>
-        </div>
-        <div className={styles.footerBottom}>
-          <span>© {new Date().getFullYear()} Nidsscrochet</span>
-          <span>Made with care by Nidhi Tripathi · Mumbai, India</span>
-        </div>
-      </footer>
+      <SiteFooter onHome />
     </>
   );
 }
@@ -563,7 +532,11 @@ export async function getStaticProps() {
       Product.find({ active: true }).sort({ featured: -1, createdAt: -1 }).limit(40).lean(),
       Category.find({ active: true }).sort({ order: 1 }).lean(),
       Banner.findOne().sort({ updatedAt: -1 }).lean(),
-      Review.find({ comment: { $exists: true, $ne: '' }, rating: { $gte: 4 } }).sort({ createdAt: -1 }).limit(3).lean(),
+      Testimonial.find({ approved: true, featured: true })
+        .sort({ featuredAt: -1, createdAt: -1 })
+        .limit(MAX_FEATURED_TESTIMONIALS)
+        .select('name rating comment photo verifiedPurchase createdAt')
+        .lean(),
     ]);
 
     const serialize = (doc) => ({
@@ -595,7 +568,7 @@ export async function getStaticProps() {
         initialProducts: JSON.parse(JSON.stringify(products)),
         initialCategories: JSON.parse(JSON.stringify(categoriesRaw.map(serialize))),
         initialBanner: JSON.parse(JSON.stringify(bannerRaw ? serialize(bannerRaw) : { text: '', active: false })),
-        initialReviews: JSON.parse(JSON.stringify(reviewsRaw.map(serialize))),
+        initialReviews: reviewsRaw.map(toPublicTestimonial),
       },
       revalidate: 300,
     };

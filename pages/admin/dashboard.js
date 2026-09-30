@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import ProtectedRoute from '../../components/ProtectedRoute';
 import AnalyticsOverview from '../../components/admin/AnalyticsOverview';
 import OrderShipmentPanel from '../../components/admin/OrderShipmentPanel';
+import TestimonialsPanel from '../../components/admin/TestimonialsPanel';
 import {
   ALLOWED_FULFILLMENT_TRANSITIONS,
   canEditPaymentStatus,
@@ -45,6 +46,7 @@ import {
   Mail,
   MapPin,
   Megaphone,
+  MessageSquareHeart,
   PackageCheck,
   PackageOpen,
   PackageSearch,
@@ -993,6 +995,9 @@ function AdminDashboard() {
             </button>
             <button className={`${styles.tabBtn} ${activeTab === 'coupons' ? styles.active : ''}`} onClick={() => setActiveTab('coupons')}>
               <TicketPercent className={styles.tabIcon} size={18} /> <span>Coupons</span>
+            </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'testimonials' ? styles.active : ''}`} onClick={() => setActiveTab('testimonials')}>
+              <MessageSquareHeart className={styles.tabIcon} size={18} /> <span>Customer love</span>
             </button>
             <div className={styles.sidebarStatus}><span /> Commerce systems connected</div>
           </nav>
@@ -2177,6 +2182,9 @@ function AdminDashboard() {
               </div>
             </section>
           )}
+
+          {/* Customer love tab — general reviews, separate from product reviews */}
+          {activeTab === 'testimonials' && <TestimonialsPanel onMessage={setMessage} />}
 
           {/* Users Tab */}
           {activeTab === 'users' && (

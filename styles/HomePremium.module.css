@@ -202,6 +202,12 @@
 .stars { display:flex; gap:2px; color:var(--yellow); }
 .reviewQuote { font-family:Georgia,serif; color:var(--ink); margin:25px 0 22px; font-size:1.18rem; line-height:1.55; }
 .reviewName { margin:0; font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft); }
+/* Featured testimonials: 1–4 hand-picked cards, so size the grid to the count. */
+.reviewGrid[data-count='1'] { grid-template-columns:minmax(0,440px); justify-content:center; }
+.reviewGrid[data-count='2'] { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:820px; margin-inline:auto; }
+.reviewGrid[data-count='4'] { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.reviewGrid[data-count='4'] .reviewQuote { font-size:1.06rem; }
+.reviewMore { display:flex; justify-content:center; margin-top:34px; }
 
 .catalogueGrid { grid-template-columns:repeat(4,minmax(0,1fr)); row-gap:44px; }
 .emptyState { padding:50px; border:1px dashed var(--line); border-radius:20px; text-align:center; color:var(--ink-soft); }
@@ -239,6 +245,7 @@
   .categoryTall { grid-row:auto; }
   .categoryAccentTile { grid-column:auto; }
   .productGrid,.catalogueGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .reviewGrid[data-count='4'] { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .customSection { gap:45px; }
   .storyVisual { min-height:520px; }
 }
@@ -263,7 +270,7 @@
   .customSection { width:calc(100% - 34px); grid-template-columns:1fr; gap:35px; padding:55px 28px; margin-bottom:75px; }
   .storySection { width:calc(100% - 34px); grid-template-columns:1fr; gap:50px; padding-bottom:85px; }
   .storyVisual { min-height:570px; }
-  .reviewGrid { grid-template-columns:1fr; }
+  .reviewGrid, .reviewGrid[data-count] { grid-template-columns:1fr; max-width:none; }
   .faqSection { width:calc(100% - 34px); grid-template-columns:1fr; gap:30px; padding:50px 25px; }
   .instagramSection { width:calc(100% - 34px); align-items:flex-start; flex-direction:column; padding-bottom:80px; }
   .footerTop { grid-template-columns:1fr 1fr; }

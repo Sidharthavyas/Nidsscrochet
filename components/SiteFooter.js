@@ -1,0 +1,43 @@
+import Link from 'next/link';
+import { Instagram, Mail, MessageCircle } from 'lucide-react';
+import styles from '../styles/HomePremium.module.css';
+import { WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../lib/contact';
+
+const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
+const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
+
+// The storefront footer, previously inline in pages/index.js. Markup and classes
+// are unchanged; `onHome` keeps the in-page anchors working on the homepage and
+// points them back to the homepage everywhere else.
+export default function SiteFooter({ onHome = false }) {
+  const anchor = (id) => (onHome ? `#${id}` : `/#${id}`);
+
+  return (
+    <footer className={styles.footer}>
+      <div className={styles.footerTop}>
+        <div>
+          <Link href="/" className={styles.footerBrand}>Nidsscrochet<span>·</span></Link>
+          <p>Small-batch crochet pieces, handmade in Mumbai and sent with care.</p>
+        </div>
+        <div className={styles.footerLinks}>
+          <Link href="/collections">Collections</Link>
+          <a href={anchor('shop')}>Shop</a>
+          <a href={anchor('custom')}>Custom orders</a>
+          <a href={anchor('story')}>Our story</a>
+          <Link href="/reviews">Customer reviews</Link>
+          <Link href="/orders">My orders</Link>
+          <Link href="/privacy-policy">Privacy</Link>
+        </div>
+        <div className={styles.footerContact}>
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a>
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a>
+          <a href="mailto:business@nidsscrochet.in"><Mail size={16} /> Email us</a>
+        </div>
+      </div>
+      <div className={styles.footerBottom}>
+        <span>© {new Date().getFullYear()} Nidsscrochet</span>
+        <span>Made with care by Nidhi Tripathi · Mumbai, India</span>
+      </div>
+    </footer>
+  );
+}

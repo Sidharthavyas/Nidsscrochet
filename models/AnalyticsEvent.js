@@ -25,7 +25,16 @@ export const EVENT_TYPES = [
   'add_to_cart',
   'checkout_started',
   'order_completed',
+  // Off-site enquiries — a tap on a WhatsApp / Instagram / call link that leads
+  // to Nidhi. Most custom orders are agreed and paid over WhatsApp, so these
+  // are the website's real "lead" events.
+  'whatsapp_click',
+  'instagram_click',
+  'call_click',
 ];
+
+// Event types that represent a visitor reaching out to the studio directly.
+export const CONTACT_EVENT_TYPES = ['whatsapp_click', 'instagram_click', 'call_click'];
 
 // Any of these count towards "page views" — a product page view is still a
 // page view, we just store the more specific type so funnels stay honest.
@@ -56,6 +65,10 @@ const AnalyticsEventSchema = new mongoose.Schema(
     productSlug: { type: String, default: null, maxlength: 120 },
     productName: { type: String, default: null, maxlength: 120 },
     categorySlug: { type: String, default: null, maxlength: 120 },
+
+    // Where on the page a contact link was tapped (e.g. "product page",
+    // "footer"). Only set on contact events.
+    cta: { type: String, default: null, maxlength: 40 },
 
     // Normalised acquisition data (first touch of the session)
     sourceGroup: { type: String, default: 'direct', enum: SOURCE_GROUPS, index: true },

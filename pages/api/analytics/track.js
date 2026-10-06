@@ -86,6 +86,7 @@ export default async function handler(req, res) {
       productSlug: str(body.productSlug, 120),
       productName: str(body.productName, 120),
       categorySlug: str(body.categorySlug, 120),
+      cta: str(body.cta, 40),
       sourceGroup: source.group,
       source: str(source.name, 60) || 'Direct',
       referrerHost: str(source.referrerHost, 190),

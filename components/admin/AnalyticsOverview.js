@@ -20,9 +20,11 @@ import {
   Globe,
   Info,
   Layers,
+  MessageCircle,
   Monitor,
   MousePointerClick,
   PackageCheck,
+  Phone,
   RefreshCw,
   Search,
   Share2,
@@ -356,6 +358,52 @@ function BarList({ rows, accent, reduceMotion, emptyLabel, icon: RowIcon }) {
 }
 
 // ---------------------------------------------------------------------------
+// Funnel list (shared by the website-checkout and WhatsApp paths)
+// ---------------------------------------------------------------------------
+
+function FunnelList({ steps, reduceMotion }) {
+  const top = steps[0]?.value || 0;
+  return (
+    <div className={styles.funnelList}>
+      {steps.map((step, index) => {
+        const previous = index === 0 ? null : steps[index - 1].value;
+        const width = top > 0 ? Math.max(2, (step.value / top) * 100) : 2;
+        const stepRate =
+          previous && previous > 0 ? `${((step.value / previous) * 100).toFixed(1)}% of previous` : null;
+
+        return (
+          <div className={styles.funnelStep} key={step.key}>
+            <div className={styles.funnelHead}>
+              <span>{step.label}</span>
+              <small>
+                {stepRate ? `${stepRate} · ` : ''}
+                <strong>{formatNumber(step.value)}</strong>
+              </small>
+            </div>
+            <div className={styles.funnelTrack}>
+              <motion.div
+                className={styles.funnelFill}
+                initial={reduceMotion ? false : { width: 0 }}
+                animate={{ width: `${width}%` }}
+                transition={{ duration: 0.75, delay: reduceMotion ? 0 : 0.08 * index, ease: EASE }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const PLACEMENT_LABELS = {
+  'product page': 'Product page button',
+  'collection page': 'Collection page',
+  homepage: 'Homepage',
+  footer: 'Footer link',
+  navbar: 'Navigation bar',
+};
+
+// ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
 
@@ -419,6 +467,8 @@ export default function AnalyticsOverview() {
   }, [data]);
 
   const hasTraffic = Boolean(data?.hasTrafficData);
+  const enquiries = data?.enquiries;
+  const otherContactPeople = (enquiries?.instagram?.people || 0) + (enquiries?.calls?.people || 0);
 
   // ---- Loading skeleton -------------------------------------------------
   if (loading && !data) {
@@ -525,16 +575,49 @@ export default function AnalyticsOverview() {
               </strong>
               <p className={styles.kpiCaption}>Confirmed orders per unique visitor</p>
             </motion.article>
+
+            {enquiries && (
+              <>
+                <motion.article className={adminStyles.statCard} data-accent="sage" {...cardEntrance(6)}>
+                  <div className={adminStyles.statIcon}><MessageCircle size={20} /></div>
+                  <span className={adminStyles.statLabel}>WhatsApp enquiries</span>
+                  <strong><CountUp value={enquiries.whatsapp.people} instant={reduceMotion} /></strong>
+                  <p className={styles.kpiCaption}>
+                    People who tapped WhatsApp · {formatPercent(enquiries.whatsappRate)} of visitors
+                  </p>
+                </motion.article>
+
+                <motion.article className={adminStyles.statCard} data-accent="blush" {...cardEntrance(7)}>
+                  <div className={adminStyles.statIcon}><Phone size={20} /></div>
+                  <span className={adminStyles.statLabel}>Instagram &amp; calls</span>
+                  <strong><CountUp value={otherContactPeople} instant={reduceMotion} /></strong>
+                  <p className={styles.kpiCaption}>
+                    {formatNumber(enquiries.instagram.people)} Instagram · {formatNumber(enquiries.calls.people)} call taps
+                  </p>
+                </motion.article>
+
+                <motion.article className={adminStyles.statCard} data-accent="rose" {...cardEntrance(8)}>
+                  <div className={adminStyles.statIcon}><Sparkles size={20} /></div>
+                  <span className={adminStyles.statLabel}>Buying intent</span>
+                  <strong>
+                    <CountUp value={enquiries.intentRate} format={formatPercent} instant={reduceMotion} />
+                  </strong>
+                  <p className={styles.kpiCaption}>
+                    {formatNumber(enquiries.intentVisitors)} visitors added to cart or reached out
+                  </p>
+                </motion.article>
+              </>
+            )}
           </div>
 
           {/* ---------- Chart + funnel-side stats ---------- */}
           <div className={styles.chartRow}>
-            <motion.section className={styles.panel} {...cardEntrance(6)}>
+            <motion.section className={styles.panel} {...cardEntrance(9)}>
               <div className={styles.panelTop}>
                 <div>
                   <span className={adminStyles.sectionEyebrow}>Daily traffic</span>
                   <h2>Visitors &amp; page views</h2>
-                  <p>Unique visitors are counted once per anonymous session cookie, never per request.</p>
+                  <p>A unique visitor is one browser (anonymous 180-day cookie). Bots, /admin and logged-in admin browsing are excluded.</p>
                 </div>
                 <span className={styles.panelBadge}><TrendingUp size={12} /> {range}D</span>
               </div>
@@ -575,6 +658,13 @@ export default function AnalyticsOverview() {
                   <span>Orders completed</span>
                   <strong>{formatNumber(kpis.orders)}</strong>
                 </div>
+                {enquiries && (
+                  <div className={styles.deviceRow}>
+                    <MessageCircle size={16} />
+                    <span>WhatsApp taps</span>
+                    <strong>{formatNumber(enquiries.whatsapp.taps)}</strong>
+                  </div>
+                )}
                 <div className={styles.deviceRow}>
                   <Eye size={16} />
                   <span>Collection views</span>
@@ -823,35 +913,7 @@ export default function AnalyticsOverview() {
                 <span className={styles.panelIcon}><Target size={18} /></span>
               </div>
 
-              <div className={styles.funnelList}>
-                {data.funnel.map((step, index) => {
-                  const top = data.funnel[0]?.value || 0;
-                  const previous = index === 0 ? null : data.funnel[index - 1].value;
-                  const width = top > 0 ? Math.max(2, (step.value / top) * 100) : 2;
-                  const stepRate =
-                    previous && previous > 0 ? `${((step.value / previous) * 100).toFixed(1)}% of previous` : null;
-
-                  return (
-                    <div className={styles.funnelStep} key={step.key}>
-                      <div className={styles.funnelHead}>
-                        <span>{step.label}</span>
-                        <small>
-                          {stepRate ? `${stepRate} · ` : ''}
-                          <strong>{formatNumber(step.value)}</strong>
-                        </small>
-                      </div>
-                      <div className={styles.funnelTrack}>
-                        <motion.div
-                          className={styles.funnelFill}
-                          initial={reduceMotion ? false : { width: 0 }}
-                          animate={{ width: `${width}%` }}
-                          transition={{ duration: 0.75, delay: reduceMotion ? 0 : 0.08 * index, ease: EASE }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <FunnelList steps={data.funnel} reduceMotion={reduceMotion} />
             </motion.section>
 
             <motion.aside className={styles.panel} {...cardEntrance(15)}>
@@ -888,8 +950,106 @@ export default function AnalyticsOverview() {
             </motion.aside>
           </div>
 
+          {/* ---------- WhatsApp path ---------- */}
+          {enquiries && (
+            <div className={styles.funnelRow}>
+              <motion.section className={styles.panel} {...cardEntrance(16)}>
+                <div className={styles.panelTop}>
+                  <div>
+                    <span className={adminStyles.sectionEyebrow}>Journey · WhatsApp</span>
+                    <h2>Enquiry funnel</h2>
+                    <p>
+                      Most custom orders are agreed and paid on WhatsApp. This counts people who tapped a link to
+                      your WhatsApp — not chats received, since some tap and never hit send. Compare it with
+                      chats that start with the website&apos;s prefilled message.
+                    </p>
+                  </div>
+                  <span className={styles.panelIcon} data-accent="sage"><MessageCircle size={18} /></span>
+                </div>
+
+                <FunnelList steps={data.enquiryFunnel || []} reduceMotion={reduceMotion} />
+
+                <div className={styles.fulfilmentFoot}>
+                  Shareable &ldquo;send this product to a friend&rdquo; links are not counted — only links that reach you.
+                </div>
+              </motion.section>
+
+              <motion.aside className={styles.panel} {...cardEntrance(17)}>
+                <div className={styles.panelTop}>
+                  <div>
+                    <span className={adminStyles.sectionEyebrow}>Where they tapped</span>
+                    <h2>WhatsApp by page</h2>
+                  </div>
+                  <span className={styles.panelIcon} data-accent="butter"><MousePointerClick size={18} /></span>
+                </div>
+
+                <BarList
+                  rows={(enquiries.byPlacement || []).map((row) => ({
+                    name: PLACEMENT_LABELS[row.name] || row.name,
+                    value: row.people,
+                    accent: 'direct',
+                    suffix: row.people === 1 ? 'person' : 'people',
+                  }))}
+                  accent="direct"
+                  reduceMotion={reduceMotion}
+                  emptyLabel="No WhatsApp taps recorded yet."
+                />
+              </motion.aside>
+            </div>
+          )}
+
+          {enquiries && (
+            <div className={styles.splitRow}>
+              <motion.section className={styles.panel} {...cardEntrance(18)}>
+                <div className={styles.panelTop}>
+                  <div>
+                    <span className={adminStyles.sectionEyebrow}>Lead sources</span>
+                    <h2>WhatsApp enquiries by traffic source</h2>
+                    <p>Where the people who messaged you first came from.</p>
+                  </div>
+                  <span className={styles.panelIcon}><Globe size={18} /></span>
+                </div>
+
+                <BarList
+                  rows={(enquiries.bySource || []).map((row) => ({
+                    name: `${row.name} · ${GROUP_META[row.group]?.label || 'Other'}`,
+                    value: row.people,
+                    accent: row.group,
+                    suffix: row.people === 1 ? 'person' : 'people',
+                  }))}
+                  accent="other"
+                  reduceMotion={reduceMotion}
+                  emptyLabel="No WhatsApp taps recorded yet."
+                />
+              </motion.section>
+
+              <motion.section className={styles.panel} {...cardEntrance(19)}>
+                <div className={styles.panelTop}>
+                  <div>
+                    <span className={adminStyles.sectionEyebrow}>Demand</span>
+                    <h2>Products people asked about</h2>
+                    <p>WhatsApp taps from a product page, by product.</p>
+                  </div>
+                  <span className={styles.panelIcon} data-accent="blush"><ShoppingBag size={18} /></span>
+                </div>
+
+                <BarList
+                  rows={(enquiries.byProduct || []).map((row) => ({
+                    name: row.name,
+                    value: row.people,
+                    accent: 'social',
+                    suffix: row.people === 1 ? 'person' : 'people',
+                  }))}
+                  accent="social"
+                  reduceMotion={reduceMotion}
+                  emptyLabel="No product-page WhatsApp taps yet."
+                />
+              </motion.section>
+            </div>
+          )}
+
           {/* ---------- Fulfilment aggregate (read-only) ---------- */}
-          <motion.section className={styles.panel} {...cardEntrance(16)} style={{ marginBottom: 18 }}>
+          <motion.section className={styles.panel} {...cardEntrance(20)} style={{ marginBottom: 18 }}>
             <div className={styles.panelTop}>
               <div>
                 <span className={adminStyles.sectionEyebrow}>Fulfilment</span>
@@ -936,7 +1096,7 @@ export default function AnalyticsOverview() {
 
           {/* ---------- Revenue by source ---------- */}
           {Object.keys(data.revenueBySource || {}).length > 0 && (
-            <motion.section className={styles.panel} {...cardEntrance(17)} style={{ marginBottom: 18 }}>
+            <motion.section className={styles.panel} {...cardEntrance(21)} style={{ marginBottom: 18 }}>
               <div className={styles.panelTop}>
                 <div>
                   <span className={adminStyles.sectionEyebrow}>Attribution</span>

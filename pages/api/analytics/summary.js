@@ -12,7 +12,7 @@
 // ---------------------------------------------------------------------------
 
 import connectDB from '../../../lib/mongodb';
-import AnalyticsEvent, { VIEW_EVENT_TYPES } from '../../../models/AnalyticsEvent';
+import AnalyticsEvent, { CONTACT_EVENT_TYPES, VIEW_EVENT_TYPES } from '../../../models/AnalyticsEvent';
 import Order from '../../../models/Order';
 import Product from '../../../models/Product';
 import Category from '../../../models/Category';
@@ -91,6 +91,8 @@ export default async function handler(req, res) {
       firstEvent,
       categories,
       distinctCategories,
+      contactRaw,
+      intentRaw,
     ] = await Promise.all([
       // ---- 1. Raw event counters -------------------------------------------
       AnalyticsEvent.aggregate([
@@ -288,6 +290,85 @@ export default async function handler(req, res) {
 
       Category.find({}).select('name icon').lean(),
       Product.distinct('category', { active: true }),
+
+      // ---- 16. Contact taps (WhatsApp / Instagram / call) ------------------
+      // One pass, several breakdowns. "people" = distinct anonymous visitors,
+      // which is the number to compare against WhatsApp chats received.
+      AnalyticsEvent.aggregate([
+        { $match: { ...eventWindow, type: { $in: CONTACT_EVENT_TYPES } } },
+        {
+          $facet: {
+            byType: [
+              {
+                $group: {
+                  _id: '$type',
+                  taps: { $sum: 1 },
+                  visitors: { $addToSet: '$visitorId' },
+                },
+              },
+              { $project: { taps: 1, people: { $size: '$visitors' } } },
+            ],
+            whatsappByPlacement: [
+              { $match: { type: 'whatsapp_click' } },
+              { $group: { _id: { $ifNull: ['$cta', 'other'] }, visitors: { $addToSet: '$visitorId' } } },
+              { $project: { people: { $size: '$visitors' } } },
+              { $sort: { people: -1 } },
+              { $limit: 8 },
+            ],
+            whatsappByProduct: [
+              { $match: { type: 'whatsapp_click', productSlug: { $ne: null } } },
+              { $group: { _id: '$productSlug', visitors: { $addToSet: '$visitorId' } } },
+              { $project: { people: { $size: '$visitors' } } },
+              { $sort: { people: -1 } },
+              { $limit: 8 },
+              {
+                $lookup: {
+                  from: Product.collection.name,
+                  localField: '_id',
+                  foreignField: 'slug',
+                  as: 'product',
+                },
+              },
+              { $project: { people: 1, name: { $arrayElemAt: ['$product.name', 0] } } },
+            ],
+            whatsappBySource: [
+              { $match: { type: 'whatsapp_click' } },
+              {
+                $group: {
+                  _id: { group: '$sourceGroup', source: '$source' },
+                  visitors: { $addToSet: '$visitorId' },
+                },
+              },
+              { $project: { people: { $size: '$visitors' } } },
+              { $sort: { people: -1 } },
+              { $limit: 8 },
+            ],
+            daily: [
+              { $match: { type: 'whatsapp_click' } },
+              { $group: { _id: { day: dayExpr, visitor: '$visitorId' } } },
+              { $group: { _id: '$_id.day', people: { $sum: 1 } } },
+            ],
+          },
+        },
+      ]),
+
+      // ---- 17. Buying intent: who browsed, who reached out or added to cart -
+      AnalyticsEvent.aggregate([
+        {
+          $match: {
+            ...eventWindow,
+            type: { $in: ['product_view', 'collection_view', 'add_to_cart', ...CONTACT_EVENT_TYPES] },
+          },
+        },
+        {
+          $group: {
+            _id: '$visitorId',
+            browsed: { $max: { $cond: [{ $in: ['$type', ['product_view', 'collection_view']] }, 1, 0] } },
+            intent: { $max: { $cond: [{ $in: ['$type', ['add_to_cart', ...CONTACT_EVENT_TYPES]] }, 1, 0] } },
+          },
+        },
+        { $group: { _id: null, browsed: { $sum: '$browsed' }, intent: { $sum: '$intent' } } },
+      ]),
     ]);
 
     // -----------------------------------------------------------------------
@@ -414,6 +495,45 @@ export default async function handler(req, res) {
       return acc;
     }, {});
 
+    // Enquiries (off-site). Taps are what the site can see; the chat itself
+    // happens inside WhatsApp, so treat "people" as an upper bound on chats.
+    const contact = contactRaw?.[0] || {};
+    const contactByType = (contact.byType || []).reduce((acc, row) => {
+      acc[row._id] = { taps: row.taps, people: row.people };
+      return acc;
+    }, {});
+    const emptyContact = { taps: 0, people: 0 };
+    const whatsapp = contactByType.whatsapp_click || emptyContact;
+    const instagram = contactByType.instagram_click || emptyContact;
+    const calls = contactByType.call_click || emptyContact;
+
+    const intent = intentRaw?.[0] || { browsed: 0, intent: 0 };
+    const enquiryDaily = new Map((contact.daily || []).map((row) => [row._id, row.people]));
+
+    const enquiries = {
+      whatsapp,
+      instagram,
+      calls,
+      browsedVisitors: intent.browsed || 0,
+      intentVisitors: intent.intent || 0,
+      intentRate: visitors > 0 ? Number((((intent.intent || 0) / visitors) * 100).toFixed(2)) : 0,
+      whatsappRate: visitors > 0 ? Number(((whatsapp.people / visitors) * 100).toFixed(2)) : 0,
+      byPlacement: (contact.whatsappByPlacement || []).map((row) => ({
+        name: row._id,
+        people: row.people,
+      })),
+      byProduct: (contact.whatsappByProduct || []).map((row) => ({
+        slug: row._id,
+        name: row.name || row._id,
+        people: row.people,
+      })),
+      bySource: (contact.whatsappBySource || []).map((row) => ({
+        group: row._id?.group || 'other',
+        name: row._id?.source || 'Other',
+        people: row.people,
+      })),
+    };
+
     const conversionRate = visitors > 0 ? Number(((orders / visitors) * 100).toFixed(2)) : 0;
 
     return res.status(200).json({
@@ -447,7 +567,15 @@ export default async function handler(req, res) {
           { key: 'orders', label: 'Orders', value: orders },
         ],
 
-        daily,
+        // Second path: most custom orders are agreed and paid on WhatsApp.
+        enquiryFunnel: [
+          { key: 'visitors', label: 'Visitors', value: visitors },
+          { key: 'browsed', label: 'Browsed products or collections', value: intent.browsed || 0 },
+          { key: 'whatsapp_click', label: 'Tapped WhatsApp', value: whatsapp.people },
+        ],
+        enquiries,
+
+        daily: daily.map((row) => ({ ...row, whatsapp: enquiryDaily.get(row.date) || 0 })),
         sources: { totals: groupTotals, byGroup },
         devices,
         topProducts: topProducts.slice(0, 8),

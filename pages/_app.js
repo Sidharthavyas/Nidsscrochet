@@ -191,7 +191,9 @@ export default function App({ Component, pageProps }) {
           {/* First-party analytics for the admin Overview tab (privacy-conscious, cookie-based) */}
           <AnalyticsTracker />
           <Component {...pageProps} />
-          <Analytics />
+          {/* Drop /admin hits so Vercel's numbers line up with the admin Overview,
+              which never counts internal screens. */}
+          <Analytics beforeSend={(event) => (event.url.includes('/admin') ? null : event)} />
         </div>
         </ToastProvider>
       </CartProvider>

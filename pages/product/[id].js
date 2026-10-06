@@ -36,6 +36,7 @@ import {
   productImageAlt,
   productSeoTitle,
 } from '../../lib/seo';
+import { safeJsonLd } from '../../lib/jsonLd';
 
 const moneyNumber = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
 const formatMoney = (value) => `₹${moneyNumber(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -784,11 +785,11 @@ const handleBuyNow = useCallback(() => {
           content={productImageAlt(product, 0, collectionSeo.singular)}
         />
 
-        {/* SAFETY: dangerouslySetInnerHTML is OK here — JSON.stringify() escapes all HTML entities */}
+        {/* SAFETY: safeJsonLd escapes <, > and & so no value can close the script tag */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: safeJsonLd({
               '@context': 'https://schema.org',
               '@graph': [
                 {

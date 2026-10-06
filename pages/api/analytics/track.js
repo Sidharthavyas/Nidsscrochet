@@ -63,10 +63,11 @@ export default async function handler(req, res) {
     const path = sanitisePath(body.path);
     if (shouldSkipTracking(req, path)) return res.status(204).end();
 
-    // Generous but bounded — a normal browsing session is well under this.
+    // Bounded per IP: a real visitor sends a handful of events per minute.
+    // Kept tight so a script can't flood the collection with fake events.
     const allowed = await enforceRateLimit(req, res, {
       keyPrefix: 'analytics_track',
-      points: 500,
+      points: 150,
       duration: 300,
       message: 'Too many events.',
     });

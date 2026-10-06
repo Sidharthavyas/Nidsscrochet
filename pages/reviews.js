@@ -24,6 +24,7 @@ import {
 
 import connectDB from '../lib/mongodb';
 import Testimonial from '../models/Testimonial';
+import { safeJsonLd } from '../lib/jsonLd';
 
 const CANONICAL = `${SITE_URL}/reviews`;
 const PAGE_TITLE = `${BRAND} Reviews | Customer Love for Handmade Crochet Gifts`;
@@ -157,7 +158,7 @@ export default function ReviewsPage({ initialReviews, initialHasMore, stats }) {
         <meta name="twitter:title" content="Customer Love ♡ | Nidsscrochet reviews" />
         <meta name="twitter:description" content="Read what Nidsscrochet customers say about their handmade crochet pieces." />
         <meta name="twitter:image" content={ogImage} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       </Head>
 
       <Navbar />

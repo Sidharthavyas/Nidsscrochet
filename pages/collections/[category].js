@@ -29,6 +29,7 @@ import {
   WHATSAPP_DISPLAY,
   whatsappUrl,
 } from '../../lib/contact';
+import { safeJsonLd } from '../../lib/jsonLd';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 
@@ -163,7 +164,7 @@ export default function CollectionPage({
         <meta name="twitter:description" content={metaDescription} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }}
         />
       </Head>
 

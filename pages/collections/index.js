@@ -11,6 +11,7 @@ import styles from '../../styles/Collection.module.css';
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
 import { SITE_URL, slugify } from '../../lib/slug';
+import { safeJsonLd } from '../../lib/jsonLd';
 
 const cleanName = (value = '') =>
   value
@@ -75,7 +76,7 @@ export default function CollectionsHub({ collections, totalProducts }) {
         <meta property="og:site_name" content="Nidsscrochet" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }}
         />
       </Head>
 

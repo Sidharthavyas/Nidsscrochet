@@ -30,6 +30,7 @@ import Banner from '../models/Banner';
 import Review from '../models/Review';
 import Testimonial from '../models/Testimonial';
 import { MAX_FEATURED_TESTIMONIALS, toPublicTestimonial } from '../lib/testimonials';
+import { safeJsonLd } from '../lib/jsonLd';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
@@ -321,7 +322,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         <meta name="twitter:title" content="Nidsscrochet | Handmade crochet gifts" />
         <meta name="twitter:description" content="Crochet bouquets, forever flowers, plushies and custom gifts handmade in Mumbai." />
         <meta name="twitter:image" content={ogImage} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(storeSchema) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(storeSchema) }} />
       </Head>
 
       <Navbar showSearch products={products} />

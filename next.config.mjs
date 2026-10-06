@@ -36,8 +36,10 @@ const nextConfig = {
 
   // Compiler optimizations
   compiler: {
-    // Removes console.log in production
-    removeConsole: process.env.NODE_ENV === 'production',
+    // Strip debug logging in production, but KEEP errors and warnings — they are
+    // the only record of failed payments, refunds and rejected attacks in the
+    // Vercel logs. (Previously every console.error was removed too.)
+    removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
 
   // Important for Vercel deployment

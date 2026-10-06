@@ -9,7 +9,12 @@ import { enforceRateLimit } from '../../lib/rateLimit';
 import { sanitizeHTML } from '../../lib/security';
 
 export default async function handler(req, res) {
-  await connectDB();
+  try {
+    await connectDB();
+  } catch (error) {
+    console.error('[reviews] Database unavailable:', error?.message || error);
+    return res.status(503).json({ success: false, message: 'Service temporarily unavailable' });
+  }
 
   if (req.method === 'GET') {
     try {
@@ -18,7 +23,12 @@ export default async function handler(req, res) {
         return res.status(400).json({ success: false, message: 'Valid productId is required' });
       }
       const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 50));
-      const reviews = await Review.find({ productId }).sort({ createdAt: -1 }).limit(limit).lean();
+      // Public endpoint: never expose reviewers' Clerk account ids.
+      const reviews = await Review.find({ productId })
+        .select('-clerkUserId')
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean();
       const stats = await Review.aggregate([
         { $match: { productId: new mongoose.Types.ObjectId(productId) } },
         { $group: { _id: '$rating', count: { $sum: 1 } } },
@@ -78,7 +88,8 @@ export default async function handler(req, res) {
       const sanitizedName = sanitizeHTML(name).trim().slice(0, 80);
       const sanitizedComment = typeof comment === 'string' ? sanitizeHTML(comment).trim().slice(0, 1000) : '';
       const review = await Review.create({ productId, clerkUserId: userId, name: sanitizedName, rating: ratingNum, comment: sanitizedComment });
-      return res.status(201).json({ success: true, review });
+      const { clerkUserId: _omit, ...publicReview } = review.toObject();
+      return res.status(201).json({ success: true, review: publicReview });
     } catch (error) {
       console.error('[reviews/post] Error:', error?.message || error);
       if (error.code === 11000) return res.status(409).json({ success: false, message: 'You have already reviewed this product' });

@@ -9,6 +9,7 @@ import { ClerkProvider } from '@clerk/nextjs';
 import { CartProvider } from '@/context/CartContext';
 import { ToastProvider } from '@/components/Toast';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
+import WhatsAppFloat from '@/components/WhatsAppFloat';
 
 const poppins = Poppins({
   weight: ['400', '500', '600', '700'],
@@ -191,6 +192,9 @@ export default function App({ Component, pageProps }) {
           {/* First-party analytics for the admin Overview tab (privacy-conscious, cookie-based) */}
           <AnalyticsTracker />
           <Component {...pageProps} />
+          {/* Floating "Chat with Nidhi" button — product pages had zero WhatsApp taps
+              before this was mounted. Hidden on cart/checkout/admin (see component). */}
+          <WhatsAppFloat />
           {/* Drop /admin hits so Vercel's numbers line up with the admin Overview,
               which never counts internal screens. */}
           <Analytics beforeSend={(event) => (event.url.includes('/admin') ? null : event)} />

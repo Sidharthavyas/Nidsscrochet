@@ -181,6 +181,37 @@ Allow: /collections/
 Disallow: /admin/
 Disallow: /api/
 
+# OpenAI search crawler (this is the one that powers ChatGPT search citations)
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /product/
+Allow: /collections/
+Disallow: /admin/
+Disallow: /api/
+
+# Perplexity on-demand fetcher
+User-agent: Perplexity-User
+Allow: /
+Allow: /product/
+Allow: /collections/
+Disallow: /admin/
+Disallow: /api/
+
+# Anthropic search + on-demand fetchers
+User-agent: Claude-SearchBot
+Allow: /
+Allow: /product/
+Allow: /collections/
+Disallow: /admin/
+Disallow: /api/
+
+User-agent: Claude-User
+Allow: /
+Allow: /product/
+Allow: /collections/
+Disallow: /admin/
+Disallow: /api/
+
 # Google AI (Gemini / AI Overviews)
 User-agent: Google-Extended
 Allow: /

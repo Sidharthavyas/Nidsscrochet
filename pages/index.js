@@ -397,7 +397,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               eyebrow="Tiny treasures"
               image={productImage(under500[0]) || productImage(products[3])}
               className={styles.categoryAccentTile}
-              href="/collections"
+              href="/collections/gifts-under-500"
             />
           </div>
         </section>

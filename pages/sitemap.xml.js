@@ -71,6 +71,12 @@ function generateSitemap(products) {
       priority: '0.9',
     }),
     urlEntry({
+      loc: `${SITE_URL}/collections/gifts-under-500`,
+      lastmod: latestProductUpdate,
+      changefreq: 'weekly',
+      priority: '0.8',
+    }),
+    urlEntry({
       loc: `${SITE_URL}/reviews`,
       changefreq: 'weekly',
       priority: '0.6',

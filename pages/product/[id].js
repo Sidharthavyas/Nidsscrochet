@@ -27,8 +27,12 @@ import {
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
 import Review from '../../models/Review';
+import Testimonial from '../../models/Testimonial';
+import TestimonialCard from '@/components/TestimonialCard';
+import { toPublicTestimonial } from '../../lib/testimonials';
 import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
 import { PHONE_HREF, WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
+import { leadTimeFor } from '../../lib/shipping';
 import {
   CITY,
   crochetPhrase,
@@ -389,6 +393,7 @@ export default function ProductPage({
   reviews: initialReviews,
   reviewStats: initialStats,
   relatedProducts = [],
+  storeReviews = [],
 }) {
   const router = useRouter();
   const { addToCart } = useCart();
@@ -618,7 +623,8 @@ const handleBuyNow = useCallback(() => {
     return `${preview.slice(0, lastSpace > 110 ? lastSpace : 180).trim()}…`;
   })();
   const seoDescription = (() => {
-    const text = `Shop ${product.name}. ${shortDescription}`;
+    // Price first: a large share of searches here are "price" / "under 500" queries.
+    const text = `${product.name} – ${formatMoney(effectivePrice(product))}. ${shortDescription} Handmade in Mumbai, shipped across India.`;
     if (text.length <= 158) return text;
     const preview = text.slice(0, 159);
     const lastSpace = preview.lastIndexOf(' ');
@@ -642,7 +648,7 @@ const handleBuyNow = useCallback(() => {
 
   // Product-specific Q&A. Written as literal questions people type into Google
   // and ask ChatGPT — this is what gets pulled into AI answers and "People also ask".
-  const makeDays = product.madeToOrderDays || 3;
+  const lead = leadTimeFor(product);
   const productFaqs = [
     {
       q: `Is the ${product.name} handmade?`,
@@ -660,7 +666,7 @@ const handleBuyNow = useCallback(() => {
     },
     {
       q: `How long does delivery take within India?`,
-      a: `Ready pieces are dispatched in 1–${makeDays} working days and typically arrive in 3–7 days depending on your city. Nidsscrochet ships pan-India from Mumbai.`,
+      a: `Each piece is crocheted to order by hand and dispatched in ${lead.min}–${lead.max} working days, then typically arrives in 3–7 days depending on your city. Nidsscrochet ships pan-India from Mumbai. Need it by a date? Message Nidhi on WhatsApp before ordering.`,
     },
     {
       q: `Can I get the ${product.name} in different colours?`,
@@ -838,7 +844,14 @@ const handleBuyNow = useCallback(() => {
                       '@type': 'OfferShippingDetails',
                       shippingRate: {
                         '@type': 'MonetaryAmount',
-                        value: product.shipping_charges ?? 80,
+                        // Mirror lib/shipping.js: null means "use the tier", not "always ₹80".
+                        value:
+                          product.shipping_charges ??
+                          (moneyNumber(effectivePrice(product)) < 500
+                            ? 80
+                            : moneyNumber(effectivePrice(product)) < 800
+                              ? 50
+                              : 0),
                         currency: 'INR',
                       },
                       shippingDestination: {
@@ -849,8 +862,8 @@ const handleBuyNow = useCallback(() => {
                         '@type': 'ShippingDeliveryTime',
                         handlingTime: {
                           '@type': 'QuantitativeValue',
-                          minValue: 1,
-                          maxValue: product.madeToOrderDays || 3,
+                          minValue: leadTimeFor(product).min,
+                          maxValue: leadTimeFor(product).max,
                           unitCode: 'DAY',
                         },
                         transitTime: {
@@ -1093,20 +1106,30 @@ const handleBuyNow = useCallback(() => {
                 {product.category}
               </span>
               <h1>{product.name}</h1>
-              <button
-                type="button"
-                className={styles.ratingLink}
-                onClick={() => reviewSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              >
-                <span className={styles.ratingStars}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <span key={star} className={star <= Math.round(reviewStats.averageRating) ? styles.starFilled : styles.starEmpty}>★</span>
-                  ))}
-                </span>
-                {reviewStats.reviewCount > 0
-                  ? `${reviewStats.averageRating.toFixed(1)} · ${reviewStats.reviewCount} ${reviewStats.reviewCount === 1 ? 'review' : 'reviews'}`
-                  : 'Be the first to review'}
-              </button>
+              {reviewStats.reviewCount > 0 ? (
+                <button
+                  type="button"
+                  className={styles.ratingLink}
+                  onClick={() => reviewSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                >
+                  <span className={styles.ratingStars}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <span key={star} className={star <= Math.round(reviewStats.averageRating) ? styles.starFilled : styles.starEmpty}>★</span>
+                    ))}
+                  </span>
+                  {`${reviewStats.averageRating.toFixed(1)} · ${reviewStats.reviewCount} ${reviewStats.reviewCount === 1 ? 'review' : 'reviews'}`}
+                </button>
+              ) : (
+                // No reviews for this exact piece yet: an empty grey star row reads
+                // as "nobody has bought this". Point at the shop's real reviews instead.
+                <Link
+                  href="/reviews"
+                  className={styles.ratingLink}
+                  style={{ textDecoration: 'none' }}
+                >
+                  See what customers say about Nidsscrochet →
+                </Link>
+              )}
               <p className={styles.modalDescription}>
                 {shortDescription}
               </p>
@@ -1314,7 +1337,7 @@ const handleBuyNow = useCallback(() => {
               </tr>
               <tr>
                 <th scope="row">Dispatch time</th>
-                <td>1–{makeDays} working days</td>
+                <td>{lead.text} (made to order)</td>
               </tr>
               <tr>
                 <th scope="row">Delivery</th>
@@ -1667,11 +1690,38 @@ const handleBuyNow = useCallback(() => {
             </div>
           ) : (
             <div className={styles.noReviews}>
-              <span>✨</span>
-              <p>
-                No reviews yet. Be the first to review this
-                product!
-              </p>
+              {storeReviews.length > 0 ? (
+                <>
+                  <p>
+                    No reviews for this piece yet — here is what customers say
+                    about Nidsscrochet:
+                  </p>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                      gap: '16px',
+                      marginTop: '16px',
+                      textAlign: 'left',
+                    }}
+                  >
+                    {storeReviews.map((review) => (
+                      <TestimonialCard key={review._id} review={review} />
+                    ))}
+                  </div>
+                  <p style={{ marginTop: '14px' }}>
+                    <Link href="/reviews">Read all customer reviews →</Link>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <span>✨</span>
+                  <p>
+                    No reviews yet. Be the first to review this
+                    product!
+                  </p>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -1754,7 +1804,7 @@ export async function getStaticProps({ params }) {
       return { notFound: true, revalidate: 60 };
     }
 
-    const [reviewsRaw, relatedRaw] = await Promise.all([
+    const [reviewsRaw, relatedRaw, storeReviewsRaw] = await Promise.all([
       Review.find({ productId: product._id }).sort({ createdAt: -1 }).lean(),
       Product.find({
         active: true,
@@ -1764,6 +1814,13 @@ export async function getStaticProps({ params }) {
         .select('_id slug name price salePrice image images')
         .sort({ featured: -1, createdAt: -1 })
         .limit(4)
+        .lean(),
+      // Shop-wide featured testimonials, used only when this piece has no
+      // reviews of its own (avoids an empty "0 reviews" trust gap).
+      Testimonial.find({ approved: true, featured: true })
+        .sort({ featuredAt: -1, createdAt: -1 })
+        .limit(3)
+        .select('name rating comment photo verifiedPurchase createdAt')
         .lean(),
     ]);
 
@@ -1784,6 +1841,10 @@ export async function getStaticProps({ params }) {
         product: JSON.parse(JSON.stringify(product)),
         reviews: JSON.parse(JSON.stringify(reviewsRaw)),
         relatedProducts: JSON.parse(JSON.stringify(relatedRaw)),
+        storeReviews:
+          reviewCount === 0
+            ? JSON.parse(JSON.stringify(storeReviewsRaw.map(toPublicTestimonial).filter(Boolean)))
+            : [],
         reviewStats: { averageRating, reviewCount, distribution },
         error: null,
       },
@@ -1797,6 +1858,7 @@ export async function getStaticProps({ params }) {
         product: null,
         reviews: [],
         relatedProducts: [],
+        storeReviews: [],
         reviewStats: {
           averageRating: 0,
           reviewCount: 0,

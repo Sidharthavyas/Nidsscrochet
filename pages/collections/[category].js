@@ -396,7 +396,7 @@ export async function getStaticProps({ params }) {
       },
       {
         q: `Do you deliver ${crochetPhrase(lower)} in ${CITY} and across India?`,
-        a: `Yes. Ready pieces are dispatched from ${CITY} within 1 to 3 working days and usually arrive in 3 to 7 days anywhere in India. Custom and made-to-order pieces take longer, and Nidhi confirms the timeline with you in advance.`,
+        a: `Yes. Every piece is crocheted to order and dispatched from ${CITY} in 7 to 14 working days, then usually arrives in 3 to 7 days anywhere in India. Need it by a date? Message Nidhi on WhatsApp before ordering and she will confirm.`,
       },
       {
         q: `How do I care for a ${crochetPhrase(singular)}?`,

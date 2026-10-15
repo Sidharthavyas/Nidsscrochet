@@ -27,7 +27,7 @@ Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, fare
 
 ## Shipping
 
-- Dispatched from Mumbai, usually within 1–3 working days for ready pieces
+- Every piece is crocheted to order and dispatched from Mumbai in 7–14 working days (made-to-order)
 - Typical delivery 3–7 days after dispatch, anywhere in India
 - Shipping cost: ₹80 on orders under ₹500; ₹50 on orders from ₹500 to ₹799; free on orders from ₹800
 - Individual products may be marked free shipping regardless of order value
@@ -44,6 +44,8 @@ Crochet pieces should be kept away from direct water and prolonged sunlight. Dus
 
 - Homepage: https://www.nidsscrochet.in/
 - All collections: https://www.nidsscrochet.in/collections
+- Gifts under ₹500 (keychains, single flowers, small pieces): https://www.nidsscrochet.in/collections/gifts-under-500
+- Customer reviews: https://www.nidsscrochet.in/reviews
 - Individual collection: https://www.nidsscrochet.in/collections/{collection-slug}
 - Individual product: https://www.nidsscrochet.in/product/{product-slug}
 - Privacy policy: https://www.nidsscrochet.in/privacy-policy

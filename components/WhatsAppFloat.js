@@ -63,10 +63,10 @@ export default function WhatsAppFloat() {
       target="_blank"
       rel="noopener noreferrer"
       className={styles.float}
-      aria-label="Chat with Nidhi on WhatsApp"
+      aria-label="Chat with Us on WhatsApp"
     >
       <MessageCircle size={20} aria-hidden="true" />
-      <span className={styles.label}>Chat with Nidhi</span>
+      <span className={styles.label}>Chat with Us</span>
     </a>
   );
 }

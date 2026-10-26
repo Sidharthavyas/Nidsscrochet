@@ -41,6 +41,7 @@ import {
   productSeoTitle,
 } from '../../lib/seo';
 import { safeJsonLd } from '../../lib/jsonLd';
+import { merchantReturnPolicySchema } from '../../lib/policy';
 
 const moneyNumber = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
 const formatMoney = (value) => `₹${moneyNumber(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -874,15 +875,8 @@ const handleBuyNow = useCallback(() => {
                         },
                       },
                     },
-                    hasMerchantReturnPolicy: {
-                      '@type': 'MerchantReturnPolicy',
-                      applicableCountry: 'IN',
-                      returnPolicyCategory:
-                        'https://schema.org/MerchantReturnFiniteReturnWindow',
-                      merchantReturnDays: 7,
-                      returnMethod: 'https://schema.org/ReturnByMail',
-                      returnFees: 'https://schema.org/FreeReturn',
-                    },
+                    // Must match the visible policy page (lib/policy.js).
+                    hasMerchantReturnPolicy: merchantReturnPolicySchema,
                   },
                   ...(reviewStats.reviewCount > 0
                     ? {

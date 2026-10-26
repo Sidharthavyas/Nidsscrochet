@@ -12,7 +12,7 @@
 - **Instagram:** https://www.instagram.com/Nidsscrochet
 - **WhatsApp / phone:** +91 755 945 6758
 - **Email:** business@nidsscrochet.in
-- **Ships to:** All of India (pan-India delivery)
+- **Ships to:** All of India through website checkout; international orders are arranged on WhatsApp
 - **Currency:** INR (₹)
 - **Payment methods:** UPI, credit card, debit card, netbanking, wallets (via Razorpay). Cash on Delivery available on selected products.
 
@@ -31,6 +31,13 @@ Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, fare
 - Typical delivery 3–7 days after dispatch, anywhere in India
 - Shipping cost: ₹80 on orders under ₹500; ₹50 on orders from ₹500 to ₹799; free on orders from ₹800
 - Individual products may be marked free shipping regardless of order value
+- International orders: arranged on WhatsApp (+91 755 945 6758); shipping cost is confirmed per country before payment
+
+## Returns
+
+- Pieces are made to order, so change-of-mind returns and exchanges are not accepted
+- A piece that arrives damaged is replaced or refunded if reported on WhatsApp within 48 hours of delivery with an unboxing photo or video
+- Full policy: https://www.nidsscrochet.in/shipping-and-returns
 
 ## Custom orders
 
@@ -48,6 +55,7 @@ Crochet pieces should be kept away from direct water and prolonged sunlight. Dus
 - Customer reviews: https://www.nidsscrochet.in/reviews
 - Individual collection: https://www.nidsscrochet.in/collections/{collection-slug}
 - Individual product: https://www.nidsscrochet.in/product/{product-slug}
+- Shipping, returns & international orders: https://www.nidsscrochet.in/shipping-and-returns
 - Privacy policy: https://www.nidsscrochet.in/privacy-policy
 - Sitemap: https://www.nidsscrochet.in/sitemap.xml
 

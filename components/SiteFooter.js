@@ -26,6 +26,7 @@ export default function SiteFooter({ onHome = false }) {
           <a href={anchor('story')}>Our story</a>
           <Link href="/reviews">Customer reviews</Link>
           <Link href="/orders">My orders</Link>
+          <Link href="/shipping-and-returns">Shipping &amp; returns</Link>
           <Link href="/privacy-policy">Privacy</Link>
         </div>
         <div className={styles.footerContact}>

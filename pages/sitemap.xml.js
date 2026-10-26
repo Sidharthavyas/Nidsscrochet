@@ -82,6 +82,11 @@ function generateSitemap(products) {
       priority: '0.6',
     }),
     urlEntry({
+      loc: `${SITE_URL}/shipping-and-returns`,
+      changefreq: 'yearly',
+      priority: '0.4',
+    }),
+    urlEntry({
       loc: `${SITE_URL}/privacy-policy`,
       changefreq: 'yearly',
       priority: '0.2',

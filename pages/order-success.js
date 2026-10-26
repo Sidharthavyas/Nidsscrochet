@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import { CheckCircle, ShoppingBag, Package, IndianRupee, Printer, Phone, Instagram } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import { PHONE_DISPLAY, PHONE_HREF } from '../lib/contact';
+import { trackPurchase } from '../lib/analyticsClient';
 
 export default function OrderSuccess() {
   const router = useRouter();
@@ -25,7 +26,10 @@ export default function OrderSuccess() {
     })
       .then(res => res.ok ? res.json() : null)
       .then(data => {
-        if (data?.order) setOrder(data.order);
+        if (data?.order) {
+          setOrder(data.order);
+          trackPurchase(data.order);
+        }
       })
       .catch(() => { })
       .finally(() => setLoading(false));

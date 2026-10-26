@@ -346,6 +346,8 @@ export const CartProvider = ({ children }) => {
       productId: cartItem.id,
       productSlug: cartItem.slug,
       productName: cartItem.name,
+      price: cartItem.price,
+      quantity: cartItem.quantity,
     });
   }, []);
 

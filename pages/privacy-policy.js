@@ -1,18 +1,28 @@
 import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
-import { PHONE_DISPLAY, PHONE_HREF, WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappUrl } from "../lib/contact";
+import {
+  BUSINESS_ADDRESS,
+  BUSINESS_EMAIL,
+  BUSINESS_OWNER,
+  PHONE_DISPLAY,
+  PHONE_HREF,
+  WHATSAPP_DISPLAY,
+  whatsappUrl,
+} from "../lib/contact";
+import { openCookieSettings } from "../lib/consent";
 
-const LAST_UPDATED = "27 April 2026";
-const EFFECTIVE_DATE = "27 April 2026";
+const LAST_UPDATED = "26 October 2026";
+const EFFECTIVE_DATE = "26 October 2026";
 
 const sections = [
   { id: "overview", label: "Overview" },
   { id: "information-collected", label: "Information We Collect" },
   { id: "how-we-use", label: "How We Use It" },
-  { id: "third-parties", label: "Third-Party Services" },
+  { id: "third-parties", label: "Who We Share With" },
+  { id: "transfers", label: "Data Outside India" },
   { id: "cookies", label: "Cookies & Storage" },
-  { id: "data-retention", label: "Data Retention" },
+  { id: "data-retention", label: "How Long We Keep Data" },
   { id: "security", label: "Data Security" },
   { id: "your-rights", label: "Your Rights" },
   { id: "children", label: "Children's Privacy" },
@@ -36,8 +46,9 @@ export default function PrivacyPolicy() {
         <title>Privacy Policy | Nidsscrochet</title>
         <meta
           name="description"
-          content="Privacy Policy for Nidsscrochet – how we collect, use, and protect your personal information in compliance with Indian law."
+          content="How Nidsscrochet collects, uses and protects your personal data under India's DPDP Act 2023 and the GDPR, including cookies, your rights and our Grievance Officer."
         />
+        <link rel="canonical" href="https://www.nidsscrochet.in/privacy-policy" />
         <meta name="robots" content="index, follow" />
       </Head>
 
@@ -437,7 +448,7 @@ export default function PrivacyPolicy() {
             <span className="dot" />
             <span>Last updated: {LAST_UPDATED}</span>
             <span className="dot" />
-            <span>Governed by Indian Law</span>
+            <span>DPDP Act 2023 &amp; GDPR</span>
           </div>
         </div>
 
@@ -469,20 +480,17 @@ export default function PrivacyPolicy() {
                 <h2>Overview</h2>
               </div>
               <p>
-                Welcome to <strong>Nidsscrochet</strong> ("we", "our", or "us"), a handcrafted crochet brand owned and operated by <strong>Nidhi Tripathi</strong>, based in <strong>Mumbai, Maharashtra, India</strong>. Our website is located at <a href="https://www.nidsscrochet.in" style={{color:'#c44070'}}>www.nidsscrochet.in</a>.
+                Welcome to <strong>Nidsscrochet</strong> ("we", "our", or "us"), a handmade crochet studio owned and run by <strong>{BUSINESS_OWNER}</strong>, {BUSINESS_ADDRESS}. Our website is <a href="https://www.nidsscrochet.in" style={{color:'#c44070'}}>www.nidsscrochet.in</a>.
               </p>
               <p>
-                This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you visit our website or place an order with us. It is drawn up in compliance with the <strong>Information Technology Act, 2000</strong>, the <strong>Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011</strong> ("SPDI Rules"), and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>.
+                This Privacy Policy explains what personal data we collect when you visit our website, order from us or contact us, why we use it, who we share it with and the rights you have. We are the <strong>Data Fiduciary</strong> under India&apos;s <strong>Digital Personal Data Protection Act, 2023</strong> (&quot;DPDP Act&quot;) and the <strong>controller</strong> under the EU and UK <strong>General Data Protection Regulation</strong> (&quot;GDPR&quot;) for visitors and customers in the EU and UK. This policy also follows the <strong>Information Technology Act, 2000</strong>, the <strong>SPDI Rules, 2011</strong> and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>.
               </p>
               <div className="pp-highlight">
                 <div className="pp-highlight-title">Plain Language Summary</div>
                 <p>
-                  We only collect what we need to process your orders, keep your account secure, and improve your shopping experience. We do not sell your personal data. Ever.
+                  We use your details to make, deliver and support your order. Analytics cookies are used only if you accept them. We never sell your data, we run no advertising, and you can ask us to see, correct or delete your data at any time.
                 </p>
               </div>
-              <p>
-                By using our website, creating an account, or placing an order, you consent to the practices described in this policy. If you do not agree, please discontinue use of the website.
-              </p>
             </section>
 
             <div className="pp-divider" />
@@ -493,41 +501,36 @@ export default function PrivacyPolicy() {
                 <div className="pp-section-icon">📋</div>
                 <h2>Information We Collect</h2>
               </div>
-              <p>We collect information in the following categories:</p>
+              <p>We collect the following personal data:</p>
 
               <div className="pp-card">
-                <div className="pp-card-title">A. Account Information (via Clerk)</div>
-                <p>When you create an account or sign in using Google OAuth, we receive your <strong>name, email address, and profile picture</strong> from Clerk (our authentication provider). You may also provide this directly during sign-up. This constitutes "personal information" under the SPDI Rules.</p>
+                <div className="pp-card-title">A. Account information (via Clerk)</div>
+                <p>If you create an account or sign in with Google, we receive your <strong>name, email address and profile picture</strong> from Clerk, our sign-in provider. If you save your details at checkout, we also keep your <strong>name, email, phone and address</strong> in your profile so you don&apos;t have to type them again.</p>
               </div>
 
               <div className="pp-card">
-                <div className="pp-card-title">B. Sensitive Personal Data — Shipping &amp; Contact</div>
-                <p>During checkout, we collect your <strong>full delivery address, phone number, and name</strong>. This is necessary to fulfil your order and is classified as sensitive personal data under the SPDI Rules. We collect it only with your explicit consent at the point of checkout.</p>
+                <div className="pp-card-title">B. Order and delivery details</div>
+                <p>To place an order we collect your <strong>name, email address, phone number, delivery address and any order notes</strong>. Each order also records the items, prices, shipping charge, any coupon and the payment status.</p>
               </div>
 
               <div className="pp-card">
-                <div className="pp-card-title">C. Payment Information</div>
-                <p>Payments are processed exclusively by <strong>Razorpay</strong>. We do not store your card number, CVV, UPI VPA, or net-banking credentials on our servers. We only retain the <strong>Razorpay Order ID, Payment ID, and payment status</strong> for order tracking and dispute resolution. For Cash on Delivery (COD) orders, no financial data is collected.</p>
+                <div className="pp-card-title">C. Payment information</div>
+                <p>Online payments are processed by <strong>Razorpay</strong>. We never receive or store your card number, CVV, UPI ID or banking credentials. We keep only the Razorpay order ID, payment ID and payment status. Cash on Delivery orders involve no payment data.</p>
               </div>
 
               <div className="pp-card">
-                <div className="pp-card-title">D. Order &amp; Transaction Records</div>
-                <p>Every placed order creates an immutable snapshot containing your order items, quantities, prices paid, applied coupons, shipping address, contact details, and payment status. This is retained for legal, accounting, and customer support purposes.</p>
+                <div className="pp-card-title">D. Reviews and testimonials</div>
+                <p>For a product review we store your name, rating, review text and account ID. For a shop testimonial we store the name you enter, your rating, review, optional photo and, if you verify a purchase, the matched order number. The email you type to verify an order is used only for that check and is not stored. A one-way hash of your IP address is stored to stop spam. Your name, review and photo are shown publicly.</p>
               </div>
 
               <div className="pp-card">
-                <div className="pp-card-title">E. Reviews &amp; User-Generated Content</div>
-                <p>If you submit a product review, we store your <strong>review text, star rating, and your Clerk User ID</strong>. Reviews are linked to your account to prevent duplicate submissions and spam.</p>
+                <div className="pp-card-title">E. Website usage (only with your consent for cookies)</div>
+                <p>If you accept analytics cookies, <strong>Google Analytics</strong> and our own visit counter record pages viewed, approximate country, device type, how you arrived (for example from Google or ChatGPT) and actions such as adding to cart, starting checkout, purchases and taps on WhatsApp links. These use pseudonymous identifiers, not your name. If you reject analytics cookies, our own counter still records the page view without any cookie or identifier, so visits cannot be linked together. We also use <strong>Vercel Web Analytics</strong>, which counts page views without cookies.</p>
               </div>
 
               <div className="pp-card">
-                <div className="pp-card-title">F. Usage &amp; Device Data (Google Analytics)</div>
-                <p>We use <strong>Google Analytics</strong> to understand how visitors use our website. This includes your approximate location, browser type, device type, pages visited, and time spent. This data is anonymised and aggregated and cannot directly identify you.</p>
-              </div>
-
-              <div className="pp-card">
-                <div className="pp-card-title">G. WhatsApp &amp; Instagram Messages</div>
-                <p>If you contact us via <strong>WhatsApp ({WHATSAPP_DISPLAY})</strong> or <strong>Instagram (@Nidsscrochet)</strong>, the content of those messages is handled by Meta's platforms and their respective privacy policies. We only use such messages to respond to your queries.</p>
+                <div className="pp-card-title">F. WhatsApp, Instagram and email messages</div>
+                <p>If you contact us on <strong>WhatsApp ({WHATSAPP_DISPLAY})</strong>, <strong>Instagram (@Nidsscrochet)</strong> or email, we use your messages and contact details to reply, quote and arrange your order, including international orders. WhatsApp and Instagram are run by Meta under their own privacy policies.</p>
               </div>
             </section>
 
@@ -545,55 +548,59 @@ export default function PrivacyPolicy() {
                   <thead>
                     <tr>
                       <th>Purpose</th>
-                      <th>Data Used</th>
-                      <th>Legal Basis (IT Act / SPDI Rules)</th>
+                      <th>Data used</th>
+                      <th>Basis under the DPDP Act</th>
+                      <th>Basis under GDPR</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Process and fulfil your orders</td>
-                      <td>Name, address, phone, order details</td>
-                      <td>Contract performance; consent at checkout</td>
+                      <td>Make, deliver and support your order; send order emails</td>
+                      <td>Name, contact details, address, order details</td>
+                      <td>Your consent and the purpose you gave the data for</td>
+                      <td>Contract</td>
                     </tr>
                     <tr>
-                      <td>Send order confirmation emails</td>
-                      <td>Email address, order summary</td>
-                      <td>Contract performance; consent at sign-up</td>
+                      <td>Take and verify payments; refunds</td>
+                      <td>Razorpay order and payment IDs</td>
+                      <td>Purpose you gave the data for; legal obligation</td>
+                      <td>Contract; legal obligation</td>
                     </tr>
                     <tr>
-                      <td>Verify and secure payments</td>
-                      <td>Razorpay Order/Payment ID</td>
-                      <td>Legal obligation (RBI Guidelines); contract</td>
+                      <td>Keep tax and accounting records</td>
+                      <td>Order and payment records</td>
+                      <td>Compliance with law</td>
+                      <td>Legal obligation</td>
                     </tr>
                     <tr>
-                      <td>Prevent fraud and overselling</td>
-                      <td>Order status, stock data</td>
-                      <td>Legitimate interest</td>
+                      <td>Your account and order history</td>
+                      <td>Account ID, profile, orders</td>
+                      <td>Consent</td>
+                      <td>Contract</td>
                     </tr>
                     <tr>
-                      <td>Display your order history</td>
-                      <td>Clerk User ID, order records</td>
-                      <td>Contract; consent</td>
+                      <td>Publish reviews and testimonials</td>
+                      <td>Name, review, rating, photo</td>
+                      <td>Consent (you choose to submit)</td>
+                      <td>Consent</td>
                     </tr>
                     <tr>
-                      <td>Moderate product reviews</td>
-                      <td>Review text, Clerk User ID</td>
-                      <td>Legitimate interest; consent</td>
+                      <td>Website analytics with cookies</td>
+                      <td>Pseudonymous IDs, pages, actions</td>
+                      <td>Consent (cookie banner)</td>
+                      <td>Consent</td>
                     </tr>
                     <tr>
-                      <td>Analyse website usage</td>
-                      <td>Anonymised analytics data</td>
-                      <td>Legitimate interest</td>
+                      <td>Cookieless visit counts; security, fraud and spam prevention</td>
+                      <td>Page, country, device; hashed IP for spam checks</td>
+                      <td>Not personal data / purpose you gave the data for</td>
+                      <td>Legitimate interests (running a safe shop)</td>
                     </tr>
                     <tr>
-                      <td>Respond to customer queries</td>
-                      <td>Contact details, message content</td>
-                      <td>Consent; legitimate interest</td>
-                    </tr>
-                    <tr>
-                      <td>Comply with legal obligations</td>
-                      <td>Transaction records</td>
-                      <td>Legal obligation (IT Act, Tax law)</td>
+                      <td>Reply to enquiries and custom or international orders</td>
+                      <td>Contact details, messages</td>
+                      <td>Consent (you contact us)</td>
+                      <td>Steps before a contract; legitimate interests</td>
                     </tr>
                   </tbody>
                 </table>
@@ -601,7 +608,7 @@ export default function PrivacyPolicy() {
 
               <div className="pp-warning">
                 <p>
-                  <strong>We do not use your personal information for unsolicited marketing.</strong> We do not send promotional emails or SMS unless you have explicitly opted in.
+                  <strong>No marketing without your permission.</strong> We do not send promotional emails, SMS or WhatsApp messages unless you have explicitly opted in, and we never sell or rent your data.
                 </p>
               </div>
             </section>
@@ -612,55 +619,71 @@ export default function PrivacyPolicy() {
             <section className="pp-section" id="third-parties">
               <div className="pp-section-header">
                 <div className="pp-section-icon">🔗</div>
-                <h2>Third-Party Services</h2>
+                <h2>Who We Share Data With</h2>
               </div>
               <p>
-                We work with trusted third-party service providers to operate our platform. Each processes your data solely for the purpose described below and is bound by their own privacy policies.
+                We share personal data only with the service providers below, only for the purpose described, and only as much as each needs. They act on our behalf as data processors.
               </p>
 
               <div className="pp-info-grid">
                 <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">Clerk — Authentication</div>
-                  <p>Manages your account, sign-in, and Google OAuth. Stores your email, name, and profile picture. <a href="https://clerk.com/privacy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Clerk Privacy Policy →</a></p>
+                  <div className="pp-card-title">Clerk — Sign-in (USA)</div>
+                  <p>Accounts and Google sign-in: name, email, profile picture. <a href="https://clerk.com/legal/privacy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Clerk Privacy Policy →</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">Razorpay — Payments</div>
-                  <p>Processes all online payments. Fully PCI-DSS compliant. We never receive your card data. <a href="https://razorpay.com/privacy/" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Razorpay Privacy Policy →</a></p>
+                  <div className="pp-card-title">Razorpay — Payments (India)</div>
+                  <p>Processes online payments; PCI-DSS compliant. We never receive your card data. <a href="https://razorpay.com/privacy/" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Razorpay Privacy Policy →</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">Cloudinary — Image Storage</div>
-                  <p>Stores and serves product images. Does not process any personal customer data. <a href="https://cloudinary.com/privacy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Cloudinary Privacy Policy →</a></p>
-                </div>
-                <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">Resend — Transactional Email</div>
+                  <div className="pp-card-title">Resend — Order emails (USA)</div>
                   <p>Sends order confirmation emails using your email address and order details. <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Resend Privacy Policy →</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">Google Analytics — Analytics</div>
-                  <p>Tracks anonymised website usage data. You can opt out via <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Google's opt-out tool →</a></p>
+                  <div className="pp-card-title">Vercel — Hosting &amp; analytics (USA)</div>
+                  <p>Runs the website, keeps short-lived request logs for security, and provides cookieless page-view counts. <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Vercel Privacy Policy →</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">MongoDB Atlas — Database</div>
-                  <p>Hosts our product catalogue, orders, and review data on encrypted cloud infrastructure. <a href="https://www.mongodb.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>MongoDB Privacy Policy →</a></p>
+                  <p>Stores orders, profiles, reviews and catalogue data on encrypted cloud servers. <a href="https://www.mongodb.com/legal/privacy/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>MongoDB Privacy Policy →</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">Vercel — Hosting</div>
-                  <p>Hosts our Next.js application. Processes request logs briefly for performance and security. <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Vercel Privacy Policy →</a></p>
+                  <div className="pp-card-title">Google Analytics — only with consent (USA)</div>
+                  <p>Website analytics, loaded only after you accept analytics cookies. Advertising features are switched off. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Google Privacy Policy →</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">Meta (Instagram &amp; WhatsApp)</div>
-                  <p>If you contact us via Instagram or WhatsApp, messages are handled by Meta's platforms. <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Meta Privacy Policy →</a></p>
+                  <div className="pp-card-title">Cloudinary — Images</div>
+                  <p>Stores product images and any photo you add to a testimonial. <a href="https://cloudinary.com/privacy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Cloudinary Privacy Policy →</a></p>
+                </div>
+                <div className="pp-card" style={{marginBottom:0}}>
+                  <div className="pp-card-title">Couriers and Meta</div>
+                  <p>Couriers receive your name, phone and address to deliver your order. WhatsApp and Instagram messages are handled by Meta. <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Meta Privacy Policy →</a></p>
                 </div>
               </div>
 
               <p style={{marginTop:'16px'}}>
-                We do not sell, rent, or trade your personal data to any third party for marketing purposes. Data is shared with the above providers only to the extent necessary to operate our service.
+                We may also disclose data where Indian law or a lawful order requires it.
               </p>
             </section>
 
             <div className="pp-divider" />
 
-            {/* 5. COOKIES */}
+            {/* 5. INTERNATIONAL TRANSFERS */}
+            <section className="pp-section" id="transfers">
+              <div className="pp-section-header">
+                <div className="pp-section-icon">🌍</div>
+                <h2>Data Stored Outside India</h2>
+              </div>
+              <p>
+                Some of our providers store or process data outside India, mainly in the <strong>United States</strong> (Vercel, Clerk, Resend, Google and possibly MongoDB Atlas). The DPDP Act allows these transfers except to countries the Government of India restricts; we will stop any transfer that becomes restricted.
+              </p>
+              <p>
+                If you are in the EU or UK, your data is processed in India, where we are based, and in the United States. Where our providers offer the European Commission&apos;s Standard Contractual Clauses or the EU–US / UK–US Data Privacy Framework, we rely on those; otherwise the transfer is necessary to carry out the order you asked us for.
+              </p>
+            </section>
+
+            <div className="pp-divider" />
+
+            {/* 6. COOKIES */}
             <section className="pp-section" id="cookies">
               <div className="pp-section-header">
                 <div className="pp-section-icon">🍪</div>
@@ -668,101 +691,129 @@ export default function PrivacyPolicy() {
               </div>
 
               <p>
-                Our website uses browser-based storage technologies to enhance your experience. In accordance with the IT Act and SPDI Rules, we inform you of the following:
+                Strictly necessary storage keeps your login, cart and checkout working and is always on. <strong>Analytics cookies are used only if you click &quot;Accept analytics&quot;</strong> in the cookie banner. You can change your choice at any time:
+              </p>
+              <p>
+                <button type="button" onClick={openCookieSettings} className="pp-sidebar-link" style={{display:'inline-block', width:'auto', border:'1px solid #c44070', borderRadius:'999px', padding:'6px 14px', color:'#c44070'}}>
+                  Open cookie settings
+                </button>
               </p>
 
               <div className="pp-table-wrap">
                 <table className="pp-table">
                   <thead>
                     <tr>
-                      <th>Technology</th>
-                      <th>What It Stores</th>
+                      <th>Name</th>
+                      <th>Type</th>
                       <th>Purpose</th>
                       <th>Duration</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td><strong>localStorage</strong> (Cart)</td>
-                      <td>Cart items, quantities, product IDs</td>
-                      <td>Persists your cart across browser sessions and tabs without requiring login</td>
-                      <td>Until cleared by you</td>
+                      <td><strong>Clerk session cookies</strong></td>
+                      <td>Necessary</td>
+                      <td>Keep you signed in securely</td>
+                      <td>Session / as set by Clerk</td>
                     </tr>
                     <tr>
-                      <td><strong>Clerk Session Cookie</strong></td>
-                      <td>Authentication token (JWT)</td>
-                      <td>Keeps you logged in securely; validates your identity with our backend</td>
-                      <td>Session / Clerk's policy</td>
+                      <td><strong>guestCart</strong>, <strong>appliedCoupon</strong>, <strong>checkoutIntent</strong> (local storage)</td>
+                      <td>Necessary</td>
+                      <td>Remember your bag, coupon and checkout step</td>
+                      <td>Until cleared or checkout completes</td>
                     </tr>
                     <tr>
-                      <td><strong>Google Analytics Cookies</strong> (_ga, _gid)</td>
-                      <td>Anonymised visitor ID, session data</td>
-                      <td>Measures website traffic and user behaviour in aggregate</td>
+                      <td><strong>orderAccess</strong>, <strong>nidss:*</strong> (session storage)</td>
+                      <td>Necessary</td>
+                      <td>Let a guest see their own order confirmation; avoid double-counting an order</td>
+                      <td>Until the tab is closed</td>
+                    </tr>
+                    <tr>
+                      <td><strong>nidss_consent</strong> (local storage)</td>
+                      <td>Necessary</td>
+                      <td>Remember your cookie choice</td>
+                      <td>Until cleared or the policy changes</td>
+                    </tr>
+                    <tr>
+                      <td><strong>_ga</strong>, <strong>_ga_*</strong></td>
+                      <td>Analytics — only with consent</td>
+                      <td>Google Analytics visitor and session measurement</td>
                       <td>Up to 2 years</td>
+                    </tr>
+                    <tr>
+                      <td><strong>nidss_av</strong></td>
+                      <td>Analytics — only with consent</td>
+                      <td>Our own visit counter: a random visitor ID</td>
+                      <td>180 days</td>
+                    </tr>
+                    <tr>
+                      <td><strong>nidss_as</strong></td>
+                      <td>Analytics — only with consent</td>
+                      <td>Our own visit counter: session and how you arrived</td>
+                      <td>30 minutes</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              <p>
-                You can delete cookies and localStorage data at any time through your browser settings. Please note that clearing cart data will empty your shopping cart. Disabling Clerk session cookies will log you out and prevent order history access.
-              </p>
               <div className="pp-highlight">
-                <div className="pp-highlight-title">No Tracking Cookies for Advertising</div>
-                <p>We do not use any advertising, retargeting, or behavioural tracking cookies. No third-party ad networks have access to your browsing behaviour on our site.</p>
+                <div className="pp-highlight-title">No advertising cookies</div>
+                <p>We do not use advertising, retargeting or cross-site tracking cookies, and no ad networks run on this site.</p>
               </div>
             </section>
 
             <div className="pp-divider" />
 
-            {/* 6. DATA RETENTION */}
+            {/* 7. DATA RETENTION */}
             <section className="pp-section" id="data-retention">
               <div className="pp-section-header">
                 <div className="pp-section-icon">🗂️</div>
-                <h2>Data Retention</h2>
+                <h2>How Long We Keep Data</h2>
               </div>
-              <p>
-                We retain personal data only for as long as necessary to fulfil the purposes described in this policy or as required by applicable Indian law.
-              </p>
 
               <div className="pp-table-wrap">
                 <table className="pp-table">
                   <thead>
                     <tr>
-                      <th>Data Category</th>
-                      <th>Retention Period</th>
+                      <th>Data</th>
+                      <th>Kept for</th>
                       <th>Reason</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Account information</td>
-                      <td>Until account deletion</td>
-                      <td>Service provision</td>
+                      <td>Account and saved profile</td>
+                      <td>Until you ask us to delete it</td>
+                      <td>Your account</td>
                     </tr>
                     <tr>
-                      <td>Order records (including address &amp; phone)</td>
-                      <td>7 years minimum</td>
-                      <td>Accounting, GST compliance, and consumer dispute resolution under Indian law</td>
+                      <td>Orders, invoices and payment IDs</td>
+                      <td>At least 7 years</td>
+                      <td>Tax (GST), accounting and consumer-dispute requirements</td>
                     </tr>
                     <tr>
-                      <td>Payment IDs (Razorpay)</td>
-                      <td>7 years</td>
-                      <td>RBI record-keeping guidelines</td>
+                      <td>Reviews and testimonials</td>
+                      <td>Until you or we remove them</td>
+                      <td>Published content</td>
                     </tr>
                     <tr>
-                      <td>Product reviews</td>
-                      <td>Until deleted by you or us</td>
-                      <td>Public product information</td>
+                      <td>Our own analytics events</td>
+                      <td>Deleted automatically after 400 days</td>
+                      <td>Comparing seasons year on year</td>
                     </tr>
                     <tr>
-                      <td>Analytics data</td>
-                      <td>26 months (Google's default)</td>
-                      <td>Performance analysis</td>
+                      <td>Google Analytics data</td>
+                      <td>Up to 14 months</td>
+                      <td>Google Analytics retention setting</td>
                     </tr>
                     <tr>
-                      <td>Server / request logs</td>
-                      <td>Up to 30 days (Vercel)</td>
+                      <td>WhatsApp / Instagram / email conversations</td>
+                      <td>As long as needed for your order or enquiry</td>
+                      <td>Customer support</td>
+                    </tr>
+                    <tr>
+                      <td>Server request logs</td>
+                      <td>Short-term (days to weeks, as set by Vercel)</td>
                       <td>Security and debugging</td>
                     </tr>
                   </tbody>
@@ -770,183 +821,175 @@ export default function PrivacyPolicy() {
               </div>
 
               <p>
-                After the applicable retention period, data is securely deleted or anonymised. Deletion requests may be submitted to our Grievance Officer (see below); however, legally mandated records cannot be erased before their required retention period.
+                When data is no longer needed it is deleted or anonymised. Records the law requires us to keep cannot be erased before that period ends.
               </p>
             </section>
 
             <div className="pp-divider" />
 
-            {/* 7. SECURITY */}
+            {/* 8. SECURITY */}
             <section className="pp-section" id="security">
               <div className="pp-section-header">
                 <div className="pp-section-icon">🔒</div>
                 <h2>Data Security</h2>
               </div>
               <p>
-                We implement reasonable security practices as mandated by <strong>Rule 8 of the SPDI Rules, 2011</strong>. Our technical safeguards include:
+                We take reasonable security safeguards, as required by the DPDP Act and Rule 8 of the SPDI Rules, including:
               </p>
 
               <div className="pp-chip-list">
-                <span className="pp-chip">JWT authentication with Web Crypto</span>
-                <span className="pp-chip">Rate limiting on all auth endpoints</span>
-                <span className="pp-chip">Razorpay HMAC webhook signature verification</span>
-                <span className="pp-chip">HTTPS (TLS) across the entire site</span>
-                <span className="pp-chip">Mongoose $gte guards against stock manipulation</span>
-                <span className="pp-chip">XSS sanitisation (DOMPurify &amp; validator.escape)</span>
-                <span className="pp-chip">Content Security Policy (CSP) nonce headers</span>
-                <span className="pp-chip">Server-side price recalculation (no client tampering)</span>
-                <span className="pp-chip">Admin routes protected by Edge Middleware</span>
-                <span className="pp-chip">Encrypted MongoDB Atlas storage</span>
+                <span className="pp-chip">HTTPS (TLS) and HSTS across the site</span>
+                <span className="pp-chip">Payments handled by Razorpay; no card data stored</span>
+                <span className="pp-chip">Signed verification of every payment and webhook</span>
+                <span className="pp-chip">Server-side price checks</span>
+                <span className="pp-chip">Protected admin access and rate limiting</span>
+                <span className="pp-chip">Input sanitisation on every form</span>
+                <span className="pp-chip">Content Security Policy headers</span>
+                <span className="pp-chip">Guest orders protected by private access tokens</span>
+                <span className="pp-chip">Encrypted database storage</span>
               </div>
 
               <div className="pp-warning">
                 <p>
-                  <strong>Important:</strong> No method of electronic transmission or storage is 100% secure. While we strive to protect your personal data using industry-standard measures, we cannot guarantee absolute security. In the event of a data breach that affects your rights, we will notify you as required by law.
+                  <strong>If a breach happens:</strong> no system is 100% secure. If a personal data breach affects you, we will inform you and the Data Protection Board of India, and where GDPR applies the relevant supervisory authority, as the law requires.
                 </p>
               </div>
             </section>
 
             <div className="pp-divider" />
 
-            {/* 8. YOUR RIGHTS */}
+            {/* 9. YOUR RIGHTS */}
             <section className="pp-section" id="your-rights">
               <div className="pp-section-header">
                 <div className="pp-section-icon">⚖️</div>
                 <h2>Your Rights</h2>
               </div>
               <p>
-                As a data subject under the <strong>IT Act, 2000</strong> and the <strong>SPDI Rules, 2011</strong>, and as a consumer under the <strong>Consumer Protection Act, 2019</strong>, you have the following rights with respect to your personal data:
+                Under the <strong>DPDP Act, 2023</strong> (and, if you are in the EU or UK, the <strong>GDPR</strong>) you can:
               </p>
 
               <div className="pp-rights-grid">
                 <div className="pp-right-card">
                   <span className="pp-right-icon">👁️</span>
-                  <div className="pp-right-title">Right to Access</div>
-                  <div className="pp-right-desc">You may request a copy of the personal information we hold about you at any time.</div>
+                  <div className="pp-right-title">Access</div>
+                  <div className="pp-right-desc">Get a summary of the personal data we hold about you and who we have shared it with.</div>
                 </div>
                 <div className="pp-right-card">
                   <span className="pp-right-icon">✏️</span>
-                  <div className="pp-right-title">Right to Correction</div>
-                  <div className="pp-right-desc">You may request correction of inaccurate or incomplete data. Account details can be updated directly via your profile.</div>
+                  <div className="pp-right-title">Correction</div>
+                  <div className="pp-right-desc">Correct or complete inaccurate data. Saved checkout details can also be edited at your next checkout.</div>
                 </div>
                 <div className="pp-right-card">
                   <span className="pp-right-icon">🗑️</span>
-                  <div className="pp-right-title">Right to Deletion</div>
-                  <div className="pp-right-desc">You may request deletion of your account and associated data, subject to our legal retention obligations.</div>
+                  <div className="pp-right-title">Erasure</div>
+                  <div className="pp-right-desc">Ask us to delete your data, except records the law requires us to keep.</div>
                 </div>
                 <div className="pp-right-card">
                   <span className="pp-right-icon">🚫</span>
-                  <div className="pp-right-title">Right to Withdraw Consent</div>
-                  <div className="pp-right-desc">You may withdraw consent for data processing at any time. This may affect your ability to use certain features.</div>
+                  <div className="pp-right-title">Withdraw consent</div>
+                  <div className="pp-right-desc">Withdraw any consent as easily as you gave it — for cookies, use &quot;Cookie settings&quot; in the footer.</div>
                 </div>
                 <div className="pp-right-card">
-                  <span className="pp-right-icon">📦</span>
-                  <div className="pp-right-title">Right to Data Portability</div>
-                  <div className="pp-right-desc">You may request a copy of your order history and account data in a machine-readable format.</div>
+                  <span className="pp-right-icon">🧑‍🤝‍🧑</span>
+                  <div className="pp-right-title">Nominate</div>
+                  <div className="pp-right-desc">Under the DPDP Act, nominate someone to exercise your rights if you die or become unable to.</div>
                 </div>
                 <div className="pp-right-card">
                   <span className="pp-right-icon">📣</span>
-                  <div className="pp-right-title">Right to Grievance Redressal</div>
-                  <div className="pp-right-desc">You may lodge a complaint with our Grievance Officer, who will respond within 30 days as required by law.</div>
+                  <div className="pp-right-title">Complain</div>
+                  <div className="pp-right-desc">Raise a grievance with us first; if unresolved, complain to the Data Protection Board of India.</div>
                 </div>
               </div>
 
               <p style={{marginTop:'16px'}}>
-                To exercise any of these rights, please contact our Grievance Officer (details below). We will respond within <strong>30 days</strong> of receiving a verifiable request, as required under the SPDI Rules.
+                <strong>EU and UK residents</strong> also have the rights to data portability, to restrict processing and to object to processing based on legitimate interests, and may complain to their local data protection authority (in the UK, the Information Commissioner&apos;s Office).
+              </p>
+              <p>
+                To use any right, contact our Grievance Officer below. We may need to confirm your identity, and we will respond within <strong>30 days</strong>.
               </p>
             </section>
 
             <div className="pp-divider" />
 
-            {/* 9. CHILDREN */}
+            {/* 10. CHILDREN */}
             <section className="pp-section" id="children">
               <div className="pp-section-header">
                 <div className="pp-section-icon">🧒</div>
-                <h2>Children's Privacy</h2>
+                <h2>Children&apos;s Privacy</h2>
               </div>
               <p>
-                Our website is not directed at children under the age of <strong>18 years</strong>. We do not knowingly collect personal information from minors. If you are a parent or guardian and believe your child has provided us with personal information, please contact our Grievance Officer immediately and we will delete such information promptly.
-              </p>
-              <p>
-                Purchases by minors must be made with the involvement and consent of a parent or guardian, in accordance with the <strong>Indian Contract Act, 1872</strong>, which requires parties to a contract to be of legal age.
+                Our website is not directed at anyone under <strong>18</strong>. We do not knowingly collect personal data from children; orders for a child must be placed by a parent or guardian. If you believe a child has given us personal data, contact our Grievance Officer and we will delete it.
               </p>
             </section>
 
             <div className="pp-divider" />
 
-            {/* 10. GRIEVANCE OFFICER */}
+            {/* 11. GRIEVANCE OFFICER */}
             <section className="pp-section" id="grievance">
               <div className="pp-section-header">
                 <div className="pp-section-icon">📮</div>
                 <h2>Grievance Officer</h2>
               </div>
               <p>
-                In accordance with <strong>Rule 5(9) of the SPDI Rules, 2011</strong> and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>, we have designated the following person as our Grievance Officer:
+                Under the <strong>DPDP Act</strong>, <strong>Rule 5(9) of the SPDI Rules</strong> and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>, our Grievance Officer, who also answers questions about your personal data, is:
               </p>
 
               <div className="pp-grievance-card">
                 <div className="pp-grievance-avatar">N</div>
                 <div>
-                  <div className="pp-grievance-name">Nidhi Tripathi</div>
+                  <div className="pp-grievance-name">{BUSINESS_OWNER}</div>
                   <div className="pp-grievance-role">Grievance Officer &amp; Owner</div>
                   <div className="pp-grievance-details">
                     <div className="pp-grievance-row">
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 4l6 5 6-5M2 4h12v9a1 1 0 01-1 1H3a1 1 0 01-1-1V4z" stroke="#c44070" strokeWidth="1.4"/></svg>
-                      <span>Email: <a href="mailto:business@nidsscrochet.in">business@nidsscrochet.in</a></span>
-                    </div>
-                    <div className="pp-grievance-row">
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3" stroke="#c44070" strokeWidth="1.4"/><circle cx="8" cy="8" r="2.5" stroke="#c44070" strokeWidth="1.4"/><circle cx="11.5" cy="4.5" r="0.75" fill="#c44070"/></svg>
-                      <span>Instagram: <a href="https://www.instagram.com/Nidsscrochet" target="_blank" rel="noopener noreferrer">@Nidsscrochet</a></span>
+                      <span>Email: <a href={`mailto:${BUSINESS_EMAIL}`}>{BUSINESS_EMAIL}</a></span>
                     </div>
                     <div className="pp-grievance-row">
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1.5C4.41 1.5 1.5 4.41 1.5 8c0 1.16.3 2.26.84 3.2L1.5 14.5l3.3-.84A6.5 6.5 0 108 1.5z" stroke="#c44070" strokeWidth="1.4"/></svg>
-                      <span>WhatsApp: <a href={whatsappUrl()}>wa.me/{WHATSAPP_NUMBER}</a></span>
+                      <span>WhatsApp: <a href={whatsappUrl()}>{WHATSAPP_DISPLAY}</a></span>
                     </div>
                     <div className="pp-grievance-row">
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 9.5A1.5 1.5 0 108 6.5 1.5 1.5 0 008 9.5zM8 2C5.24 2 3 4.24 3 7c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5z" stroke="#c44070" strokeWidth="1.4"/></svg>
-                      <span>Location: Mumbai, Maharashtra, India</span>
+                      <span>Address: {BUSINESS_ADDRESS}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
               <p style={{marginTop:'16px'}}>
-                Grievances shall be acknowledged within <strong>48 hours</strong> and redressed within <strong>30 days</strong> of receipt, as mandated under the Consumer Protection (E-Commerce) Rules, 2020. If your grievance is not resolved to your satisfaction, you may also approach the <strong>National Consumer Helpline</strong> at <a href="tel:1800-11-4000" style={{color:'#c44070'}}>1800-11-4000</a> or visit <a href="https://consumerhelpline.gov.in" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>consumerhelpline.gov.in</a>.
+                Grievances are acknowledged within <strong>48 hours</strong> and resolved within <strong>30 days</strong>. If you are not satisfied, you may approach the <strong>Data Protection Board of India</strong> for privacy matters, or the <strong>National Consumer Helpline</strong> at <a href="tel:1800-11-4000" style={{color:'#c44070'}}>1800-11-4000</a> / <a href="https://consumerhelpline.gov.in" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>consumerhelpline.gov.in</a> for consumer matters.
               </p>
             </section>
 
             <div className="pp-divider" />
 
-            {/* 11. CHANGES */}
+            {/* 12. CHANGES */}
             <section className="pp-section" id="changes">
               <div className="pp-section-header">
                 <div className="pp-section-icon">🔄</div>
                 <h2>Policy Changes</h2>
               </div>
               <p>
-                We may update this Privacy Policy from time to time to reflect changes in our practices, technology, or legal requirements. When we do, we will update the "Last Updated" date at the top of this page.
-              </p>
-              <p>
-                For material changes — such as changes to what sensitive personal data we collect or how we use it — we will notify you via email (if you have an account) or by placing a prominent notice on our homepage, at least 7 days before the change takes effect. Your continued use of the website after the effective date constitutes your acceptance of the updated policy.
+                We will update this policy when our practices or the law change, and change the &quot;Last updated&quot; date above. For material changes we will place a notice on the homepage, email account holders where appropriate, and ask for fresh consent where the law requires it.
               </p>
             </section>
 
             <div className="pp-divider" />
 
-            {/* 12. CONTACT */}
+            {/* 13. CONTACT */}
             <section className="pp-section" id="contact">
               <div className="pp-section-header">
                 <div className="pp-section-icon">💌</div>
                 <h2>Contact Us</h2>
               </div>
               <p>
-                If you have any questions, concerns, or requests regarding this Privacy Policy or the handling of your personal data, please reach out to us through any of the following channels:
+                Questions about this policy or your data? Reach us through any of these:
               </p>
 
               <div className="pp-info-grid">
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">Email</div>
-                  <p><a href="mailto:business@nidsscrochet.in" style={{color:'#c44070'}}>business@nidsscrochet.in</a><br/><span style={{fontSize:'12px', color:'#7a5060'}}>For formal / legal requests</span></p>
+                  <p><a href={`mailto:${BUSINESS_EMAIL}`} style={{color:'#c44070'}}>{BUSINESS_EMAIL}</a><br/><span style={{fontSize:'12px', color:'#7a5060'}}>For formal / legal requests</span></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">WhatsApp</div>
@@ -963,7 +1006,7 @@ export default function PrivacyPolicy() {
               </div>
 
               <p style={{marginTop:'16px', fontSize:'13px', color:'#7a5060'}}>
-                This Privacy Policy is governed by the laws of the Republic of India. Any disputes arising out of or in connection with this policy shall be subject to the exclusive jurisdiction of the courts in <strong>Mumbai, Maharashtra</strong>.
+                This policy is governed by the laws of India, and the courts in <strong>Mumbai, Maharashtra</strong> have jurisdiction. This does not take away any right you have under the data protection law of the country you live in. See also our <Link href="/terms" style={{color:'#c44070'}}>Terms of Sale</Link> and <Link href="/shipping-and-returns" style={{color:'#c44070'}}>Shipping &amp; Returns</Link>.
               </p>
             </section>
 
@@ -976,12 +1019,14 @@ export default function PrivacyPolicy() {
             <Link href="/">Home</Link>
             <Link href="/cart">Cart</Link>
             <Link href="/orders">My Orders</Link>
+            <Link href="/terms">Terms of Sale</Link>
+            <Link href="/shipping-and-returns">Shipping &amp; Returns</Link>
             <a href="https://www.instagram.com/Nidsscrochet" target="_blank" rel="noopener noreferrer">Instagram</a>
             <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer">WhatsApp</a>
           </div>
           <p>© {new Date().getFullYear()} Nidsscrochet by Nidhi Tripathi. All rights reserved.</p>
           <p style={{marginTop:'6px', fontSize:'12px', opacity:0.7}}>
-            Mumbai, Maharashtra, India · Governed by the IT Act 2000, SPDI Rules 2011 &amp; Consumer Protection (E-Commerce) Rules 2020
+            {BUSINESS_ADDRESS} · DPDP Act 2023 · GDPR · IT Act 2000 &amp; SPDI Rules 2011 · Consumer Protection (E-Commerce) Rules 2020
           </p>
         </div>
       </div>

@@ -121,7 +121,8 @@ ${catalogueSection(products)}
 - Gifts under ₹800 (keychains, single forever flowers, little plushies): ${SITE_URL}/collections/gifts-under-800
 - Customer reviews: ${SITE_URL}/reviews
 - Shipping, returns & international orders: ${POLICY_URL}
-- Privacy policy: ${SITE_URL}/privacy-policy
+- Terms of sale: ${SITE_URL}/terms
+- Privacy policy (DPDP Act & GDPR): ${SITE_URL}/privacy-policy
 - Sitemap: ${SITE_URL}/sitemap.xml
 
 ## Attribution

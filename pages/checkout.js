@@ -603,6 +603,16 @@ export default function Checkout() {
                 <div className={styles.summaryDivider} />
                 <div className={styles.totalRow}><span>Total payable</span><strong>₹{grandTotal.toFixed(2)}</strong></div>
 
+                {/* Privacy notice shown before the order is placed (DPDP / GDPR
+                    notice; Consumer Protection E-Commerce Rules terms). */}
+                <p className={styles.secureNote}>
+                  Your name, contact details and address are used only to make, deliver and support
+                  this order. By placing it you agree to our{' '}
+                  <Link href="/terms">Terms of Sale</Link> and{' '}
+                  <Link href="/shipping-and-returns">Shipping &amp; Returns</Link>, and confirm you have
+                  read our <Link href="/privacy-policy">Privacy Policy</Link>.
+                </p>
+
                 <button type="button" onClick={handleProceedToPayment} disabled={loading} className={styles.primaryButton}>
                   {loading ? (
                     <><span className={styles.spinner} /> Processing order…</>

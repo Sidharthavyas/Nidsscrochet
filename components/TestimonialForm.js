@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useUser } from '@clerk/nextjs';
 import imageCompression from 'browser-image-compression';
 import { BadgeCheck, Check, ImagePlus, Star, X } from 'lucide-react';
@@ -301,6 +302,12 @@ export default function TestimonialForm() {
         {isSignedIn
           ? 'You’re signed in. If you ordered with this account, your review gets a Verified purchase badge.'
           : 'No account needed. Reviews appear after a quick check by Nidhi.'}
+      </p>
+      {/* Privacy notice: what becomes public and what stays private. */}
+      <p className={styles.formNote}>
+        The name you enter, your review and any photo you add are shown publicly on this site. Your order
+        number and email are only used to verify the purchase.{' '}
+        <Link href="/privacy-policy">Privacy Policy</Link>
       </p>
     </form>
   );

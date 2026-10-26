@@ -1,0 +1,51 @@
+// components/CookieConsent.js
+// Cookie choice banner, mounted once in _app.js. Shown until the visitor picks,
+// and again whenever "Cookie settings" in the footer is used. Accept and Reject
+// are equally prominent, as GDPR guidance and India's DPDP Act expect for a
+// free choice. The choice itself lives in lib/consent.js.
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import styles from '../styles/CookieConsent.module.css';
+import { OPEN_SETTINGS_EVENT, readConsent, saveConsent } from '../lib/consent';
+
+export default function CookieConsent() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    // Read after mount so server and client render the same HTML.
+    if (readConsent() === null) setOpen(true);
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_SETTINGS_EVENT, show);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, show);
+  }, []);
+
+  // Staff screens have no analytics and don't need the banner.
+  if (!open || router.pathname.startsWith('/admin')) return null;
+
+  const choose = (value) => {
+    saveConsent(value);
+    setOpen(false);
+  };
+
+  return (
+    <div className={styles.banner} role="dialog" aria-live="polite" aria-label="Cookie choices">
+      <p className={styles.text}>
+        We use cookies that keep your cart and login working. With your permission we also use
+        analytics cookies (Google Analytics and our own visit counter) to see which pieces people
+        like. No advertising cookies.{' '}
+        <Link href="/privacy-policy#cookies">Privacy &amp; cookies</Link>
+      </p>
+      <div className={styles.actions}>
+        <button type="button" className={styles.button} onClick={() => choose('denied')}>
+          Reject analytics
+        </button>
+        <button type="button" className={styles.button} onClick={() => choose('granted')}>
+          Accept analytics
+        </button>
+      </div>
+    </div>
+  );
+}

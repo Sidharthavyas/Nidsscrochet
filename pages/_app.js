@@ -3,13 +3,17 @@ import { Poppins } from 'next/font/google';
 import Script from 'next/script';
 import Head from 'next/head';
 import { Analytics } from "@vercel/analytics/react";
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ClerkProvider } from '@clerk/nextjs';
 import { CartProvider } from '@/context/CartContext';
 import { ToastProvider } from '@/components/Toast';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
+import CookieConsent from '@/components/CookieConsent';
+import { CONSENT_EVENT, hasAnalyticsConsent } from '@/lib/consent';
+
+const GA_ID = 'G-09GH5HGWGX';
 
 const poppins = Poppins({
   weight: ['400', '500', '600', '700'],
@@ -131,6 +135,23 @@ const clerkAppearance = {
 export default function App({ Component, pageProps }) {
   const router = useRouter();
 
+  // Google Analytics only loads once the visitor accepts analytics cookies
+  // (components/CookieConsent.js). Withdrawing consent switches it off again.
+  const [gaAllowed, setGaAllowed] = useState(false);
+  useEffect(() => {
+    setGaAllowed(hasAnalyticsConsent());
+    const onChange = (event) => {
+      const granted = event.detail === 'granted';
+      setGaAllowed(granted);
+      window[`ga-disable-${GA_ID}`] = !granted;
+      if (typeof window.gtag === 'function') {
+        window.gtag('consent', 'update', { analytics_storage: granted ? 'granted' : 'denied' });
+      }
+    };
+    window.addEventListener(CONSENT_EVENT, onChange);
+    return () => window.removeEventListener(CONSENT_EVENT, onChange);
+  }, []);
+
   // Global safety: Reset body overflow on every route change
   // This prevents pages from getting "stuck" if a modal/lightbox leaks overflow:hidden
   useEffect(() => {
@@ -173,28 +194,41 @@ export default function App({ Component, pageProps }) {
           <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         </Head>
         <div className={poppins.className}>
-          {/* Google Analytics */}
+          {/* Google Analytics — only after analytics consent. Advertising
+              signals stay denied: the site runs no ads. */}
+          {gaAllowed && (
           <Script
-            src="https://www.googletagmanager.com/gtag/js?id=G-09GH5HGWGX"
+            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
             strategy="afterInteractive"
           />
+          )}
+          {gaAllowed && (
           <Script id="google-analytics" strategy="afterInteractive">
             {`
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
+              gtag('consent', 'default', {
+                analytics_storage: 'granted',
+                ad_storage: 'denied',
+                ad_user_data: 'denied',
+                ad_personalization: 'denied'
+              });
               gtag('js', new Date());
 
-              gtag('config', 'G-09GH5HGWGX', {
+              gtag('config', '${GA_ID}', {
                 page_path: window.location.pathname,
               });
             `}
           </Script>
-          {/* First-party analytics for the admin Overview tab (privacy-conscious, cookie-based) */}
+          )}
+          {/* First-party analytics for the admin Overview tab. Cookieless until
+              the visitor accepts analytics cookies (see lib/consent.js). */}
           <AnalyticsTracker />
           <Component {...pageProps} />
           {/* Floating "Chat with Nidhi" button — product pages had zero WhatsApp taps
               before this was mounted. Hidden on cart/checkout/admin (see component). */}
           <WhatsAppFloat />
+          <CookieConsent />
           {/* Drop /admin hits so Vercel's numbers line up with the admin Overview,
               which never counts internal screens. */}
           <Analytics beforeSend={(event) => (event.url.includes('/admin') ? null : event)} />

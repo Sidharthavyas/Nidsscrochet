@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Instagram, Mail, MessageCircle } from 'lucide-react';
 import styles from '../styles/HomePremium.module.css';
 import { WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../lib/contact';
+import { openCookieSettings } from '../lib/consent';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
@@ -27,7 +28,11 @@ export default function SiteFooter({ onHome = false }) {
           <Link href="/reviews">Customer reviews</Link>
           <Link href="/orders">My orders</Link>
           <Link href="/shipping-and-returns">Shipping &amp; returns</Link>
+          <Link href="/terms">Terms of Sale</Link>
           <Link href="/privacy-policy">Privacy</Link>
+          <button type="button" className={styles.footerTextButton} onClick={openCookieSettings}>
+            Cookie settings
+          </button>
         </div>
         <div className={styles.footerContact}>
           <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a>

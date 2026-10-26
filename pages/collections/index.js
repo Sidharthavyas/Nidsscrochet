@@ -167,7 +167,8 @@ export async function getStaticProps() {
       revalidate: 300,
     };
   } catch (error) {
+    // Throw so ISR keeps the last good page instead of caching an empty hub.
     console.error('collections hub error:', error);
-    return { props: { collections: [], totalProducts: 0 }, revalidate: 60 };
+    throw error;
   }
 }

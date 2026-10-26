@@ -1851,21 +1851,11 @@ export async function getStaticProps({ params }) {
       revalidate: 120,
     };
   } catch (err) {
+    // Re-throw instead of returning an error page: during ISR revalidation a
+    // thrown error keeps serving the last good HTML, whereas returned props
+    // would cache a 200 "Product Not Found" page (a soft 404 for Google).
+    // An uncached URL gets a 500, which crawlers retry rather than drop.
     console.error('Error fetching product:', err);
-    return {
-      props: {
-        error: 'Failed to load product',
-        product: null,
-        reviews: [],
-        relatedProducts: [],
-        storeReviews: [],
-        reviewStats: {
-          averageRating: 0,
-          reviewCount: 0,
-          distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
-        },
-      },
-      revalidate: 60,
-    };
+    throw err;
   }
 }

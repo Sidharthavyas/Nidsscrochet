@@ -155,16 +155,16 @@ export default function Home({ initialProducts, initialCategories, initialBanner
       .slice(0, 3);
   }, [categories, products]);
 
-  const under500 = useMemo(() => products.filter((product) => {
+  const under800 = useMemo(() => products.filter((product) => {
     const price = numericPrice(effectivePrice(product));
-    return price > 0 && price <= 500;
+    return price > 0 && price <= 800;
   }), [products]);
 
   const catalogueProducts = useMemo(() => {
     if (activeCategory === 'all') return products;
-    if (activeCategory === 'under-500') return under500;
+    if (activeCategory === 'under-800') return under800;
     return products.filter((product) => product.category === activeCategory);
-  }, [activeCategory, products, under500]);
+  }, [activeCategory, products, under800]);
 
   const handleAdd = (product) => {
     if (product.stock <= 0) return;
@@ -393,11 +393,11 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               />
             ))}
             <CategoryTile
-              title="Gifts under ₹500"
+              title="Gifts under ₹800"
               eyebrow="Tiny treasures"
-              image={productImage(under500[0]) || productImage(products[3])}
+              image={productImage(under800[0]) || productImage(products[3])}
               className={styles.categoryAccentTile}
-              href="/collections/gifts-under-500"
+              href="/collections/gifts-under-800"
             />
           </div>
         </section>
@@ -475,7 +475,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           <div className={styles.sectionHeadingRow}>
             <div>
               <p className={styles.sectionKicker}>The whole little world</p>
-              <h2>{activeCategory === 'all' ? 'All pieces.' : activeCategory === 'under-500' ? 'Gifts under ₹500.' : `${cleanCategoryName(activeCategory)}.`}</h2>
+              <h2>{activeCategory === 'all' ? 'All pieces.' : activeCategory === 'under-800' ? 'Gifts under ₹800.' : `${cleanCategoryName(activeCategory)}.`}</h2>
             </div>
             {activeCategory !== 'all' && <button type="button" className={styles.textLink} onClick={() => setActiveCategory('all')}>View everything <ArrowRight size={15} /></button>}
           </div>
@@ -574,15 +574,9 @@ export async function getStaticProps() {
       revalidate: 300,
     };
   } catch (error) {
+    // Throw so ISR keeps the last good homepage instead of caching one with an
+    // empty product grid and no collection links.
     console.error('getStaticProps error:', error);
-    return {
-      props: {
-        initialProducts: [],
-        initialCategories: [],
-        initialBanner: { text: '', active: false },
-        initialReviews: [],
-      },
-      revalidate: 60,
-    };
+    throw error;
   }
 }

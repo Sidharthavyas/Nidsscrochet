@@ -7,7 +7,7 @@ import mongoose from 'mongoose';
 import { verifyAdmin } from '../../lib/authMiddleware';
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
-import { sanitizeHTML } from '../../lib/security';
+import { sanitizeHTML, sanitizeText } from '../../lib/security';
 import { slugify } from '../../lib/slug';
 
 const unlinkFile = promisify(fs.unlink);
@@ -180,6 +180,11 @@ const hasField = (fields, key) => Object.prototype.hasOwnProperty.call(fields ||
 // The storefront renders these straight into the page, so strip markup here the
 // same way the categories route already does.
 const cleanText = (value, max) => sanitizeHTML(String(value ?? '')).trim().slice(0, max);
+// Name and description are only ever rendered through React / JSON-LD / XML
+// escaping, so store them as plain text. HTML-escaped storage showed "&amp;" in
+// titles and H1s. Category keeps the escaped form so it still matches the names
+// /api/categories stores.
+const cleanPlainText = (value, max) => sanitizeText(String(value ?? '')).trim().slice(0, max);
 
 const getImageFiles = (files) => {
   const images = files?.images;
@@ -512,8 +517,8 @@ export default async function handler(req, res) {
         }
         if (imageFiles.length > MAX_IMAGES) throw new ProductInputError(`Maximum ${MAX_IMAGES} images allowed`);
 
-        const name = cleanText(getFieldValue(fields.name), 100);
-        const description = cleanText(getFieldValue(fields.description), 500);
+        const name = cleanPlainText(getFieldValue(fields.name), 100);
+        const description = cleanPlainText(getFieldValue(fields.description), 500);
         const category = cleanText(getFieldValue(fields.category), 50);
         if (!category) throw new ProductInputError('Category is required');
         if (!name) throw new ProductInputError('Product name is required');
@@ -599,12 +604,12 @@ export default async function handler(req, res) {
           updates.category = category;
         }
         if (hasField(fields, 'name')) {
-          const name = cleanText(getFieldValue(fields.name), 100);
+          const name = cleanPlainText(getFieldValue(fields.name), 100);
           if (!name) throw new ProductInputError('Product name is required');
           updates.name = name;
         }
         if (hasField(fields, 'description')) {
-          const description = cleanText(getFieldValue(fields.description), 500);
+          const description = cleanPlainText(getFieldValue(fields.description), 500);
           if (!description) throw new ProductInputError('Description is required');
           updates.description = description;
         }

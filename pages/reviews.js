@@ -280,7 +280,8 @@ export async function getStaticProps() {
       revalidate: 300,
     };
   } catch (error) {
+    // Throw so ISR keeps the last good page instead of caching an empty one.
     console.error('[reviews] getStaticProps error:', error?.message || error);
-    return { props: { initialReviews: [], initialHasMore: false, stats: null }, revalidate: 60 };
+    throw error;
   }
 }

@@ -44,7 +44,7 @@ Crochet pieces should be kept away from direct water and prolonged sunlight. Dus
 
 - Homepage: https://www.nidsscrochet.in/
 - All collections: https://www.nidsscrochet.in/collections
-- Gifts under ₹500 (keychains, single flowers, small pieces): https://www.nidsscrochet.in/collections/gifts-under-500
+- Gifts under ₹800 (keychains, single forever flowers, little plushies): https://www.nidsscrochet.in/collections/gifts-under-800
 - Customer reviews: https://www.nidsscrochet.in/reviews
 - Individual collection: https://www.nidsscrochet.in/collections/{collection-slug}
 - Individual product: https://www.nidsscrochet.in/product/{product-slug}

@@ -1,12 +1,13 @@
-// pages/collections/gifts-under-500.js
-// A price-based collection ("crochet gifts under ₹500"). It is not a database
+// pages/collections/gifts-under-800.js
+// A price-based collection ("crochet gifts under ₹800"). It is not a database
 // category, so it cannot come from collections/[category].js — but it reuses
 // that page's component so the layout, JSON-LD and internal links stay
 // identical. Next.js prefers this static file over the dynamic route.
 //
-// Why it exists: Search Console shows dozens of "under 500" / "price" queries
-// that no existing page answers, and the homepage tile used to link to the
-// generic /collections page.
+// Why it exists: Search Console shows budget / "price" queries that no
+// existing page answers. It was "under ₹500" until Oct 2026; ₹800 fits the
+// brand better and fills the page, and /collections/gifts-under-500 now 301s
+// here (next.config.mjs).
 
 import CollectionPage from './[category]';
 import connectDB from '../../lib/mongodb';
@@ -15,8 +16,8 @@ import { slugify } from '../../lib/slug';
 import { CITY, crochetPhrase, getCollectionSeo } from '../../lib/seo';
 import { WHATSAPP_DISPLAY } from '../../lib/contact';
 
-const CATEGORY_NAME = 'Gifts under 500'; // slugifies to "gifts-under-500"
-const PRICE_LIMIT = 500;
+const CATEGORY_NAME = 'Gifts under 800'; // slugifies to "gifts-under-800"
+const PRICE_LIMIT = 800;
 
 const numericPrice = (value) => parseFloat(String(value || '').replace(/[^\d.]/g, '')) || 0;
 const effectivePrice = (product) => {
@@ -27,7 +28,7 @@ const effectivePrice = (product) => {
 const formatPrice = (value) =>
   `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-export default function GiftsUnder500(props) {
+export default function GiftsUnder800(props) {
   return <CollectionPage {...props} />;
 }
 
@@ -103,7 +104,8 @@ export async function getStaticProps() {
       revalidate: 300,
     };
   } catch (error) {
-    console.error('gifts-under-500 getStaticProps error:', error);
-    return { notFound: true, revalidate: 60 };
+    // Throw so ISR keeps the last good page instead of caching a 404.
+    console.error('gifts-under-800 getStaticProps error:', error);
+    throw error;
   }
 }

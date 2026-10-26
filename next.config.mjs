@@ -61,6 +61,18 @@ const nextConfig = {
   // PoweredByHeader disabled for security
   poweredByHeader: false,
 
+  // Retired URLs. permanent: true sends a 308, which passes ranking signals on.
+  async redirects() {
+    return [
+      {
+        // The price collection moved from ₹500 to ₹800 in Oct 2026.
+        source: '/collections/gifts-under-500',
+        destination: '/collections/gifts-under-800',
+        permanent: true,
+      },
+    ];
+  },
+
   // Security Headers
   async headers() {
     return [

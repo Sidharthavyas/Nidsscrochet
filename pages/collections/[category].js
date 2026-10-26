@@ -419,7 +419,10 @@ export async function getStaticProps({ params }) {
       revalidate: 300,
     };
   } catch (error) {
+    // Throw rather than return notFound: during ISR revalidation a thrown error
+    // keeps serving the last good page, while notFound would turn a ranking
+    // collection into a 404 over a transient database failure.
     console.error('collections getStaticProps error:', error);
-    return { notFound: true, revalidate: 60 };
+    throw error;
   }
 }

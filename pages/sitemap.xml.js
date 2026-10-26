@@ -71,7 +71,7 @@ function generateSitemap(products) {
       priority: '0.9',
     }),
     urlEntry({
-      loc: `${SITE_URL}/collections/gifts-under-500`,
+      loc: `${SITE_URL}/collections/gifts-under-800`,
       lastmod: latestProductUpdate,
       changefreq: 'weekly',
       priority: '0.8',
@@ -142,23 +142,14 @@ export async function getServerSideProps({ res }) {
   } catch (error) {
     console.error('Sitemap generation error:', error);
 
-    const fallbackSitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${SITE_URL}/</loc>
-  </url>
-  <url>
-    <loc>${SITE_URL}/collections</loc>
-  </url>
-  <url>
-    <loc>${SITE_URL}/privacy-policy</loc>
-  </url>
-</urlset>`;
-
-    res.statusCode = 200;
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=300');
-    res.end(fallbackSitemap);
+    // 503 + Retry-After tells crawlers to come back later. A 200 with a
+    // three-URL fallback would read as "the site shrank" and is never cached
+    // at the edge, so the next request rebuilds the full sitemap.
+    res.statusCode = 503;
+    res.setHeader('Retry-After', '3600');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end('Sitemap temporarily unavailable');
 
     return { props: {} };
   }

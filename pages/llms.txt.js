@@ -70,6 +70,7 @@ function buildLlmsTxt(products) {
 - **Location:** Mumbai, Maharashtra, India
 - **Website:** ${SITE_URL}
 - **Instagram:** https://www.instagram.com/Nidsscrochet
+- **YouTube:** https://www.youtube.com/@nidsscrochet
 - **WhatsApp / phone:** ${WHATSAPP_DISPLAY}
 - **Email:** business@nidsscrochet.in
 - **Ships to:** All of India through website checkout; other countries on request through WhatsApp

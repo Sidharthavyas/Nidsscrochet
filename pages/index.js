@@ -249,7 +249,12 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           addressRegion: 'Maharashtra',
           addressCountry: 'IN',
         },
-        sameAs: [INSTAGRAM_URL],
+        // Official profiles, as clean URLs (no share-tracking parameters), so
+        // search engines and AI assistants can tie them to this business.
+        sameAs: [
+          'https://www.instagram.com/nidsscrochet/',
+          'https://www.youtube.com/@nidsscrochet',
+        ],
         contactPoint: [
           {
             '@type': 'ContactPoint',

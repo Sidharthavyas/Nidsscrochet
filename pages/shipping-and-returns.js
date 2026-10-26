@@ -16,6 +16,7 @@ import { safeJsonLd } from '../lib/jsonLd';
 import { SITE_URL } from '../lib/slug';
 import {
   DAMAGE_REPORT_HOURS,
+  INTERNATIONAL_ORDER_SENTENCE,
   POLICY_URL,
   SHIPPING_RATES_SENTENCE,
   TRANSIT_DAYS,
@@ -42,7 +43,7 @@ const FAQS = [
   },
   {
     q: 'Do you ship outside India?',
-    a: `Yes, international orders are arranged on WhatsApp. Message Nidhi at ${WHATSAPP_DISPLAY} with the piece you want and your country, and she will confirm the shipping cost before you pay. Website checkout currently delivers within India only.`,
+    a: INTERNATIONAL_ORDER_SENTENCE,
   },
 ];
 

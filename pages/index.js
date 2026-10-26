@@ -31,6 +31,7 @@ import Review from '../models/Review';
 import Testimonial from '../models/Testimonial';
 import { MAX_FEATURED_TESTIMONIALS, toPublicTestimonial } from '../lib/testimonials';
 import { safeJsonLd } from '../lib/jsonLd';
+import { INTERNATIONAL_COUNTRY_CODES, INTERNATIONAL_ORDER_SENTENCE, POLICY_URL } from '../lib/policy';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
@@ -190,6 +191,10 @@ export default function Home({ initialProducts, initialCategories, initialBanner
       a: 'Yes, Nidsscrochet ships pan-India from Mumbai. Shipping is ₹80 on orders below ₹500, ₹50 between ₹500 and ₹799, and free from ₹800. Some pieces are marked free shipping regardless of order value.',
     },
     {
+      q: 'Do you ship crochet gifts outside India?',
+      a: INTERNATIONAL_ORDER_SENTENCE,
+    },
+    {
       q: 'Can I request a custom crochet design?',
       a: 'Yes. Send your idea, a reference image, colour preferences and the occasion through WhatsApp or Instagram. Nidhi confirms the design, price and timeline before you order. Custom pieces usually need 7 to 14 days to make.',
     },
@@ -203,7 +208,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     },
     {
       q: 'What is Nidsscrochet?',
-      a: 'Nidsscrochet is a handmade crochet studio founded in 2023 by Nidhi Tripathi in Mumbai, India. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India.',
+      a: 'Nidsscrochet is a handmade crochet studio founded in 2023 by Nidhi Tripathi in Mumbai, India. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India and international orders arranged on WhatsApp.',
     },
   ];
 
@@ -229,7 +234,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           height: 512,
         },
         description:
-          'Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2023 by Nidhi Tripathi. It makes crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, delivered across India.',
+          'Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2023 by Nidhi Tripathi. It makes crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, delivered across India, with international orders arranged on WhatsApp.',
         foundingDate: '2023',
         founder: {
           '@type': 'Person',
@@ -252,6 +257,16 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             contactType: 'customer service',
             areaServed: 'IN',
             availableLanguage: ['English', 'Hindi'],
+          },
+          {
+            // International orders are taken on WhatsApp (see lib/policy.js).
+            '@type': 'ContactPoint',
+            telephone: PHONE_SCHEMA,
+            contactType: 'sales',
+            name: 'International orders on WhatsApp',
+            url: POLICY_URL,
+            areaServed: INTERNATIONAL_COUNTRY_CODES,
+            availableLanguage: ['English'],
           },
         ],
       },

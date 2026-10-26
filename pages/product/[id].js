@@ -41,7 +41,7 @@ import {
   productSeoTitle,
 } from '../../lib/seo';
 import { safeJsonLd } from '../../lib/jsonLd';
-import { merchantReturnPolicySchema } from '../../lib/policy';
+import { INTERNATIONAL_ORDER_SENTENCE, merchantReturnPolicySchema } from '../../lib/policy';
 
 const moneyNumber = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
 const formatMoney = (value) => `₹${moneyNumber(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -668,6 +668,10 @@ const handleBuyNow = useCallback(() => {
     {
       q: `How long does delivery take within India?`,
       a: `Each piece is crocheted to order by hand and dispatched in ${lead.min}–${lead.max} working days, then typically arrives in 3–7 days depending on your city. Nidsscrochet ships pan-India from Mumbai. Need it by a date? Message Nidhi on WhatsApp before ordering.`,
+    },
+    {
+      q: `Can I order the ${product.name} from outside India?`,
+      a: INTERNATIONAL_ORDER_SENTENCE,
     },
     {
       q: `Can I get the ${product.name} in different colours?`,

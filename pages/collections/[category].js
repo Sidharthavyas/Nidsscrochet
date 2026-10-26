@@ -30,6 +30,7 @@ import {
   whatsappUrl,
 } from '../../lib/contact';
 import { safeJsonLd } from '../../lib/jsonLd';
+import { INTERNATIONAL_ORDER_SENTENCE } from '../../lib/policy';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 
@@ -397,6 +398,10 @@ export async function getStaticProps({ params }) {
       {
         q: `Do you deliver ${crochetPhrase(lower)} in ${CITY} and across India?`,
         a: `Yes. Every piece is crocheted to order and dispatched from ${CITY} in 7 to 14 working days, then usually arrives in 3 to 7 days anywhere in India. Need it by a date? Message Nidhi on WhatsApp before ordering and she will confirm.`,
+      },
+      {
+        q: `Can I order ${crochetPhrase(lower)} from outside India?`,
+        a: INTERNATIONAL_ORDER_SENTENCE,
       },
       {
         q: `How do I care for a ${crochetPhrase(singular)}?`,

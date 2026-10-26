@@ -9,6 +9,7 @@ import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
 import { sanitizeHTML, sanitizeText } from '../../lib/security';
 import { slugify } from '../../lib/slug';
+import { pingIndexNow } from '../../lib/indexnow';
 
 const unlinkFile = promisify(fs.unlink);
 const MAX_IMAGES = 5;
@@ -332,13 +333,15 @@ async function revalidateStorefront(res, { product, categories = [] } = {}) {
     if (categorySlug) paths.add(`/collections/${categorySlug}`);
   });
 
-  const revalidateAll = Promise.all(
-    [...paths].map((path) => Promise.resolve()
+  const revalidateAll = Promise.all([
+    ...[...paths].map((path) => Promise.resolve()
       .then(() => res.revalidate(path))
       .catch((error) => {
         console.warn(`[products] Revalidation failed for ${path}:`, error?.message || error);
-      }))
-  );
+      })),
+    // Tell Bing / IndexNow the same pages changed (never throws, 3 s cap).
+    pingIndexNow([...paths]),
+  ]);
 
   // Never let cache warming hold the admin's response hostage.
   await Promise.race([

@@ -98,6 +98,36 @@ export default async function handler(req, res) {
       }
     }
 
+    // Bulk reorder: { orders: [{ id, order }, …] } saved in one write and one
+    // revalidation pass. One PUT per category used to stop part-way through
+    // when a single request was slow, leaving the order half-saved.
+    if (method === 'PATCH') {
+      try {
+        const orders = req.body?.orders;
+        if (!Array.isArray(orders) || orders.length === 0 || orders.length > 200) {
+          throw new Error('orders must be a non-empty list');
+        }
+        const operations = orders.map((item) => {
+          if (!mongoose.Types.ObjectId.isValid(String(item?.id || ''))) throw new Error('Valid category ID is required');
+          return {
+            updateOne: {
+              filter: { _id: item.id },
+              update: { $set: { order: normalizeOrder(item.order) } },
+            },
+          };
+        });
+
+        const result = await Category.bulkWrite(operations, { ordered: true });
+        if (result.matchedCount !== operations.length) {
+          return res.status(404).json({ success: false, message: 'Some categories no longer exist — refresh and try again' });
+        }
+        await revalidateCategoryPages(res);
+        return res.status(200).json({ success: true, message: 'Category order updated' });
+      } catch (error) {
+        return res.status(400).json({ success: false, message: error.message || 'Invalid category order' });
+      }
+    }
+
     if (method === 'DELETE') {
       const { id } = query;
       if (!mongoose.Types.ObjectId.isValid(String(id || ''))) return res.status(400).json({ success: false, message: 'Valid category ID is required' });
@@ -107,7 +137,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, message: 'Category deleted successfully', data: category });
     }
 
-    res.setHeader('Allow', ['GET', 'POST', 'PUT', 'DELETE']);
+    res.setHeader('Allow', ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
     return res.status(405).json({ success: false, message: `Method ${method} not allowed` });
   } catch (error) {
     console.error('[categories] Error:', error?.message || error);

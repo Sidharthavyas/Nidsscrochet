@@ -34,8 +34,6 @@ import {
   Boxes,
   CalendarDays,
   Check,
-  ChevronDown,
-  ChevronUp,
   CircleDollarSign,
   CreditCard,
   Download,
@@ -753,36 +751,35 @@ function AdminDashboard() {
 
   const handleCategorySubmit = async (e) => {
     e.preventDefault();
+    const isEdit = Boolean(editingCategoryId);
+    const order = Number.isInteger(categoryFormData.order) ? categoryFormData.order : 0;
 
     try {
 
       const response = await fetch('/api/categories', {
-        method: 'POST',
+        method: isEdit ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...categoryFormData,
-          icon: categoryFormData.icon?.trim() || '🎨',
-        }),
+        body: JSON.stringify(
+          isEdit
+            ? { id: editingCategoryId, icon: categoryFormData.icon?.trim() || '🎨', order }
+            : { ...categoryFormData, order, icon: categoryFormData.icon?.trim() || '🎨' }
+        ),
       });
 
       const data = await response.json();
 
       if (data.success) {
-        setMessage({ type: 'success', text: '✓ Category added successfully!' });
-        setCategoryFormData({ name: '', icon: '', order: 0 });
+        setMessage({ type: 'success', text: isEdit ? '✓ Category updated' : '✓ Category added successfully!' });
         fetchCategories();
-
-        setTimeout(() => {
-          setShowCategoryForm(false);
-          setMessage({ type: '', text: '' });
-        }, 2000);
+        closeCategoryForm();
+        setTimeout(() => setMessage({ type: '', text: '' }), 2000);
       } else {
-        setMessage({ type: 'error', text: data.message || 'Failed to add category' });
+        setMessage({ type: 'error', text: data.message || (isEdit ? 'Failed to update category' : 'Failed to add category') });
       }
     } catch (error) {
-      setMessage({ type: 'error', text: 'Error adding category' });
+      setMessage({ type: 'error', text: isEdit ? 'Error updating category' : 'Error adding category' });
     }
   };
 
@@ -832,40 +829,63 @@ function AdminDashboard() {
     }
   };
 
-  // Move a category one place up or down. The list is renumbered 10, 20, 30…
-  // so ties and gaps in the old `order` values can't make a move a no-op, and
-  // only categories whose number actually changed are saved. Each save
-  // revalidates the homepage, whose tiles show the first three categories.
-  const [reorderingCategories, setReorderingCategories] = useState(false);
-  const handleMoveCategory = async (index, direction) => {
-    const target = index + direction;
-    if (reorderingCategories || target < 0 || target >= categories.length) return;
+  // Order numbers typed into the category cards, keyed by category id. Nothing
+  // is saved until "Save order", which sends every number in one request so
+  // the order can never end up half-saved. The homepage tiles show the first
+  // three categories that have products, and the API revalidates it.
+  const [categoryOrderDrafts, setCategoryOrderDrafts] = useState({});
+  const [savingCategoryOrder, setSavingCategoryOrder] = useState(false);
+  const categoryOrderDirty = categories.some(
+    (category) => categoryOrderDrafts[category._id] !== undefined
+      && Number(categoryOrderDrafts[category._id]) !== category.order
+  );
 
-    const reordered = [...categories];
-    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
-    const changed = reordered
-      .map((category, position) => ({ _id: category._id, previous: category.order, order: (position + 1) * 10 }))
-      .filter((category) => category.order !== category.previous);
+  const handleSaveCategoryOrder = async () => {
+    const orders = categories.map((category) => ({
+      id: category._id,
+      order: categoryOrderDrafts[category._id] !== undefined
+        ? Number(categoryOrderDrafts[category._id])
+        : category.order,
+    }));
+    if (orders.some((item) => !Number.isInteger(item.order) || item.order < 0)) {
+      setMessage({ type: 'error', text: 'Order must be a whole number, 0 or more' });
+      return;
+    }
 
-    setReorderingCategories(true);
+    setSavingCategoryOrder(true);
     try {
-      for (const category of changed) {
-        const response = await fetch('/api/categories', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: category._id, order: category.order }),
-        });
-        const data = await response.json();
-        if (!data.success) throw new Error(data.message || 'Reorder failed');
-      }
+      const response = await fetch('/api/categories', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orders }),
+      });
+      const data = await response.json();
+      if (!data.success) throw new Error(data.message || 'Could not save the order');
+      setCategoryOrderDrafts({});
       setMessage({ type: 'success', text: '✓ Category order saved — the homepage updates within a minute' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     } catch (error) {
-      setMessage({ type: 'error', text: error.message || 'Error reordering categories' });
+      setMessage({ type: 'error', text: error.message || 'Error saving category order' });
     } finally {
       await fetchCategories();
-      setReorderingCategories(false);
+      setSavingCategoryOrder(false);
     }
+  };
+
+  // Edit reuses the "Add category" form. The name is locked: products point at
+  // their category by name and the collection URL is built from it, so a rename
+  // here would empty the collection and break a URL Google has indexed.
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const startEditCategory = (category) => {
+    setEditingCategoryId(category._id);
+    setCategoryFormData({ name: category.name, icon: category.icon || '', order: category.order });
+    setShowCategoryForm(true);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const closeCategoryForm = () => {
+    setShowCategoryForm(false);
+    setEditingCategoryId(null);
+    setCategoryFormData({ name: '', icon: '', order: 0 });
   };
 
   const handleLogout = async () => {
@@ -1573,7 +1593,7 @@ function AdminDashboard() {
 
               <div className={styles.sectionActions}>
                 <motion.button
-                  onClick={() => setShowCategoryForm(!showCategoryForm)}
+                  onClick={() => (showCategoryForm ? closeCategoryForm() : setShowCategoryForm(true))}
                   className={styles.addBtn}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
@@ -1589,8 +1609,8 @@ function AdminDashboard() {
                   animate={{ opacity: 1, y: 0 }}
                 >
                   <div className={styles.formHeading}>
-                    <span className={styles.sectionEyebrow}>New collection</span>
-                    <h2>Add category</h2>
+                    <span className={styles.sectionEyebrow}>{editingCategoryId ? 'Edit collection' : 'New collection'}</span>
+                    <h2>{editingCategoryId ? `Edit ${categoryFormData.name}` : 'Add category'}</h2>
                   </div>
                   <form onSubmit={handleCategorySubmit} className={styles.categoryForm}>
                     <div className={styles.formRow}>
@@ -1603,7 +1623,11 @@ function AdminDashboard() {
                           onChange={handleCategoryInputChange}
                           placeholder="e.g., Flowers"
                           required
+                          disabled={Boolean(editingCategoryId)}
                         />
+                        {editingCategoryId && (
+                          <small>Names can&apos;t be changed here — products and the collection&apos;s web address depend on it.</small>
+                        )}
                       </div>
 
                       <div className={styles.formGroup}>
@@ -1637,7 +1661,7 @@ function AdminDashboard() {
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                     >
-                      <Save size={15} /> Save category
+                      <Save size={15} /> {editingCategoryId ? 'Save changes' : 'Save category'}
                     </motion.button>
                   </form>
                 </motion.div>
@@ -1648,8 +1672,28 @@ function AdminDashboard() {
                   <div>
                     <span className={styles.sectionEyebrow}>Storefront groups</span>
                     <h2>All categories</h2>
-                    <p className={styles.categorySlug}>Use the arrows to reorder. The first three with products appear as tiles on the homepage.</p>
+                    <p className={styles.categorySlug}>Type an order number on each card (lower comes first), then press Save order. The first three with products appear as tiles on the homepage.</p>
                   </div>
+                  {categoryOrderDirty && (
+                    <div className={styles.categoryOrderBar}>
+                      <button
+                        type="button"
+                        className={styles.cancelBtn}
+                        onClick={() => setCategoryOrderDrafts({})}
+                        disabled={savingCategoryOrder}
+                      >
+                        Reset
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.addBtn}
+                        onClick={handleSaveCategoryOrder}
+                        disabled={savingCategoryOrder}
+                      >
+                        <Save size={15} /> {savingCategoryOrder ? 'Saving…' : 'Save order'}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {categories.length === 0 ? (
@@ -1669,29 +1713,33 @@ function AdminDashboard() {
                         <div className={styles.categoryIcon}>{category.icon}</div>
                         <div className={styles.categoryInfo}>
                           <h3>{category.name}</h3>
-                          <p>Order: {category.order}</p>
+                          <label className={styles.categoryOrderField}>
+                            Order
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              inputMode="numeric"
+                              value={categoryOrderDrafts[category._id] ?? category.order}
+                              onChange={(event) => setCategoryOrderDrafts((drafts) => ({
+                                ...drafts,
+                                [category._id]: event.target.value,
+                              }))}
+                              disabled={savingCategoryOrder}
+                              aria-label={`Order for ${category.name}`}
+                            />
+                          </label>
                           <p className={styles.categorySlug}>/{category.slug}</p>
                         </div>
                         <div className={styles.categoryActions}>
                           <button
                             type="button"
-                            onClick={() => handleMoveCategory(index, -1)}
+                            onClick={() => startEditCategory(category)}
                             className={styles.moveBtnSmall}
-                            disabled={index === 0 || reorderingCategories}
-                            aria-label={`Move ${category.name} up`}
-                            title="Move up"
+                            aria-label={`Edit ${category.name}`}
+                            title="Edit"
                           >
-                            <ChevronUp size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleMoveCategory(index, 1)}
-                            className={styles.moveBtnSmall}
-                            disabled={index === categories.length - 1 || reorderingCategories}
-                            aria-label={`Move ${category.name} down`}
-                            title="Move down"
-                          >
-                            <ChevronDown size={15} />
+                            <Pencil size={15} />
                           </button>
                           <motion.button
                             onClick={() => handleDeleteCategory(category._id)}

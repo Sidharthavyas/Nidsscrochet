@@ -728,7 +728,7 @@ const handleBuyNow = useCallback(() => {
   return (
     <>
       <Head>
-        <title>{productSeoTitle(product, collectionSeo)}</title>
+        <title>{productSeoTitle(product, collectionSeo, formatMoney(effectivePrice(product)))}</title>
 
         <meta
           name="description"

@@ -787,9 +787,9 @@ export default function PrivacyPolicy() {
                       <td>Your account</td>
                     </tr>
                     <tr>
-                      <td>Orders, invoices and payment IDs</td>
+                      <td>Orders and payment IDs</td>
                       <td>At least 7 years</td>
-                      <td>Tax (GST), accounting and consumer-dispute requirements</td>
+                      <td>Tax, accounting and consumer-dispute requirements</td>
                     </tr>
                     <tr>
                       <td>Reviews and testimonials</td>

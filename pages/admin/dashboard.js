@@ -34,6 +34,8 @@ import {
   Boxes,
   CalendarDays,
   Check,
+  ChevronDown,
+  ChevronUp,
   CircleDollarSign,
   CreditCard,
   Download,
@@ -830,6 +832,42 @@ function AdminDashboard() {
     }
   };
 
+  // Move a category one place up or down. The list is renumbered 10, 20, 30…
+  // so ties and gaps in the old `order` values can't make a move a no-op, and
+  // only categories whose number actually changed are saved. Each save
+  // revalidates the homepage, whose tiles show the first three categories.
+  const [reorderingCategories, setReorderingCategories] = useState(false);
+  const handleMoveCategory = async (index, direction) => {
+    const target = index + direction;
+    if (reorderingCategories || target < 0 || target >= categories.length) return;
+
+    const reordered = [...categories];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    const changed = reordered
+      .map((category, position) => ({ _id: category._id, previous: category.order, order: (position + 1) * 10 }))
+      .filter((category) => category.order !== category.previous);
+
+    setReorderingCategories(true);
+    try {
+      for (const category of changed) {
+        const response = await fetch('/api/categories', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: category._id, order: category.order }),
+        });
+        const data = await response.json();
+        if (!data.success) throw new Error(data.message || 'Reorder failed');
+      }
+      setMessage({ type: 'success', text: '✓ Category order saved — the homepage updates within a minute' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message || 'Error reordering categories' });
+    } finally {
+      await fetchCategories();
+      setReorderingCategories(false);
+    }
+  };
+
   const handleLogout = async () => {
     try { await fetch('/api/auth', { method: 'DELETE' }); } catch (_) {}
     router.push('/admin');
@@ -1610,6 +1648,7 @@ function AdminDashboard() {
                   <div>
                     <span className={styles.sectionEyebrow}>Storefront groups</span>
                     <h2>All categories</h2>
+                    <p className={styles.categorySlug}>Use the arrows to reorder. The first three with products appear as tiles on the homepage.</p>
                   </div>
                 </div>
 
@@ -1634,6 +1673,26 @@ function AdminDashboard() {
                           <p className={styles.categorySlug}>/{category.slug}</p>
                         </div>
                         <div className={styles.categoryActions}>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveCategory(index, -1)}
+                            className={styles.moveBtnSmall}
+                            disabled={index === 0 || reorderingCategories}
+                            aria-label={`Move ${category.name} up`}
+                            title="Move up"
+                          >
+                            <ChevronUp size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveCategory(index, 1)}
+                            className={styles.moveBtnSmall}
+                            disabled={index === categories.length - 1 || reorderingCategories}
+                            aria-label={`Move ${category.name} down`}
+                            title="Move down"
+                          >
+                            <ChevronDown size={15} />
+                          </button>
                           <motion.button
                             onClick={() => handleDeleteCategory(category._id)}
                             className={styles.deleteBtnSmall}

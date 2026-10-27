@@ -12,12 +12,18 @@ import { OPEN_SETTINGS_EVENT, readConsent, saveConsent } from '../lib/consent';
 
 export default function CookieConsent() {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  // Rendered on the server so new visitors see it in the first paint. For
+  // visitors who already chose, an inline script in _document.js marks <html>
+  // with data-consent="set" and CSS hides the banner before it is painted;
+  // after hydration it is removed from the DOM here.
+  const [open, setOpen] = useState(true);
 
   useEffect(() => {
-    // Read after mount so server and client render the same HTML.
-    if (readConsent() === null) setOpen(true);
-    const show = () => setOpen(true);
+    if (readConsent() !== null) setOpen(false);
+    const show = () => {
+      document.documentElement.removeAttribute('data-consent');
+      setOpen(true);
+    };
     window.addEventListener(OPEN_SETTINGS_EVENT, show);
     return () => window.removeEventListener(OPEN_SETTINGS_EVENT, show);
   }, []);

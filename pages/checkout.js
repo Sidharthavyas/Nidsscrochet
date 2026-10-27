@@ -3,6 +3,7 @@ import { useCart } from '@/context/CartContext';
 import { useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
+import Script from 'next/script';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -19,7 +20,8 @@ import {
 } from 'lucide-react';
 import styles from '../styles/Checkout.module.css';
 
-// Helper: wait for Razorpay SDK to be available (loaded async in _document.js)
+// Helper: wait for the Razorpay SDK, which is loaded only on this page (see the
+// <Script> below) so the rest of the site doesn't download it.
 function loadRazorpaySDK() {
   return new Promise((resolve, reject) => {
     if (window.Razorpay) return resolve();
@@ -362,6 +364,7 @@ export default function Checkout() {
 
   return (
     <>
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       <Head>
         <title>Secure Checkout | Nidsscrochet</title>
         <meta name="description" content="Complete your Nidsscrochet order with secure online payment or cash on delivery where available." />

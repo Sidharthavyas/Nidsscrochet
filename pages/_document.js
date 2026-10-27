@@ -41,8 +41,16 @@ export default function Document() {
         {/* PWA Manifest */}
         <link rel="manifest" href="/manifest.json" />
 
-        {/* Razorpay Checkout SDK */}
-        <script src="https://checkout.razorpay.com/v1/checkout.js" async />
+        {/* Before first paint: if the visitor already made a cookie choice, mark
+            <html> so the server-rendered cookie banner stays hidden (no flash).
+            New visitors get the banner in the first paint; rendering it only
+            after JavaScript made it the late "largest paint" on phones.
+            The Razorpay SDK now loads on /checkout only. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{var c=JSON.parse(localStorage.getItem('nidss_consent')||'null');if(c&&c.v===1)document.documentElement.setAttribute('data-consent','set')}catch(e){}",
+          }}
+        />
       </Head>
       <body>
 

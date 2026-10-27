@@ -1,3 +1,9 @@
+/* Hidden before first paint once a choice exists (attribute set by the inline
+   script in pages/_document.js and by saveConsent). */
+:global(html[data-consent='set']) .banner {
+  display: none;
+}
+
 /* Cookie choice banner. Sits above the WhatsApp button (z-index 900) and below
    modals and toasts (1000+). Both buttons share one style so neither choice is
    nudged. */

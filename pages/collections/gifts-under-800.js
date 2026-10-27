@@ -15,6 +15,7 @@ import Product from '../../models/Product';
 import { slugify } from '../../lib/slug';
 import { CITY, crochetPhrase, getCollectionSeo } from '../../lib/seo';
 import { WHATSAPP_DISPLAY } from '../../lib/contact';
+import { SHIPPING_RATES_SENTENCE } from '../../lib/shipping';
 
 const CATEGORY_NAME = 'Gifts under 800'; // slugifies to "gifts-under-800"
 const PRICE_LIMIT = 800;
@@ -81,7 +82,7 @@ export async function getStaticProps() {
         q: `How much do ${crochetPhrase(lower)} cost?`,
         a: `Everything on this page is ₹${PRICE_LIMIT} or less — currently from ${formatPrice(priceRange.min)} to ${formatPrice(
           priceRange.max
-        )}. Shipping is ₹80 under ₹500, ₹50 between ₹500 and ₹799, and free from ₹800.`,
+        )}. ${SHIPPING_RATES_SENTENCE}`,
       },
       {
         q: 'Are these gifts really handmade?',

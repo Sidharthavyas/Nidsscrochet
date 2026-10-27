@@ -32,7 +32,7 @@ import TestimonialCard from '@/components/TestimonialCard';
 import { toPublicTestimonial } from '../../lib/testimonials';
 import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
 import { PHONE_HREF, WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
-import { leadTimeFor } from '../../lib/shipping';
+import { leadTimeFor, SHIPPING_RATES_SENTENCE, tierShippingFor } from '../../lib/shipping';
 import {
   CITY,
   crochetPhrase,
@@ -662,7 +662,7 @@ const handleBuyNow = useCallback(() => {
           ? 'Shipping is free on this piece.'
           : product.shipping_charges > 0
             ? `Shipping is ₹${product.shipping_charges}.`
-            : 'Shipping is ₹80 under ₹500, ₹50 from ₹500 to ₹799, and free from ₹800.'
+            : SHIPPING_RATES_SENTENCE
       }`,
     },
     {
@@ -849,14 +849,10 @@ const handleBuyNow = useCallback(() => {
                       '@type': 'OfferShippingDetails',
                       shippingRate: {
                         '@type': 'MonetaryAmount',
-                        // Mirror lib/shipping.js: null means "use the tier", not "always ₹80".
+                        // null means "use the tier" (lib/shipping.js), not a fixed amount.
                         value:
                           product.shipping_charges ??
-                          (moneyNumber(effectivePrice(product)) < 500
-                            ? 80
-                            : moneyNumber(effectivePrice(product)) < 800
-                              ? 50
-                              : 0),
+                          tierShippingFor(moneyNumber(effectivePrice(product))),
                         currency: 'INR',
                       },
                       shippingDestination: {

@@ -1357,7 +1357,7 @@ function AdminDashboard() {
                             step="0.01"
                             placeholder="0 = Free Shipping"
                           />
-                          <small>Leave blank = auto tier (₹80/50/40/free). Set to 0 = always free for this product.</small>
+                          <small>Leave blank = auto tier (₹70 under ₹500, ₹60 up to ₹1,599, free from ₹1,600). Set to 0 = always free for this product.</small>
                         </div>
                       </div>
 

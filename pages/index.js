@@ -32,6 +32,7 @@ import Testimonial from '../models/Testimonial';
 import { MAX_FEATURED_TESTIMONIALS, toPublicTestimonial } from '../lib/testimonials';
 import { safeJsonLd } from '../lib/jsonLd';
 import { INTERNATIONAL_COUNTRY_CODES, INTERNATIONAL_ORDER_SENTENCE, POLICY_URL } from '../lib/policy';
+import { SHIPPING_RATES_SENTENCE } from '../lib/shipping';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
@@ -188,7 +189,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     },
     {
       q: 'Do you deliver across India?',
-      a: 'Yes, Nidsscrochet ships pan-India from Mumbai. Shipping is ₹80 on orders below ₹500, ₹50 between ₹500 and ₹799, and free from ₹800. Some pieces are marked free shipping regardless of order value.',
+      a: `Yes, Nidsscrochet ships pan-India from Mumbai. ${SHIPPING_RATES_SENTENCE} Some pieces are marked free shipping regardless of order value.`,
     },
     {
       q: 'Do you ship crochet gifts outside India?',

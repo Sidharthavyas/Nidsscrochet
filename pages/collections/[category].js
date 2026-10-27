@@ -31,6 +31,7 @@ import {
 } from '../../lib/contact';
 import { safeJsonLd } from '../../lib/jsonLd';
 import { INTERNATIONAL_ORDER_SENTENCE } from '../../lib/policy';
+import { SHIPPING_RATES_SENTENCE } from '../../lib/shipping';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 
@@ -385,7 +386,7 @@ export async function getStaticProps({ params }) {
         q: `How much do handmade ${crochetPhrase(lower)} cost in India?`,
         a: `${BRAND} ${crochetPhrase(lower)} range from ${formatPrice(priceRange.min)} to ${formatPrice(
           priceRange.max
-        )}. Pricing depends on size, yarn quantity and how many hours the piece takes to crochet. Shipping is ₹80 under ₹500, ₹50 between ₹500 and ₹799, and free from ₹800.`,
+        )}. Pricing depends on size, yarn quantity and how many hours the piece takes to crochet. ${SHIPPING_RATES_SENTENCE}`,
       },
       {
         q: `Are these ${crochetPhrase(lower)} really handmade?`,

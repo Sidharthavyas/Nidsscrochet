@@ -10,6 +10,7 @@ import Product from '../../models/Product';
 import { sanitizeHTML, sanitizeText } from '../../lib/security';
 import { slugify } from '../../lib/slug';
 import { pingIndexNow } from '../../lib/indexnow';
+import { ALLOWED_MAKING_DAYS } from '../../lib/shipping';
 
 const unlinkFile = promisify(fs.unlink);
 const MAX_IMAGES = 5;
@@ -248,6 +249,18 @@ function normalizeStock(value) {
     throw new ProductInputError('Stock must be a whole number between 0 and 99999');
   }
   return stock;
+}
+
+// Making time: '' clears it (site default 7–14 days); otherwise one of the
+// options the admin form offers (lib/shipping.js MAKING_TIME_OPTIONS).
+function normalizeMakingDays(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  const days = Number(raw);
+  if (!ALLOWED_MAKING_DAYS.includes(days)) {
+    throw new ProductInputError('Choose a making time from the list');
+  }
+  return days;
 }
 
 function normalizeShipping(value) {
@@ -555,6 +568,7 @@ export default async function handler(req, res) {
           stock,
           shipping_charges: shippingCharges,
           cod_available: getFieldValue(fields.cod_available) === 'true',
+          madeToOrderDays: normalizeMakingDays(getFieldValue(fields.madeToOrderDays)),
           active: true,
         });
 
@@ -620,6 +634,7 @@ export default async function handler(req, res) {
         if (hasField(fields, 'stock')) updates.stock = normalizeStock(getFieldValue(fields.stock));
         if (hasField(fields, 'shipping_charges')) updates.shipping_charges = normalizeShipping(getFieldValue(fields.shipping_charges));
         if (hasField(fields, 'cod_available')) updates.cod_available = getFieldValue(fields.cod_available) === 'true';
+        if (hasField(fields, 'madeToOrderDays')) updates.madeToOrderDays = normalizeMakingDays(getFieldValue(fields.madeToOrderDays));
         if (hasField(fields, 'active')) updates.active = getFieldValue(fields.active) === 'true';
 
         // Canonicalize legacy money values on every edit. This is what allows an

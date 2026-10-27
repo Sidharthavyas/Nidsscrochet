@@ -265,6 +265,7 @@
 .summaryPerks > div > span { display: flex; flex-direction: column; }
 .summaryPerks strong { color: var(--ink); font-size: .68rem; }
 .summaryPerks small { color: var(--muted); font-size: .59rem; }
+.summaryPerks small a { color: var(--rose-deep); font-weight: 600; text-decoration: underline; }
 
 .emptyCart {
   width: min(610px, calc(100% - 36px));

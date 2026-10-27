@@ -690,6 +690,7 @@ const handleBuyNow = useCallback(() => {
       : []),
   ];
   const whatsappCustomUrl = whatsappUrl(`Hi Nidhi! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`);
+  const whatsappUrgentUrl = whatsappUrl(`Hi Nidhi! I'd like the ${product.name}, but I need it by a specific date. Is that possible?`);
 
   const handleShare = async () => {
     const shareData = {
@@ -1261,6 +1262,18 @@ const handleBuyNow = useCallback(() => {
                 >
                   <MessageCircle size={16} />
                   <span><strong>Want custom colours or a variation?</strong> Ask Nidhi on WhatsApp</span>
+                </a>
+
+                {/* Every piece is handmade to order, so set expectations here and
+                    route rush requests to a person rather than promising them. */}
+                <a
+                  href={whatsappUrgentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.customHelpLink}
+                >
+                  <MessageCircle size={16} />
+                  <span><strong>Need it sooner or by a date?</strong> Each piece is handmade and takes {lead.text} to make. Message Nidhi before ordering and she&apos;ll tell you what&apos;s possible.</span>
                 </a>
               </div>
 

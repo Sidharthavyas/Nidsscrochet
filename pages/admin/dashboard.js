@@ -66,6 +66,7 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
+import { MAKING_TIME_OPTIONS } from '../../lib/shipping';
 
 const MAX_IMAGES = 5;
 // Vercel refuses request bodies over ~4.5 MB before the API route runs, and the
@@ -203,6 +204,7 @@ function AdminDashboard() {
     stock: '0',
     featured: false,
     shipping_charges: '',
+    madeToOrderDays: '',
     cod_available: false,
     active: true,
   });
@@ -579,6 +581,7 @@ function AdminDashboard() {
       shipping_charges: product.shipping_charges === null || product.shipping_charges === undefined
         ? ''
         : String(product.shipping_charges),
+      madeToOrderDays: product.madeToOrderDays ? String(product.madeToOrderDays) : '',
       cod_available: !!product.cod_available,
       active: product.active !== false,
     });
@@ -616,6 +619,7 @@ function AdminDashboard() {
       stock: '0',
       featured: false,
       shipping_charges: '',
+      madeToOrderDays: '',
       cod_available: false,
       active: true,
     });
@@ -678,6 +682,7 @@ function AdminDashboard() {
         formData.shipping_charges === '' ? '' : formData.shipping_charges
       );
       formDataToSend.append('cod_available', formData.cod_available);
+      formDataToSend.append('madeToOrderDays', formData.madeToOrderDays ?? '');
 
       // Compress in parallel, then check the combined size before sending so an
       // oversized payload fails here with a clear message rather than as an
@@ -1358,6 +1363,18 @@ function AdminDashboard() {
                             placeholder="0 = Free Shipping"
                           />
                           <small>Leave blank = auto tier (₹70 under ₹500, ₹60 up to ₹1,599, free from ₹1,600). Set to 0 = always free for this product.</small>
+                        </div>
+                      </div>
+
+                      <div className={styles.formRow}>
+                        <div className={styles.formGroup}>
+                          <label>Making time</label>
+                          <select name="madeToOrderDays" value={formData.madeToOrderDays ?? ''} onChange={handleInputChange}>
+                            {MAKING_TIME_OPTIONS.map((option) => (
+                              <option key={option.value} value={option.value}>{option.label}</option>
+                            ))}
+                          </select>
+                          <small>How long this piece takes before it is dispatched. Shown on the product page and sent to Google.</small>
                         </div>
                       </div>
 

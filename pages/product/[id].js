@@ -810,8 +810,10 @@ const handleBuyNow = useCallback(() => {
                   name: product.name,
                   description: product.description,
                   image: productImages,
-                  sku: product.slug || product._id,
-                  productID: product.slug || product._id,
+                  // The database id: always 24 characters (Google's sku limit
+                  // is 50; some slugs are longer) and never changes on rename.
+                  sku: String(product._id),
+                  productID: String(product._id),
                   brand: {
                     '@type': 'Brand',
                     name: 'Nidsscrochet',
@@ -832,6 +834,9 @@ const handleBuyNow = useCallback(() => {
                     priceCurrency: 'INR',
                     price:
                       String(moneyNumber(effectivePrice(product))),
+                    ...(product.updatedAt || product.createdAt
+                      ? { validFrom: new Date(product.updatedAt || product.createdAt).toISOString() }
+                      : {}),
                     priceValidUntil,
                     availability:
                       product.stock > 0

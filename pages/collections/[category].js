@@ -90,31 +90,15 @@ export default function CollectionPage({
           name: seo.h1,
           numberOfItems: count,
           itemListOrder: 'https://schema.org/ItemListOrderDescending',
+          // Links only. Nesting a partial Product + Offer here made Google count
+          // each piece a second time as an incomplete merchant listing (no
+          // description, shipping or returns); the full data lives on the
+          // product page, which is what Google's list-page guidance expects.
           itemListElement: products.map((product, index) => ({
             '@type': 'ListItem',
             position: index + 1,
             url: `${SITE_URL}${productPath(product)}`,
             name: product.name,
-            item: {
-              '@type': 'Product',
-              '@id': `${SITE_URL}${productPath(product)}#product`,
-              name: product.name,
-              url: `${SITE_URL}${productPath(product)}`,
-              category: title,
-              ...(productImage(product) ? { image: productImage(product) } : {}),
-              brand: { '@type': 'Brand', name: BRAND },
-              offers: {
-                '@type': 'Offer',
-                url: `${SITE_URL}${productPath(product)}`,
-                priceCurrency: 'INR',
-                price: String(numericPrice(effectivePrice(product)) || 0),
-                availability:
-                  product.stock > 0
-                    ? 'https://schema.org/InStock'
-                    : 'https://schema.org/OutOfStock',
-                itemCondition: 'https://schema.org/NewCondition',
-              },
-            },
           })),
         },
       },

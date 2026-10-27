@@ -382,15 +382,19 @@ export const CartProvider = ({ children }) => {
     }
   }, []);
 
+  // These helpers are called while rendering, so they read `state` directly.
+  // They used to read stateRef, which is only updated in an effect *after*
+  // render, so a page that rendered right after the bag loaded from storage
+  // (a refresh on /checkout) showed a ₹0 subtotal and stayed that way.
   const getCartTotal = useCallback(() => {
-    return stateRef.current.items.reduce((total, item) => {
+    return state.items.reduce((total, item) => {
       const price = parseFloat(String(item.price).replace(/[^\d.]/g, '')) || 0;
       return total + (price * item.quantity);
     }, 0);
-  }, []);
+  }, [state.items]);
 
 const getShippingTotal = useCallback(() => {
-  const items = stateRef.current.items;
+  const items = state.items;
   if (items.length === 0) return 0;
 
   const subtotal = items.reduce((total, item) => {
@@ -408,16 +412,16 @@ const getShippingTotal = useCallback(() => {
   }
 
   return computeShipping(items, subtotal - discount);
-}, [appliedCoupon]);
+}, [state.items, appliedCoupon]);
 
   const allItemsSupportCOD = useCallback(() => {
-    if (stateRef.current.items.length === 0) return false;
-    return stateRef.current.items.every(item => item.cod_available === true);
-  }, []);
+    if (state.items.length === 0) return false;
+    return state.items.every(item => item.cod_available === true);
+  }, [state.items]);
 
   const getCartCount = useCallback(() => {
-    return stateRef.current.items.reduce((count, item) => count + item.quantity, 0);
-  }, []);
+    return state.items.reduce((count, item) => count + item.quantity, 0);
+  }, [state.items]);
 
   const value = {
     items: state.items,

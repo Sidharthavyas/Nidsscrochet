@@ -225,7 +225,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         '@type': 'Organization',
         '@id': `${SITE_URL}#organization`,
         name: 'Nidsscrochet',
-        alternateName: ['Nids Crochet', 'Nidss Crochet'],
+        alternateName: ['Nidss Crochet', 'Nids Crochet', 'Nidsscrochet by Nidhi Tripathi', 'nidsscrochet.in'],
         url: `${SITE_URL}/`,
         logo: {
           '@type': 'ImageObject',
@@ -301,7 +301,11 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         '@type': 'WebSite',
         '@id': `${SITE_URL}#website`,
         url: `${SITE_URL}/`,
+        // Google reads name/alternateName here for the "site name" shown in
+        // results, and they help it treat "nidsscrochet" as a brand rather than
+        // a misspelling of "kids crochet".
         name: 'Nidsscrochet',
+        alternateName: ['Nidss Crochet', 'Nids Crochet', 'nidsscrochet.in'],
         publisher: { '@id': `${SITE_URL}#organization` },
         inLanguage: 'en-IN',
       },

@@ -37,7 +37,7 @@ function loadRazorpaySDK() {
 }
 
 export default function Checkout() {
-  const { items, getCartTotal, getShippingTotal, allItemsSupportCOD, clearCart, appliedCoupon } = useCart();
+  const { items, isHydrated, getCartTotal, getShippingTotal, allItemsSupportCOD, clearCart, appliedCoupon } = useCart();
   const { isLoaded, isSignedIn, user } = useUser();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -94,11 +94,13 @@ export default function Checkout() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, isSignedIn]);
 
+  // Wait until the bag has loaded from storage: on a refresh or a direct visit
+  // `items` is briefly empty, which used to bounce every shopper to /cart.
   useEffect(() => {
-    if (items.length === 0 && !loading) {
+    if (isHydrated && items.length === 0 && !loading) {
       router.push('/cart');
     }
-  }, [items.length, router, loading]);
+  }, [isHydrated, items.length, router, loading]);
 
   // ─── Save profile after successful order ────────────────────
   const saveUserProfile = async () => {
@@ -608,7 +610,7 @@ export default function Checkout() {
 
                 {/* Privacy notice shown before the order is placed (DPDP / GDPR
                     notice; Consumer Protection E-Commerce Rules terms). */}
-                <p className={styles.secureNote}>
+                <p className={styles.privacyNote}>
                   Your name, contact details and address are used only to make, deliver and support
                   this order. By placing it you agree to our{' '}
                   <Link href="/terms">Terms of Sale</Link> and{' '}

@@ -443,6 +443,20 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.privacyNote {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 0.67rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.privacyNote a {
+  color: var(--rose-deep);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .secureNote {
   display: flex;
   align-items: center;

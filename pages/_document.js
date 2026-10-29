@@ -18,6 +18,9 @@ export default function Document() {
         {/* Google Search Console */}
         <meta name="google-site-verification" content="googleaf9e83b16acc72ba" />
 
+        {/* Pinterest domain verification */}
+        <meta name="p:domain_verify" content="3c7d84a6d9ee7155eb2f39c0a7fd1e70" />
+
         {/* Theme & Tile */}
         <meta name="theme-color" content="#fffaf3" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#fffaf3" media="(prefers-color-scheme: dark)" />

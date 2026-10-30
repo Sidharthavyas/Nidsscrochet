@@ -154,7 +154,7 @@ export default function CollectionPage({
         />
       </Head>
 
-      <Navbar showSearch products={products} />
+      <Navbar />
 
       <main className={styles.page}>
         <nav className={styles.breadcrumbs} aria-label="Breadcrumb">

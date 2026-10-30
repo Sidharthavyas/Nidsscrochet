@@ -6,37 +6,39 @@ import { Menu, Search, UserRound, X } from 'lucide-react';
 import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from '@clerk/nextjs';
 import CartButton from '@/components/CartButton';
 import styles from '../styles/Navbar.module.css';
+import { searchProducts } from '../lib/search';
+import { loadSearchIndex } from '../lib/searchClient';
 
-const numericPrice = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
-const effectivePrice = (product) => {
-  const regular = numericPrice(product?.price);
-  const sale = numericPrice(product?.salePrice);
-  return sale > 0 && regular > 0 && sale < regular ? sale : regular;
-};
-const formatPrice = (value) => `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const formatPrice = (value) => `₹${(Number(value) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-export default function Navbar({ showSearch = false, products = [] }) {
+// Search covers the whole catalogue on every page: the index (lib/search.js)
+// is downloaded once, the first time search is opened or hovered, and every
+// keystroke after that is an in-memory lookup.
+export default function Navbar() {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchIndex, setSearchIndex] = useState(null);
+  const [indexStatus, setIndexStatus] = useState('idle'); // idle | loading | ready | error
+  const [activeIndex, setActiveIndex] = useState(-1);
   const searchRef = useRef(null);
   const inputRef = useRef(null);
 
-  const searchIndex = useMemo(() => products.map((product) => ({
-    id: product._id,
-    name: product.name,
-    category: product.category,
-    image: product.images?.[0] || product.image,
-    price: effectivePrice(product),
-    searchText: `${product.name || ''} ${product.category || ''} ${product.description || ''}`.toLowerCase(),
-  })), [products]);
+  const prepareSearch = () => {
+    if (searchIndex || indexStatus === 'loading') return;
+    setIndexStatus('loading');
+    loadSearchIndex()
+      .then((index) => { setSearchIndex(index); setIndexStatus('ready'); })
+      .catch(() => setIndexStatus('error'));
+  };
 
-  const matches = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return [];
-    return searchIndex.filter((item) => item.searchText.includes(query)).slice(0, 6);
-  }, [searchIndex, searchQuery]);
+  const matches = useMemo(
+    () => searchProducts(searchIndex, searchQuery, 6),
+    [searchIndex, searchQuery]
+  );
+
+  useEffect(() => { setActiveIndex(-1); }, [searchQuery]);
 
   useEffect(() => {
     const closeOnOutside = (event) => {
@@ -75,11 +77,32 @@ export default function Navbar({ showSearch = false, products = [] }) {
   };
 
   const toggleSearch = () => {
+    prepareSearch();
     setSearchOpen((open) => {
       const next = !open;
       if (next) window.setTimeout(() => inputRef.current?.focus(), 50);
       return next;
     });
+  };
+
+  const goToResults = () => {
+    const query = searchQuery.trim();
+    if (!query) return;
+    router.push(`/search?q=${encodeURIComponent(query)}`);
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === 'ArrowDown' && matches.length > 0) {
+      event.preventDefault();
+      setActiveIndex((i) => (i + 1) % matches.length);
+    } else if (event.key === 'ArrowUp' && matches.length > 0) {
+      event.preventDefault();
+      setActiveIndex((i) => (i <= 0 ? matches.length - 1 : i - 1));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (activeIndex >= 0 && matches[activeIndex]) router.push(matches[activeIndex].href);
+      else goToResults();
+    }
   };
 
   return (
@@ -104,51 +127,75 @@ export default function Navbar({ showSearch = false, products = [] }) {
           </Link>
 
           <div className={styles.actions}>
-            {showSearch && (
-              <div className={styles.searchWrap} ref={searchRef}>
-                <button type="button" className={styles.iconButton} onClick={toggleSearch} aria-label="Search products" aria-expanded={searchOpen}>
-                  {searchOpen ? <X size={18} /> : <Search size={18} />}
-                </button>
-                <AnimatePresence>
-                  {searchOpen && (
-                    <motion.div
-                      className={styles.searchPanel}
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.16 }}
-                    >
-                      <div className={styles.searchField}>
-                        <Search size={17} />
-                        <input
-                          ref={inputRef}
-                          value={searchQuery}
-                          onChange={(event) => setSearchQuery(event.target.value)}
-                          placeholder="Search flowers, plushies…"
-                          aria-label="Search products"
-                        />
+            <div className={styles.searchWrap} ref={searchRef} onMouseEnter={prepareSearch}>
+              <button type="button" className={styles.iconButton} onClick={toggleSearch} aria-label="Search products" aria-expanded={searchOpen}>
+                {searchOpen ? <X size={18} /> : <Search size={18} />}
+              </button>
+              <AnimatePresence>
+                {searchOpen && (
+                  <motion.div
+                    className={styles.searchPanel}
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    <div className={styles.searchField} role="search">
+                      <Search size={17} />
+                      <input
+                        ref={inputRef}
+                        type="search"
+                        value={searchQuery}
+                        onChange={(event) => setSearchQuery(event.target.value)}
+                        onKeyDown={handleSearchKeyDown}
+                        placeholder="Search bouquets, plushies, keychains…"
+                        aria-label="Search products"
+                        aria-controls="search-results"
+                        aria-activedescendant={activeIndex >= 0 ? `search-result-${activeIndex}` : undefined}
+                        autoComplete="off"
+                        enterKeyHint="search"
+                      />
+                    </div>
+                    {searchQuery.trim() && (
+                      <div className={styles.results} id="search-results" role="listbox">
+                        {indexStatus === 'loading' && !searchIndex ? (
+                          <div className={styles.noResults}>Loading pieces…</div>
+                        ) : indexStatus === 'error' && !searchIndex ? (
+                          <div className={styles.noResults}>Search is unavailable right now. Please try again.</div>
+                        ) : matches.length > 0 ? (
+                          <>
+                            {matches.map((item, index) => (
+                              <Link
+                                key={item.id}
+                                id={`search-result-${index}`}
+                                href={item.href}
+                                role="option"
+                                aria-selected={index === activeIndex}
+                                className={`${styles.resultItem} ${index === activeIndex ? styles.resultActive : ''}`}
+                              >
+                                <span className={styles.resultImage}>
+                                  {item.image ? <img src={item.image} alt="" loading="lazy" width="46" height="46" /> : null}
+                                </span>
+                                <span className={styles.resultCopy}>
+                                  <strong>{item.name}</strong>
+                                  <small>{item.category}{item.inStock ? '' : ' · Made to order'}</small>
+                                </span>
+                                <span className={styles.resultPrice}>{formatPrice(item.price)}</span>
+                              </Link>
+                            ))}
+                            <button type="button" className={styles.seeAll} onClick={goToResults}>
+                              See all results for &ldquo;{searchQuery.trim()}&rdquo;
+                            </button>
+                          </>
+                        ) : (
+                          <div className={styles.noResults}>No matching pieces yet. Try &ldquo;bouquet&rdquo;, &ldquo;plushie&rdquo; or &ldquo;keychain&rdquo;.</div>
+                        )}
                       </div>
-                      {searchQuery.trim() && (
-                        <div className={styles.results}>
-                          {matches.length > 0 ? matches.map((item) => (
-                            <Link key={item.id} href={`/product/${item.slug || item.id}`} className={styles.resultItem}>
-                              <span className={styles.resultImage}>
-                                {item.image ? <img src={item.image} alt="" /> : null}
-                              </span>
-                              <span className={styles.resultCopy}>
-                                <strong>{item.name}</strong>
-                                <small>{item.category}</small>
-                              </span>
-                              <span className={styles.resultPrice}>{formatPrice(item.price)}</span>
-                            </Link>
-                          )) : <div className={styles.noResults}>No matching pieces yet.</div>}
-                        </div>
-                      )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
             <SignedOut>
               <SignInButton mode="modal">
@@ -186,27 +233,6 @@ export default function Navbar({ showSearch = false, products = [] }) {
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
             >
-              {showSearch && (
-                <div className={styles.mobileSearch}>
-                  <Search size={17} />
-                  <input
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Search products"
-                    aria-label="Search products"
-                  />
-                </div>
-              )}
-              {showSearch && searchQuery.trim() && matches.length > 0 && (
-                <div className={styles.mobileResults}>
-                  {matches.slice(0, 4).map((item) => (
-                    <Link key={item.id} href={`/product/${item.slug || item.id}`} onClick={closeMobileMenu}>
-                      <span className={styles.mobileResultName}>{item.name}</span>
-                      <span>{formatPrice(item.price)}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
               <a href={router.pathname === '/' ? '#shop' : '/#shop'} onClick={closeMobileMenu}>Shop</a>
               <a href={router.pathname === '/' ? '#custom' : '/#custom'} onClick={closeMobileMenu}>Custom orders</a>
               <a href={router.pathname === '/' ? '#story' : '/#story'} onClick={closeMobileMenu}>Our story</a>

@@ -350,7 +350,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(storeSchema) }} />
       </Head>
 
-      <Navbar showSearch products={products} />
+      <Navbar />
 
       <main className={styles.page}>
         {banner.active && banner.text && (

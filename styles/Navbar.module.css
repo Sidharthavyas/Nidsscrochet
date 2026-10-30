@@ -83,7 +83,9 @@
 .searchField input::placeholder { color: #a38f96; }
 .results { padding-top: 8px; }
 .resultItem { min-height: 64px; display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 10px; padding: 7px; border-radius: 10px; }
-.resultItem:hover { background: #fff4f5; }
+.resultItem:hover,
+.resultActive { background: #fff4f5; }
+.searchField input::-webkit-search-cancel-button { display: none; }
 .resultImage { width: 46px; height: 46px; border-radius: 9px; overflow: hidden; background: #f1e4e4; }
 .resultImage img { width: 100%; height: 100%; object-fit: cover; }
 .resultCopy { min-width: 0; display: flex; flex-direction: column; }
@@ -91,6 +93,8 @@
 .resultCopy small { color: #977f88; font-size: .62rem; margin-top: 2px; }
 .resultPrice { color: #3b1725; font-size: .72rem; font-weight: 700; }
 .noResults { padding: 22px 10px 12px; text-align: center; color: #927b84; font-size: .76rem; }
+.seeAll { width: 100%; margin-top: 6px; padding: 11px 8px; border: 0; border-top: 1px solid rgba(59,23,37,.08); background: none; color: #b93561; font: inherit; font-size: .74rem; font-weight: 700; text-align: center; cursor: pointer; }
+.seeAll:hover { color: #84203f; }
 
 .userButton { width: 38px; height: 38px; display: grid; place-items: center; }
 .desktopCart { display: flex; }
@@ -120,7 +124,10 @@
   .userButton { display: none; }
   .iconButton,.cartButton,.menuButton { width:44px; height:44px; }
   .menuButton { display: grid; }
-  .searchWrap { display: none; }
+  /* Search stays visible on phones; the panel spans the screen under the header. */
+  .searchWrap { position: static; }
+  .searchPanel { position: absolute; top: 100%; left: 14px; right: 14px; width: auto; margin-top: 6px; }
+  .results { max-height: min(60vh, 430px); overflow-y: auto; }
   .mobileMenu {
     display: flex;
     flex-direction: column;

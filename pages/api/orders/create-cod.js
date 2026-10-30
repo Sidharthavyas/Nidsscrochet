@@ -5,7 +5,7 @@ import connectDB from '../../../lib/mongodb';
 import Order from '../../../models/Order';
 import Coupon from '../../../models/Coupon';
 import Product from '../../../models/Product';
-import { computeShipping } from '../../../lib/shipping';
+import { priceOrder } from '../../../lib/pricing';
 import { sanitizeHTML, isValidEmail } from '../../../lib/security';
 import { enforceRateLimit } from '../../../lib/rateLimit';
 import { resolveCheckoutAccess } from '../../../lib/orderAccess';
@@ -130,7 +130,7 @@ export default async function handler(req, res) {
       });
     }
 
-    let serverDiscount = 0;
+    let pricingCoupon = null;
     let appliedCouponCode = null;
     if (couponCode) {
       const normalizedCode = String(couponCode).trim().toUpperCase().slice(0, 64);
@@ -146,15 +146,17 @@ export default async function handler(req, res) {
       if (subtotal < Number(coupon.minOrderValue || 0)) {
         return res.status(400).json({ success: false, message: `Minimum order value ₹${coupon.minOrderValue} required for this coupon` });
       }
-      serverDiscount = coupon.discountType === 'percentage'
-        ? money(subtotal * (Number(coupon.discountValue) / 100))
-        : money(Math.min(Number(coupon.discountValue), subtotal));
+      pricingCoupon = coupon;
       appliedCouponCode = normalizedCode;
     }
 
-    const discountedSubtotal = money(Math.max(0, subtotal - serverDiscount));
-    const serverShipping = money(computeShipping(resolvedItems, discountedSubtotal));
-    const serverAmount = money(discountedSubtotal + serverShipping);
+    // lib/pricing.js: the same calculation the bag and checkout pages show.
+    // Delivery is based on the pre-coupon value and a fixed coupon can cover it.
+    const {
+      shipping: serverShipping,
+      discount: serverDiscount,
+      total: serverAmount,
+    } = priceOrder(resolvedItems, pricingCoupon);
     if (serverAmount <= 0) return res.status(400).json({ success: false, message: 'Computed order amount must be greater than 0' });
 
     const codOrderId = `COD_${Date.now()}_${crypto.randomBytes(12).toString('hex').toUpperCase()}`;

@@ -22,7 +22,7 @@ import { whatsappUrl } from '../lib/contact';
 const URGENT_WHATSAPP_URL = whatsappUrl('Hi Nidhi! I have a few pieces in my bag and need them by a specific date. Is that possible?');
 
 const Cart = () => {
-  const { items, getCartTotal, getShippingTotal, clearCart, appliedCoupon, applyCoupon, removeCoupon } = useCart();
+  const { items, getOrderSummary, clearCart, appliedCoupon, applyCoupon, removeCoupon } = useCart();
   const router = useRouter();
   const [couponCode, setCouponCode] = useState('');
   const [couponError, setCouponError] = useState('');
@@ -43,7 +43,8 @@ const Cart = () => {
     }
   }, []);
 
-  const cartTotal = getCartTotal();
+  // One shared calculation (lib/pricing.js), identical to checkout and the server.
+  const { subtotal: cartTotal, shipping: shippingTotal, discount: discountAmount, total: orderTotal } = getOrderSummary();
   const itemCount = items.reduce((count, item) => count + item.quantity, 0);
 
   const handleClearCart = () => {
@@ -76,16 +77,6 @@ const Cart = () => {
     }
   };
 
-  let discountAmount = 0;
-  if (appliedCoupon) {
-    discountAmount = appliedCoupon.discountType === 'percentage'
-      ? Math.floor(cartTotal * (appliedCoupon.discountValue / 100))
-      : appliedCoupon.discountValue;
-    if (discountAmount > cartTotal) discountAmount = cartTotal;
-  }
-
-  const shippingTotal = getShippingTotal();
-  const orderTotal = cartTotal - discountAmount + shippingTotal;
 
   if (items.length === 0) {
     return (

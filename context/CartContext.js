@@ -1,6 +1,6 @@
 import { createContext, useContext, useReducer, useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { computeShipping } from '../lib/shipping';
+import { priceOrder } from '../lib/pricing';
 import { trackAddToCart } from '../lib/analyticsClient';
 const CartContext = createContext();
 
@@ -393,26 +393,14 @@ export const CartProvider = ({ children }) => {
     }, 0);
   }, [state.items]);
 
-const getShippingTotal = useCallback(() => {
-  const items = state.items;
-  if (items.length === 0) return 0;
+  // Subtotal, delivery, coupon discount and total from lib/pricing.js — the
+  // same function the order APIs use, so the bag, checkout and Razorpay agree.
+  const getOrderSummary = useCallback(
+    () => priceOrder(state.items, appliedCoupon),
+    [state.items, appliedCoupon]
+  );
 
-  const subtotal = items.reduce((total, item) => {
-    const price = parseFloat(String(item.price).replace(/[^\d.]/g, '')) || 0;
-    return total + price * item.quantity;
-  }, 0);
-
-  // Apply coupon discount if any
-  const coupon = appliedCoupon;
-  let discount = 0;
-  if (coupon) {
-    discount = coupon.discountType === 'percentage'
-      ? (subtotal * coupon.discountValue) / 100
-      : Math.min(coupon.discountValue, subtotal);
-  }
-
-  return computeShipping(items, subtotal - discount);
-}, [state.items, appliedCoupon]);
+  const getShippingTotal = useCallback(() => getOrderSummary().shipping, [getOrderSummary]);
 
   const allItemsSupportCOD = useCallback(() => {
     if (state.items.length === 0) return false;
@@ -433,6 +421,7 @@ const getShippingTotal = useCallback(() => {
     clearCart,
     getCartTotal,
     getShippingTotal,
+    getOrderSummary,
     allItemsSupportCOD,
     getCartCount,
     applyCoupon,

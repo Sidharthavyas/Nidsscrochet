@@ -37,7 +37,7 @@ function loadRazorpaySDK() {
 }
 
 export default function Checkout() {
-  const { items, isHydrated, getCartTotal, getShippingTotal, allItemsSupportCOD, clearCart, appliedCoupon } = useCart();
+  const { items, isHydrated, getOrderSummary, allItemsSupportCOD, clearCart, appliedCoupon } = useCart();
   const { isLoaded, isSignedIn, user } = useUser();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -54,20 +54,14 @@ export default function Checkout() {
   const checkoutTokenRef = useRef(null);
   const submissionInFlightRef = useRef(false);
 
-  const cartTotal = getCartTotal();
-  const shippingTotal = getShippingTotal();
-
-  let discountAmount = 0;
-  if (appliedCoupon) {
-    if (appliedCoupon.discountType === 'percentage') {
-      discountAmount = Math.floor(cartTotal * (appliedCoupon.discountValue / 100));
-    } else {
-      discountAmount = appliedCoupon.discountValue;
-    }
-    if (discountAmount > cartTotal) discountAmount = cartTotal;
-  }
-
-  const grandTotal = cartTotal + shippingTotal - discountAmount;
+  // One shared calculation (lib/pricing.js), identical to the bag and the
+  // server, so the total shown here is exactly what Razorpay is asked to charge.
+  const {
+    subtotal: cartTotal,
+    shipping: shippingTotal,
+    discount: discountAmount,
+    total: grandTotal,
+  } = getOrderSummary();
   const itemCount = items.reduce((count, item) => count + item.quantity, 0);
   const codAvailable = allItemsSupportCOD();
 

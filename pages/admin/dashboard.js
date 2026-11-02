@@ -164,6 +164,10 @@ function AdminDashboard() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [stockDrafts, setStockDrafts] = useState({});
+  // Inventory tab: search, stock filter and paging (12 per page).
+  const [inventoryQuery, setInventoryQuery] = useState('');
+  const [inventoryFilter, setInventoryFilter] = useState('all'); // all | ok | low | out
+  const [inventoryPage, setInventoryPage] = useState(1);
 
   // Banner state
   const [bannerText, setBannerText] = useState('');
@@ -983,6 +987,23 @@ function AdminDashboard() {
   const totalRevenue = confirmedOrders.reduce((sum, order) => sum + (order.amount || 0), 0);
   const lowStockProducts = products.filter(product => Number(product.stock) > 0 && Number(product.stock) <= 3);
   const outOfStockProducts = products.filter(product => Number(product.stock) === 0);
+
+  const INVENTORY_PAGE_SIZE = 12;
+  const stockStateOf = (product) => (Number(product.stock) === 0 ? 'out' : Number(product.stock) <= 3 ? 'low' : 'ok');
+  const inventoryNeedle = inventoryQuery.trim().toLowerCase();
+  const filteredInventory = products
+    .filter((product) => inventoryFilter === 'all' || stockStateOf(product) === inventoryFilter)
+    .filter((product) => !inventoryNeedle
+      || `${product.name || ''} ${product.category || ''}`.toLowerCase().includes(inventoryNeedle))
+    // Most urgent first: out of stock, then low, then by quantity.
+    .sort((a, b) => Number(a.stock) - Number(b.stock) || String(a.name).localeCompare(String(b.name)));
+  const inventoryPageCount = Math.max(1, Math.ceil(filteredInventory.length / INVENTORY_PAGE_SIZE));
+  const currentInventoryPage = Math.min(inventoryPage, inventoryPageCount);
+  const inventoryPageItems = filteredInventory.slice(
+    (currentInventoryPage - 1) * INVENTORY_PAGE_SIZE,
+    currentInventoryPage * INVENTORY_PAGE_SIZE
+  );
+  const setInventoryView = (filter) => { setInventoryFilter(filter); setInventoryPage(1); };
   const onlineOrders = confirmedOrders.filter(order => order.paymentMethod !== 'cod');
   const codOrders = confirmedOrders.filter(order => order.paymentMethod === 'cod');
 
@@ -1789,11 +1810,45 @@ function AdminDashboard() {
                 </button>
               </div>
 
+              {/* Summary boxes double as filters */}
               <div className={styles.inventoryMetrics}>
-                <div><span>Total listings</span><strong>{products.length}</strong></div>
-                <div><span>Healthy stock</span><strong>{products.length - lowStockProducts.length - outOfStockProducts.length}</strong></div>
-                <div data-tone="warning"><span>Low stock</span><strong>{lowStockProducts.length}</strong></div>
-                <div data-tone="danger"><span>Out of stock</span><strong>{outOfStockProducts.length}</strong></div>
+                {[
+                  { key: 'all', label: 'Total listings', value: products.length },
+                  { key: 'ok', label: 'Healthy stock', value: products.length - lowStockProducts.length - outOfStockProducts.length },
+                  { key: 'low', label: 'Low stock', value: lowStockProducts.length, tone: 'warning' },
+                  { key: 'out', label: 'Out of stock', value: outOfStockProducts.length, tone: 'danger' },
+                ].map((metric) => (
+                  <button
+                    key={metric.key}
+                    type="button"
+                    className={styles.inventoryMetricButton}
+                    data-tone={metric.tone}
+                    data-active={inventoryFilter === metric.key}
+                    aria-pressed={inventoryFilter === metric.key}
+                    onClick={() => setInventoryView(metric.key)}
+                  >
+                    <span>{metric.label}</span>
+                    <strong>{metric.value}</strong>
+                  </button>
+                ))}
+              </div>
+
+              <div className={styles.inventoryToolbar}>
+                <div className={styles.searchBar}>
+                  <input
+                    type="search"
+                    className={styles.searchInput}
+                    placeholder="Search by product or category"
+                    value={inventoryQuery}
+                    onChange={(event) => { setInventoryQuery(event.target.value); setInventoryPage(1); }}
+                    aria-label="Search inventory"
+                  />
+                </div>
+                <span className={styles.inventoryCount}>
+                  {filteredInventory.length === 0
+                    ? 'No matches'
+                    : `Showing ${(currentInventoryPage - 1) * INVENTORY_PAGE_SIZE + 1}–${Math.min(currentInventoryPage * INVENTORY_PAGE_SIZE, filteredInventory.length)} of ${filteredInventory.length}`}
+                </span>
               </div>
 
               {products.length === 0 ? (
@@ -1801,70 +1856,114 @@ function AdminDashboard() {
                   <PackageSearch size={24} />
                   <p>No products are available to manage.</p>
                 </div>
-              ) : (
-                <div className={styles.inventoryTableWrap}>
-                  <table className={styles.inventoryTable}>
-                    <thead>
-                      <tr>
-                        <th>Product</th>
-                        <th>Current state</th>
-                        <th>Quantity</th>
-                        <th><span className={styles.visuallyHidden}>Action</span></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {products.map(product => {
-                        const stockValue = stockDrafts[product._id] ?? product.stock;
-                        const stockState = Number(product.stock) === 0 ? 'out' : Number(product.stock) <= 3 ? 'low' : 'ok';
-                        return (
-                          <tr key={product._id}>
-                            <td>
-                              <div className={styles.inventoryProduct}>
-                                <span className={styles.inventoryThumb}>
-                                  <Image
-                                    src={product.images?.[0] || product.image || '/rose.webp'}
-                                    alt=""
-                                    fill
-                                    sizes="54px"
-                                    style={{ objectFit: 'cover' }}
-                                    unoptimized
-                                  />
-                                </span>
-                                <span>
-                                  <strong>{product.name}</strong>
-                                  <small>{product.category}</small>
-                                </span>
-                              </div>
-                            </td>
-                            <td><span className={styles.stockState} data-stock={stockState}>{stockState === 'out' ? 'Out of stock' : stockState === 'low' ? 'Low stock' : 'In stock'}</span></td>
-                            <td>
-                              <label className={styles.stockInputLabel}>
-                                <span className={styles.visuallyHidden}>Stock for {product.name}</span>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max="99999"
-                                  value={stockValue}
-                                  onChange={(event) => setStockDrafts(prev => ({ ...prev, [product._id]: event.target.value }))}
-                                />
-                              </label>
-                            </td>
-                            <td>
-                              <button
-                                type="button"
-                                className={styles.saveStockButton}
-                                onClick={() => handleStockUpdate(product._id, stockValue)}
-                                disabled={String(stockValue) === String(product.stock)}
-                              >
-                                <Save size={14} /> Save
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+              ) : filteredInventory.length === 0 ? (
+                <div className={styles.emptyState}>
+                  <PackageSearch size={24} />
+                  <p>No products match this search or filter.</p>
+                  <button type="button" className={styles.secondaryAction} onClick={() => { setInventoryQuery(''); setInventoryView('all'); }}>
+                    Show all products
+                  </button>
                 </div>
+              ) : (
+                <>
+                  <div className={styles.inventoryTableWrap}>
+                    <table className={styles.inventoryTable}>
+                      <thead>
+                        <tr>
+                          <th>Product</th>
+                          <th>Current state</th>
+                          <th>Quantity</th>
+                          <th><span className={styles.visuallyHidden}>Action</span></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {inventoryPageItems.map(product => {
+                          const stockValue = stockDrafts[product._id] ?? product.stock;
+                          const stockState = stockStateOf(product);
+                          return (
+                            <tr key={product._id}>
+                              <td className={styles.inventoryProductCell}>
+                                <div className={styles.inventoryProduct}>
+                                  <span className={styles.inventoryThumb}>
+                                    <Image
+                                      src={product.images?.[0] || product.image || '/rose.webp'}
+                                      alt=""
+                                      fill
+                                      sizes="54px"
+                                      style={{ objectFit: 'cover' }}
+                                      unoptimized
+                                    />
+                                  </span>
+                                  <span>
+                                    <strong>{product.name}</strong>
+                                    <small>{product.category}</small>
+                                  </span>
+                                </div>
+                              </td>
+                              <td className={styles.inventoryStateCell}><span className={styles.stockState} data-stock={stockState}>{stockState === 'out' ? 'Out of stock' : stockState === 'low' ? 'Low stock' : 'In stock'}</span></td>
+                              <td className={styles.inventoryQtyCell}>
+                                <label className={styles.stockInputLabel}>
+                                  <span className={styles.visuallyHidden}>Stock for {product.name}</span>
+                                  <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min="0"
+                                    max="99999"
+                                    value={stockValue}
+                                    onChange={(event) => setStockDrafts(prev => ({ ...prev, [product._id]: event.target.value }))}
+                                  />
+                                </label>
+                              </td>
+                              <td className={styles.inventoryActionCell}>
+                                <button
+                                  type="button"
+                                  className={styles.saveStockButton}
+                                  onClick={() => handleStockUpdate(product._id, stockValue)}
+                                  disabled={String(stockValue) === String(product.stock)}
+                                >
+                                  <Save size={14} /> Save
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {inventoryPageCount > 1 && (
+                    <nav className={styles.inventoryPager} aria-label="Inventory pages">
+                      <button
+                        type="button"
+                        className={styles.pagerButton}
+                        onClick={() => setInventoryPage(currentInventoryPage - 1)}
+                        disabled={currentInventoryPage === 1}
+                      >
+                        ← Prev
+                      </button>
+                      {Array.from({ length: inventoryPageCount }, (_, i) => i + 1).map((page) => (
+                        <button
+                          key={page}
+                          type="button"
+                          className={styles.pagerButton}
+                          data-active={page === currentInventoryPage}
+                          aria-current={page === currentInventoryPage ? 'page' : undefined}
+                          onClick={() => setInventoryPage(page)}
+                        >
+                          {page}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className={styles.pagerButton}
+                        onClick={() => setInventoryPage(currentInventoryPage + 1)}
+                        disabled={currentInventoryPage === inventoryPageCount}
+                      >
+                        Next →
+                      </button>
+                    </nav>
+                  )}
+                </>
               )}
             </section>
           )}

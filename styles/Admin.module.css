@@ -2919,3 +2919,98 @@
     padding: 34px 22px 42px;
   }
 }
+
+/* ---------- Inventory: filters, search, pager, mobile cards ---------- */
+.inventoryMetrics > button {
+  padding: 15px;
+  border: 1px solid var(--soft-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.inventoryMetrics > button[data-tone='warning'] { background: #fff8e8; }
+.inventoryMetrics > button[data-tone='danger'] { background: #fff1f2; }
+.inventoryMetrics > button:hover { border-color: var(--line-strong); }
+.inventoryMetrics > button[data-active='true'] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px rgba(59, 23, 37, 0.08);
+}
+
+.inventoryToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+}
+.inventoryCount {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.inventoryPager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+.pagerButton {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.pagerButton[data-active='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pagerButton:disabled { opacity: 0.4; cursor: default; }
+
+/* Phones: two summary boxes per row, and each product as a compact card
+   (name on top; status, quantity and Save underneath) instead of a table
+   that scrolls sideways. */
+@media (max-width: 720px) {
+  .inventoryMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .inventoryMetrics > button { padding: 11px 12px; }
+  .inventoryMetrics strong { font-size: 1.35rem; }
+  .inventoryToolbar .searchBar { width: 100%; }
+
+  .inventoryTableWrap { overflow: visible; border: 0; border-radius: 0; background: transparent; }
+  .inventoryTable { min-width: 0; }
+  .inventoryTable thead { display: none; }
+  .inventoryTable,
+  .inventoryTable tbody { display: block; }
+  .inventoryTable tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'product product product'
+      'state qty action';
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 12px;
+    border: 1px solid var(--soft-line);
+    border-radius: 16px;
+    background: #fff;
+  }
+  .inventoryTable td,
+  .inventoryTable tr:last-child td { display: block; padding: 0; border: 0; }
+  .inventoryProductCell { grid-area: product; }
+  .inventoryStateCell { grid-area: state; justify-self: start; }
+  .inventoryQtyCell { grid-area: qty; }
+  .inventoryActionCell { grid-area: action; }
+  .inventoryProduct strong { max-width: none; white-space: normal; }
+  .stockInputLabel input { width: 78px; }
+}

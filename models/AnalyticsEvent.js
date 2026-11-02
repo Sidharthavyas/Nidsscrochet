@@ -77,6 +77,10 @@ const AnalyticsEventSchema = new mongoose.Schema(
 
     device: { type: String, default: 'desktop', enum: ['mobile', 'tablet', 'desktop'] },
     country: { type: String, default: null, maxlength: 2, uppercase: true },
+    // Coarse location from Vercel's edge headers (Oct 2026+): ISO 3166-2
+    // subdivision code (e.g. MH) and city name. No IP address is stored.
+    region: { type: String, default: null, maxlength: 8 },
+    city: { type: String, default: null, maxlength: 80 },
 
     // Only used by order_completed (order value in INR). Never customer data.
     value: { type: Number, default: 0, min: 0, max: 10_000_000 },

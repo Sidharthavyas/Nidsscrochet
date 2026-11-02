@@ -50,6 +50,27 @@ function buildDayKeys(days) {
 }
 
 const dayExpr = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } };
+const hourExpr = { $dateToString: { format: '%Y-%m-%dT%H', date: '$createdAt', timezone: TZ } };
+
+// 24-hour view: the last 24 whole-or-current store-local hours, keyed like
+// "2026-10-30T14".
+function startOfLocalHour(date) {
+  const shifted = new Date(date.getTime() + TZ_OFFSET_MINUTES * 60000);
+  shifted.setUTCMinutes(0, 0, 0);
+  return new Date(shifted.getTime() - TZ_OFFSET_MINUTES * 60000);
+}
+
+function localHourKey(date) {
+  const shifted = new Date(date.getTime() + TZ_OFFSET_MINUTES * 60000);
+  return shifted.toISOString().slice(0, 13);
+}
+
+function buildHourKeys() {
+  const thisHour = startOfLocalHour(new Date());
+  const keys = [];
+  for (let i = 23; i >= 0; i -= 1) keys.push(localHourKey(new Date(thisHour.getTime() - i * 3600000)));
+  return keys;
+}
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -68,8 +89,12 @@ export default async function handler(req, res) {
     await connectDB();
 
     const days = resolveRange(req.query.range);
-    const dayKeys = buildDayKeys(days);
-    const start = startOfLocalDay(new Date(Date.now() - (days - 1) * 86400000));
+    const hourly = days === 1;
+    const bucketExpr = hourly ? hourExpr : dayExpr;
+    const dayKeys = hourly ? buildHourKeys() : buildDayKeys(days);
+    const start = hourly
+      ? new Date(startOfLocalHour(new Date()).getTime() - 23 * 3600000)
+      : startOfLocalDay(new Date(Date.now() - (days - 1) * 86400000));
     const eventWindow = { createdAt: { $gte: start } };
     const orderWindow = { createdAt: { $gte: start } };
 
@@ -93,6 +118,7 @@ export default async function handler(req, res) {
       distinctCategories,
       contactRaw,
       intentRaw,
+      locationRaw,
     ] = await Promise.all([
       // ---- 1. Raw event counters -------------------------------------------
       AnalyticsEvent.aggregate([
@@ -128,7 +154,7 @@ export default async function handler(req, res) {
       // ---- 4. Daily visitors + views --------------------------------------
       AnalyticsEvent.aggregate([
         { $match: { ...eventWindow, type: { $in: VIEW_EVENT_TYPES } } },
-        { $group: { _id: { day: dayExpr, visitor: '$visitorId' }, views: { $sum: 1 } } },
+        { $group: { _id: { day: bucketExpr, visitor: '$visitorId' }, views: { $sum: 1 } } },
         { $group: { _id: '$_id.day', visitors: { $sum: 1 }, views: { $sum: '$views' } } },
         { $sort: { _id: 1 } },
       ]),
@@ -345,7 +371,7 @@ export default async function handler(req, res) {
             ],
             daily: [
               { $match: { type: 'whatsapp_click' } },
-              { $group: { _id: { day: dayExpr, visitor: '$visitorId' } } },
+              { $group: { _id: { day: bucketExpr, visitor: '$visitorId' } } },
               { $group: { _id: '$_id.day', people: { $sum: 1 } } },
             ],
           },
@@ -368,6 +394,47 @@ export default async function handler(req, res) {
           },
         },
         { $group: { _id: null, browsed: { $sum: '$browsed' }, intent: { $sum: '$intent' } } },
+      ]),
+
+      // ---- 18. Where visitors are (distinct visitors per place) -------------
+      // Country is recorded for every event; region and city from Oct 2026.
+      AnalyticsEvent.aggregate([
+        { $match: eventWindow },
+        {
+          $facet: {
+            countries: [
+              { $match: { country: { $ne: null } } },
+              { $group: { _id: { country: '$country', visitor: '$visitorId' } } },
+              { $group: { _id: '$_id.country', visitors: { $sum: 1 } } },
+              { $sort: { visitors: -1 } },
+              { $limit: 25 },
+            ],
+            regions: [
+              { $match: { region: { $ne: null } } },
+              { $group: { _id: { country: '$country', region: '$region', visitor: '$visitorId' } } },
+              { $group: { _id: { country: '$_id.country', region: '$_id.region' }, visitors: { $sum: 1 } } },
+              { $sort: { visitors: -1 } },
+              { $limit: 25 },
+            ],
+            cities: [
+              { $match: { city: { $ne: null } } },
+              { $group: { _id: { country: '$country', region: '$region', city: '$city', visitor: '$visitorId' } } },
+              {
+                $group: {
+                  _id: { country: '$_id.country', region: '$_id.region', city: '$_id.city' },
+                  visitors: { $sum: 1 },
+                },
+              },
+              { $sort: { visitors: -1 } },
+              { $limit: 25 },
+            ],
+            unknown: [
+              { $match: { country: null } },
+              { $group: { _id: '$visitorId' } },
+              { $count: 'visitors' },
+            ],
+          },
+        },
       ]),
     ]);
 
@@ -536,10 +603,27 @@ export default async function handler(req, res) {
 
     const conversionRate = visitors > 0 ? Number(((orders / visitors) * 100).toFixed(2)) : 0;
 
+    const location = locationRaw?.[0] || {};
+    const locations = {
+      countries: (location.countries || []).map((row) => ({ country: row._id, visitors: row.visitors })),
+      regions: (location.regions || []).map((row) => ({
+        country: row._id?.country || null,
+        region: row._id?.region,
+        visitors: row.visitors,
+      })),
+      cities: (location.cities || []).map((row) => ({
+        country: row._id?.country || null,
+        region: row._id?.region || null,
+        city: row._id?.city,
+        visitors: row.visitors,
+      })),
+      unknownVisitors: location.unknown?.[0]?.visitors || 0,
+    };
+
     return res.status(200).json({
       success: true,
       data: {
-        range: { days, start: start.toISOString(), timezone: TZ },
+        range: { days, start: start.toISOString(), timezone: TZ, granularity: hourly ? 'hour' : 'day' },
         collectingSince: firstEvent?.createdAt ? new Date(firstEvent.createdAt).toISOString() : null,
         hasTrafficData: totals.pageViews > 0 || visitors > 0,
 
@@ -578,6 +662,7 @@ export default async function handler(req, res) {
         daily: daily.map((row) => ({ ...row, whatsapp: enquiryDaily.get(row.date) || 0 })),
         sources: { totals: groupTotals, byGroup },
         devices,
+        locations,
         topProducts: topProducts.slice(0, 8),
         topCollections,
         fulfilment,

@@ -7,7 +7,7 @@
 // AdminAnalytics.module.css. Charts are hand-rolled SVG — no chart library.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -16,10 +16,13 @@ import {
   Bot,
   CircleDollarSign,
   Clock,
+  Download,
   Eye,
+  FileText,
   Globe,
   Info,
   Layers,
+  MapPin,
   MessageCircle,
   Monitor,
   MousePointerClick,
@@ -39,8 +42,19 @@ import {
 } from 'lucide-react';
 import adminStyles from '../../styles/Admin.module.css';
 import styles from '../../styles/AdminAnalytics.module.css';
+import {
+  bucketLabel,
+  bucketTick,
+  countryFlag,
+  countryName,
+  downloadCsv,
+  openPdfReport,
+  rangeLabel,
+  regionName,
+} from './analyticsHelpers';
 
 const RANGES = [
+  { key: '1', label: '24H' },
   { key: '7', label: '7D' },
   { key: '30', label: '30D' },
   { key: '90', label: '90D' },
@@ -119,199 +133,280 @@ function CountUp({ value, format = formatNumber, duration = 700, instant = false
 }
 
 // ---------------------------------------------------------------------------
-// SVG line/area chart (visitors + page views)
+// SVG line chart: visitors, page views and WhatsApp taps over time
 // ---------------------------------------------------------------------------
+// Readable on purpose: a labelled y-axis with round numbers, dated x-axis
+// ticks, straight segments with a dot per day/hour (no smoothing, so a peak is
+// where it looks), series you can switch off, and a totals strip underneath.
 
-const CHART_W = 760;
-const CHART_H = 210;
-const PAD = { top: 14, right: 10, bottom: 22, left: 10 };
+const CHART_W = 760; // starting width; replaced by the box's real width once measured
+const CHART_H = 270;
+const PAD = { top: 16, right: 18, bottom: 40, left: 48 };
 
-function buildPath(points, smooth = true) {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
-  if (!smooth) {
-    return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-  }
+const SERIES = [
+  { key: 'visitors', label: 'Unique visitors', colour: 'var(--rose)', area: true },
+  { key: 'views', label: 'Page views', colour: 'var(--butter)', dash: '6 4' },
+  { key: 'whatsapp', label: 'People tapping WhatsApp', colour: '#3f8f5a' },
+];
 
-  let path = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const p0 = points[i - 1] || points[i];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2] || p2;
-    const c1x = p1.x + (p2.x - p0.x) / 6;
-    const c1y = p1.y + (p2.y - p0.y) / 6;
-    const c2x = p2.x - (p3.x - p1.x) / 6;
-    const c2y = p2.y - (p3.y - p1.y) / 6;
-    path += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)}, ${c2x.toFixed(2)} ${c2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
-  }
-  return path;
+/** Round axis steps (1, 2, 5 × 10ⁿ) so the y-axis reads 0, 20, 40… not 0, 17, 34… */
+function niceTicks(max, target = 5) {
+  if (max <= 0) return [0, 1];
+  const rough = max / target;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 5, 10].map((m) => m * magnitude).find((s) => s >= rough) || magnitude * 10;
+  const top = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let v = 0; v <= top + step / 2; v += step) ticks.push(Math.round(v * 1000) / 1000);
+  return ticks;
 }
 
-function TrafficChart({ daily, reduceMotion }) {
+function linePath(points) {
+  return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+}
+
+const TrafficChart = forwardRef(function TrafficChart({ daily, granularity = 'day', reduceMotion }, svgRef) {
   const [hoverIndex, setHoverIndex] = useState(null);
+  const [hidden, setHidden] = useState(() => new Set());
+  // Draw at the container's real pixel width so axis text stays ~11px on a
+  // phone instead of being scaled down with the whole drawing.
+  const frameRef = useRef(null);
+  const [chartW, setChartW] = useState(CHART_W);
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (width > 0) setChartW(Math.max(300, width));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const unit = granularity === 'hour' ? 'hour' : 'day';
+
+  const toggle = (key) => {
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else if (SERIES.length - next.size > 1) next.add(key); // keep at least one line
+      return next;
+    });
+  };
 
   const geometry = useMemo(() => {
-    const innerW = CHART_W - PAD.left - PAD.right;
+    const innerW = chartW - PAD.left - PAD.right;
     const innerH = CHART_H - PAD.top - PAD.bottom;
     const count = daily.length;
-    const max = Math.max(1, ...daily.map((d) => Math.max(d.views, d.visitors)));
+    const shown = SERIES.filter((s) => !hidden.has(s.key));
+    const rawMax = Math.max(0, ...daily.flatMap((d) => shown.map((s) => d[s.key] || 0)));
+    const ticks = niceTicks(rawMax);
+    const top = ticks[ticks.length - 1] || 1;
     const step = count > 1 ? innerW / (count - 1) : 0;
-
-    const toPoints = (key) =>
-      daily.map((d, i) => ({
-        x: PAD.left + i * step,
-        y: PAD.top + innerH - (d[key] / max) * innerH,
-      }));
-
-    const visitors = toPoints('visitors');
-    const views = toPoints('views');
+    const xAt = (i) => PAD.left + (count > 1 ? i * step : innerW / 2);
+    const yAt = (v) => PAD.top + innerH - (v / top) * innerH;
     const baseline = PAD.top + innerH;
 
-    const areaFor = (points) =>
-      points.length
-        ? `${buildPath(points)} L ${points[points.length - 1].x} ${baseline} L ${points[0].x} ${baseline} Z`
-        : '';
+    const lines = shown.map((series) => {
+      const points = daily.map((d, i) => ({ x: xAt(i), y: yAt(d[series.key] || 0) }));
+      return {
+        ...series,
+        points,
+        path: linePath(points),
+        area: series.area && points.length
+          ? `${linePath(points)} L ${points[points.length - 1].x} ${baseline} L ${points[0].x} ${baseline} Z`
+          : '',
+      };
+    });
 
+    // About six x labels on desktop, four on a phone (every hour would collide).
+    const labelSlots = chartW < 520 ? 4 : 6;
+    const every = count <= labelSlots + 2 ? 1 : Math.ceil(count / labelSlots);
+    const xTicks = daily
+      .map((d, i) => ({ i, key: d.date }))
+      .filter(({ i }) => i % every === 0 || i === count - 1)
+      .filter(({ i }, idx, arr) => !(i === count - 1 && idx > 0 && i - arr[idx - 1].i < every / 2));
+
+    return { innerW, innerH, ticks, top, step, xAt, yAt, baseline, lines, xTicks };
+  }, [daily, hidden, chartW]);
+
+  const totals = useMemo(() => SERIES.map((series) => {
+    const values = daily.map((d) => d[series.key] || 0);
+    const total = values.reduce((sum, v) => sum + v, 0);
+    const peak = Math.max(0, ...values);
+    const peakIndex = values.indexOf(peak);
     return {
-      innerW,
-      innerH,
-      max,
-      step,
-      baseline,
-      visitors,
-      views,
-      visitorsPath: buildPath(visitors),
-      viewsPath: buildPath(views),
-      visitorsArea: areaFor(visitors),
-      gridLines: [0, 0.25, 0.5, 0.75, 1].map((r) => PAD.top + innerH * r),
+      ...series,
+      total,
+      average: daily.length ? total / daily.length : 0,
+      peak,
+      peakAt: peak > 0 && peakIndex >= 0 ? daily[peakIndex].date : null,
     };
-  }, [daily]);
+  }), [daily]);
 
   const hovered = hoverIndex !== null ? daily[hoverIndex] : null;
-  const hoveredPoint = hoverIndex !== null ? geometry.visitors[hoverIndex] : null;
+  const hoverX = hoverIndex !== null ? geometry.xAt(hoverIndex) : null;
+  const showDots = daily.length <= 31;
+  const hitWidth = Math.max(geometry.step, 8);
 
   return (
-    <div className={styles.chartFrame}>
-      <div className={styles.chartLegend}>
-        <span className={styles.legendItem}>
-          <i className={styles.legendSwatch} /> Unique visitors
-        </span>
-        <span className={styles.legendItem}>
-          <i className={styles.legendSwatch} data-series="views" /> Page views
-        </span>
-        <span className={styles.legendItem}>Peak {formatNumber(geometry.max)}/day</span>
+    <div className={styles.chartFrame} ref={frameRef}>
+      <div className={styles.chartLegend} role="group" aria-label="Lines shown on the chart">
+        {SERIES.map((series) => (
+          <button
+            key={series.key}
+            type="button"
+            className={styles.legendToggle}
+            data-off={hidden.has(series.key)}
+            aria-pressed={!hidden.has(series.key)}
+            onClick={() => toggle(series.key)}
+          >
+            <i className={styles.legendLine} style={{ background: series.colour }} data-dashed={Boolean(series.dash)} />
+            {series.label}
+          </button>
+        ))}
       </div>
 
       <svg
+        ref={svgRef}
         className={styles.chartSvg}
-        viewBox={`0 0 ${CHART_W} ${CHART_H}`}
+        viewBox={`0 0 ${chartW} ${CHART_H}`}
         role="img"
-        aria-label="Daily unique visitors and page views"
+        aria-label={`${unit === 'hour' ? 'Hourly' : 'Daily'} unique visitors, page views and WhatsApp taps`}
+        onMouseLeave={() => setHoverIndex(null)}
       >
         <defs>
           <linearGradient id="nidssVisitorFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--rose)" stopOpacity="0.24" />
+            <stop offset="0%" stopColor="var(--rose)" stopOpacity="0.18" />
             <stop offset="100%" stopColor="var(--rose)" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        {geometry.gridLines.map((y, i) => (
-          <line
-            key={i}
-            x1={PAD.left}
-            x2={CHART_W - PAD.right}
-            y1={y}
-            y2={y}
-            stroke="var(--soft-line)"
-            strokeWidth="1"
-          />
+        {/* Y axis: gridlines + round-number labels */}
+        {geometry.ticks.map((value) => {
+          const y = geometry.yAt(value);
+          return (
+            <g key={value}>
+              <line x1={PAD.left} x2={chartW - PAD.right} y1={y} y2={y} stroke="var(--soft-line)" strokeWidth="1" />
+              <text x={PAD.left - 8} y={y + 3.5} textAnchor="end" fontSize="11" fill="var(--muted)">
+                {formatNumber(value)}
+              </text>
+            </g>
+          );
+        })}
+        <text
+          x={12}
+          y={PAD.top + geometry.innerH / 2}
+          fontSize="10.5"
+          fill="var(--muted)"
+          textAnchor="middle"
+          transform={`rotate(-90 12 ${PAD.top + geometry.innerH / 2})`}
+        >
+          {`per ${unit}`}
+        </text>
+
+        {/* X axis: baseline + date/hour labels */}
+        <line x1={PAD.left} x2={chartW - PAD.right} y1={geometry.baseline} y2={geometry.baseline} stroke="var(--line-strong)" strokeWidth="1" />
+        {geometry.xTicks.map(({ i, key }) => {
+          const x = geometry.xAt(i);
+          return (
+            <g key={key}>
+              <line x1={x} x2={x} y1={geometry.baseline} y2={geometry.baseline + 4} stroke="var(--line-strong)" strokeWidth="1" />
+              <text x={x} y={geometry.baseline + 17} textAnchor="middle" fontSize="11" fill="var(--muted)">
+                {bucketTick(key, granularity)}
+              </text>
+            </g>
+          );
+        })}
+
+        {geometry.lines.map((line) => (
+          <g key={line.key}>
+            {line.area && (
+              <motion.path
+                d={line.area}
+                fill="url(#nidssVisitorFill)"
+                initial={reduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.5, ease: EASE }}
+              />
+            )}
+            <motion.path
+              d={line.path}
+              fill="none"
+              stroke={line.colour}
+              strokeWidth={line.key === 'visitors' ? 2.4 : 2}
+              strokeDasharray={line.dash}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={reduceMotion ? false : { pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.8, ease: EASE }}
+            />
+            {showDots && line.points.map((p, i) => (
+              <circle
+                key={i}
+                cx={p.x}
+                cy={p.y}
+                r={i === hoverIndex ? 4.5 : 2.4}
+                fill={i === hoverIndex ? line.colour : '#fff'}
+                stroke={line.colour}
+                strokeWidth="1.6"
+              />
+            ))}
+          </g>
         ))}
 
-        <motion.path
-          d={geometry.visitorsArea}
-          fill="url(#nidssVisitorFill)"
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.55, delay: 0.15, ease: EASE }}
-        />
-
-        <motion.path
-          d={geometry.viewsPath}
-          fill="none"
-          stroke="var(--butter)"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeDasharray="5 5"
-          initial={reduceMotion ? false : { pathLength: 0, opacity: 0 }}
-          animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ duration: 0.85, ease: EASE }}
-        />
-
-        <motion.path
-          d={geometry.visitorsPath}
-          fill="none"
-          stroke="var(--rose)"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={reduceMotion ? false : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.9, ease: EASE }}
-        />
-
-        {hoveredPoint && (
-          <g>
-            <line
-              x1={hoveredPoint.x}
-              x2={hoveredPoint.x}
-              y1={PAD.top}
-              y2={geometry.baseline}
-              stroke="var(--line-strong)"
-              strokeWidth="1"
-            />
-            <circle cx={hoveredPoint.x} cy={hoveredPoint.y} r="4.5" fill="var(--rose)" stroke="#fff" strokeWidth="2" />
-          </g>
+        {hoverX !== null && (
+          <line x1={hoverX} x2={hoverX} y1={PAD.top} y2={geometry.baseline} stroke="var(--line-strong)" strokeWidth="1" strokeDasharray="3 3" />
         )}
 
-        {daily.map((day, i) => (
+        {/* Invisible hover/tap targets, one per day/hour */}
+        {daily.map((d, i) => (
           <rect
-            key={day.date}
-            x={PAD.left + i * geometry.step - geometry.step / 2}
-            y={0}
-            width={Math.max(geometry.step, 6)}
-            height={CHART_H}
+            key={d.date}
+            x={geometry.xAt(i) - hitWidth / 2}
+            y={PAD.top}
+            width={hitWidth}
+            height={geometry.innerH}
             fill="transparent"
             onMouseEnter={() => setHoverIndex(i)}
-            onFocus={() => setHoverIndex(i)}
-            onMouseLeave={() => setHoverIndex(null)}
-            onBlur={() => setHoverIndex(null)}
+            onClick={() => setHoverIndex(i)}
           />
         ))}
       </svg>
 
-      {hovered && hoveredPoint && (
+      {hovered && hoverX !== null && (
         <div
           className={styles.chartTooltip}
           style={{
-            left: `${Math.min(93, Math.max(7, (hoveredPoint.x / CHART_W) * 100))}%`,
-            top: `${(hoveredPoint.y / CHART_H) * 100}%`,
+            left: `${Math.min(88, Math.max(12, (hoverX / chartW) * 100))}%`,
+            top: '8%',
           }}
         >
-          <strong>{shortDate(hovered.date)}</strong>
-          <span>Visitors <b>{formatNumber(hovered.visitors)}</b></span>
-          <span>Page views <b>{formatNumber(hovered.views)}</b></span>
+          <strong>{bucketLabel(hovered.date, granularity)}</strong>
+          {SERIES.map((series) => (
+            <span key={series.key}>
+              <i className={styles.tooltipDot} style={{ background: series.colour }} />
+              {series.label} <b>{formatNumber(hovered[series.key] || 0)}</b>
+            </span>
+          ))}
         </div>
       )}
 
-      <div className={styles.axisLabels}>
-        <span>{daily.length ? shortDate(daily[0].date) : ''}</span>
-        {daily.length > 2 && <span>{shortDate(daily[Math.floor(daily.length / 2)].date)}</span>}
-        <span>{daily.length ? shortDate(daily[daily.length - 1].date) : ''}</span>
+      <div className={styles.chartTotals}>
+        {totals.map((series) => (
+          <div key={series.key} className={styles.chartTotal} data-off={hidden.has(series.key)}>
+            <span><i className={styles.tooltipDot} style={{ background: series.colour }} />{series.label}</span>
+            <strong>{formatNumber(series.total)}</strong>
+            <small>
+              avg {series.average >= 10 ? formatNumber(series.average) : series.average.toFixed(1)} per {unit}
+              {series.peakAt ? ` · busiest ${bucketTick(series.peakAt, granularity)} (${formatNumber(series.peak)})` : ''}
+            </small>
+          </div>
+        ))}
       </div>
     </div>
   );
-}
+});
 
 // ---------------------------------------------------------------------------
 // Reusable animated bar list
@@ -404,6 +499,76 @@ const PLACEMENT_LABELS = {
 };
 
 // ---------------------------------------------------------------------------
+// Where visitors are: countries / states / cities
+// ---------------------------------------------------------------------------
+
+const LOCATION_TABS = [
+  { key: 'countries', label: 'Countries' },
+  { key: 'regions', label: 'States / regions' },
+  { key: 'cities', label: 'Cities' },
+];
+
+function LocationPanel({ locations, reduceMotion }) {
+  const [tab, setTab] = useState('countries');
+  const data = useMemo(() => locations || {}, [locations]);
+
+  const rows = useMemo(() => {
+    if (tab === 'countries') {
+      return (data.countries || []).map((r) => ({
+        name: `${countryFlag(r.country)}  ${countryName(r.country)}`,
+        value: r.visitors,
+        suffix: r.visitors === 1 ? 'visitor' : 'visitors',
+      }));
+    }
+    if (tab === 'regions') {
+      return (data.regions || []).map((r) => ({
+        name: `${countryFlag(r.country)}  ${regionName(r.country, r.region)}`,
+        value: r.visitors,
+        suffix: r.visitors === 1 ? 'visitor' : 'visitors',
+      }));
+    }
+    return (data.cities || []).map((r) => ({
+      name: `${countryFlag(r.country)}  ${r.city}${r.country === 'IN' && r.region ? `, ${regionName('IN', r.region)}` : r.country ? `, ${countryName(r.country)}` : ''}`,
+      value: r.visitors,
+      suffix: r.visitors === 1 ? 'visitor' : 'visitors',
+    }));
+  }, [tab, data]);
+
+  return (
+    <>
+      <div className={styles.rangeGroup} role="tablist" aria-label="Location detail" style={{ marginBottom: 14 }}>
+        {LOCATION_TABS.map((option) => (
+          <button
+            key={option.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === option.key}
+            className={styles.rangeButton}
+            data-active={tab === option.key}
+            onClick={() => setTab(option.key)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <BarList
+        rows={rows.slice(0, 12)}
+        accent="direct"
+        reduceMotion={reduceMotion}
+        emptyLabel={tab === 'countries'
+          ? 'No location data in this period yet.'
+          : 'State and city are recorded for visits from 30 Oct 2026 onwards.'}
+      />
+      {data.unknownVisitors > 0 && (
+        <div className={styles.fulfilmentFoot}>
+          {formatNumber(data.unknownVisitors)} visitors had no detectable location.
+        </div>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
 
@@ -415,6 +580,8 @@ export default function AnalyticsOverview() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const chartRef = useRef(null);
+  const [exportNote, setExportNote] = useState('');
 
   const load = useCallback(async (selected) => {
     setLoading(true);
@@ -518,7 +685,37 @@ export default function AnalyticsOverview() {
           {loading ? <span className={adminStyles.buttonSpinner} /> : <RefreshCw size={15} />}
           Refresh analytics
         </motion.button>
+
+        <div className={styles.exportGroup}>
+          <button
+            type="button"
+            className={adminStyles.secondaryAction}
+            disabled={!data}
+            onClick={() => data && downloadCsv(data, range)}
+            title={`Download ${rangeLabel(range).toLowerCase()} as a spreadsheet`}
+          >
+            <Download size={15} /> CSV
+          </button>
+          <button
+            type="button"
+            className={adminStyles.secondaryAction}
+            disabled={!data}
+            onClick={() => {
+              if (!data) return;
+              const opened = openPdfReport(data, range, chartRef.current);
+              setExportNote(opened ? '' : 'Allow pop-ups for this site to export a PDF.');
+            }}
+            title="Open a printable report — choose “Save as PDF” in the print dialog"
+          >
+            <FileText size={15} /> PDF
+          </button>
+        </div>
       </div>
+      {exportNote && (
+        <div className={styles.errorBlock}>
+          <AlertTriangle size={16} /> {exportNote}
+        </div>
+      )}
 
       {error && (
         <div className={styles.errorBlock}>
@@ -615,15 +812,24 @@ export default function AnalyticsOverview() {
             <motion.section className={styles.panel} {...cardEntrance(9)}>
               <div className={styles.panelTop}>
                 <div>
-                  <span className={adminStyles.sectionEyebrow}>Daily traffic</span>
-                  <h2>Visitors &amp; page views</h2>
-                  <p>A unique visitor is one browser (anonymous 180-day cookie). Bots, /admin and logged-in admin browsing are excluded.</p>
+                  <span className={adminStyles.sectionEyebrow}>{range === '1' ? 'Hourly traffic' : 'Daily traffic'}</span>
+                  <h2>Visitors, page views &amp; WhatsApp</h2>
+                  <p>
+                    Hover or tap a point for exact numbers; click a legend item to hide a line. A unique
+                    visitor is one browser. Visitors who decline analytics cookies are counted per visit,
+                    so unique visitors can read slightly high. Bots and admin browsing are excluded.
+                  </p>
                 </div>
-                <span className={styles.panelBadge}><TrendingUp size={12} /> {range}D</span>
+                <span className={styles.panelBadge}><TrendingUp size={12} /> {rangeLabel(range)}</span>
               </div>
 
               {hasTraffic ? (
-                <TrafficChart daily={data.daily} reduceMotion={reduceMotion} />
+                <TrafficChart
+                  ref={chartRef}
+                  daily={data.daily}
+                  granularity={data.range?.granularity}
+                  reduceMotion={reduceMotion}
+                />
               ) : (
                 <div className={styles.emptyBlock}>
                   <Info size={20} />
@@ -710,6 +916,19 @@ export default function AnalyticsOverview() {
               reduceMotion={reduceMotion}
               emptyLabel="No referrer data recorded yet."
             />
+          </motion.section>
+
+          {/* ---------- Where visitors are ---------- */}
+          <motion.section className={styles.panel} {...cardEntrance(8)} style={{ marginBottom: 18 }}>
+            <div className={styles.panelTop}>
+              <div>
+                <span className={adminStyles.sectionEyebrow}>Audience</span>
+                <h2>Where visitors are</h2>
+                <p>Unique visitors by country, state and city, from Vercel&apos;s network location. No IP address is stored.</p>
+              </div>
+              <span className={styles.panelIcon} data-accent="sage"><MapPin size={18} /></span>
+            </div>
+            <LocationPanel locations={data.locations} reduceMotion={reduceMotion} />
           </motion.section>
 
           {/* ---------- AI + Search traffic ---------- */}

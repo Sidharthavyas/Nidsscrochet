@@ -219,7 +219,7 @@
   background: #fff;
   box-shadow: var(--shadow-md);
   pointer-events: none;
-  transform: translate(-50%, -108%);
+  transform: translate(-50%, 0);
 }
 
 .chartTooltip strong {
@@ -232,14 +232,83 @@
 .chartTooltip span {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 0.63rem;
   font-weight: 650;
 }
 
-.chartTooltip span b { color: var(--ink); font-weight: 800; }
+.chartTooltip span b { margin-left: auto; padding-left: 12px; color: var(--ink); font-weight: 800; }
+
+/* Legend items double as show/hide toggles */
+.legendToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--soft-line);
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: opacity var(--transition), border-color var(--transition);
+}
+.legendToggle:hover { border-color: var(--line-strong); }
+.legendToggle[data-off='true'] { opacity: 0.45; text-decoration: line-through; }
+
+.legendLine {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+}
+.legendLine[data-dashed='true'] {
+  background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px) !important;
+  color: var(--butter);
+}
+
+.tooltipDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+/* Totals strip under the chart */
+.chartTotals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.chartTotal {
+  padding: 10px 12px;
+  border: 1px solid var(--soft-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.chartTotal[data-off='true'] { opacity: 0.45; }
+.chartTotal span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 750;
+}
+.chartTotal strong { display: block; margin: 4px 0 2px; font-size: 1.05rem; color: var(--ink); }
+.chartTotal small { color: var(--muted); font-size: 0.6rem; line-height: 1.4; }
+
+.exportGroup { display: inline-flex; gap: 8px; }
+
+@media (max-width: 640px) {
+  .chartTotals { grid-template-columns: 1fr; }
+}
 
 .axisLabels {
   display: flex;

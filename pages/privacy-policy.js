@@ -525,7 +525,7 @@ export default function PrivacyPolicy() {
 
               <div className="pp-card">
                 <div className="pp-card-title">E. Website usage (only with your consent for cookies)</div>
-                <p>If you accept analytics cookies, <strong>Google Analytics</strong> and our own visit counter record pages viewed, approximate country, device type, how you arrived (for example from Google or ChatGPT) and actions such as adding to cart, starting checkout, purchases and taps on WhatsApp links. These use pseudonymous identifiers, not your name. If you reject analytics cookies, our own counter still records the page view without any cookie or identifier, so visits cannot be linked together. We also use <strong>Vercel Web Analytics</strong>, which counts page views without cookies.</p>
+                <p>If you accept analytics cookies, <strong>Google Analytics</strong> and our own visit counter record pages viewed, approximate location (country, state and city, worked out by our host from your network connection; your IP address itself is not stored), device type, how you arrived (for example from Google or ChatGPT) and actions such as adding to cart, starting checkout, purchases and taps on WhatsApp links. These use pseudonymous identifiers, not your name. If you reject analytics cookies, our own counter still records the page view and the same approximate location without any cookie or identifier, so visits cannot be linked together. We also use <strong>Vercel Web Analytics</strong>, which counts page views without cookies.</p>
               </div>
 
               <div className="pp-card">

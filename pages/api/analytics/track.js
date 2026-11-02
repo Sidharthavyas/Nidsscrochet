@@ -16,6 +16,7 @@ import AnalyticsEvent, { EVENT_TYPES } from '../../../models/AnalyticsEvent';
 import Order from '../../../models/Order';
 import {
   detectCountry,
+  detectRegionAndCity,
   detectDevice,
   normaliseSource,
   resolveAnonymousIdentity,
@@ -114,6 +115,7 @@ export default async function handler(req, res) {
       referrerHost: str(source.referrerHost, 190),
       device: detectDevice(req.headers['user-agent']),
       country: detectCountry(req),
+      ...detectRegionAndCity(req),
       value: 0,
     };
 

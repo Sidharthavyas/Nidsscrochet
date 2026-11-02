@@ -624,8 +624,10 @@ const handleBuyNow = useCallback(() => {
     return `${preview.slice(0, lastSpace > 110 ? lastSpace : 180).trim()}…`;
   })();
   const seoDescription = (() => {
-    // Price first: a large share of searches here are "price" / "under 500" queries.
-    const text = `${product.name} – ${formatMoney(effectivePrice(product))}. ${shortDescription} Handmade in India; ships across India and worldwide.`;
+    // Price first (many searches are "… price"), then where it ships — placed
+    // before the product blurb because long blurbs get cut at ~158 characters
+    // and a trailing "ships worldwide" never showed in search results.
+    const text = `${product.name} – ${formatMoney(effectivePrice(product))}. Handmade in India, ships worldwide. ${shortDescription}`;
     if (text.length <= 158) return text;
     const preview = text.slice(0, 159);
     const lastSpace = preview.lastIndexOf(' ');

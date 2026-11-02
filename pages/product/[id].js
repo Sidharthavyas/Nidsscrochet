@@ -626,8 +626,9 @@ const handleBuyNow = useCallback(() => {
   const seoDescription = (() => {
     // Price first (many searches are "… price"), then where it ships — placed
     // before the product blurb because long blurbs get cut at ~158 characters
-    // and a trailing "ships worldwide" never showed in search results.
-    const text = `${product.name} – ${formatMoney(effectivePrice(product))}. Handmade in India, ships worldwide. ${shortDescription}`;
+    // and a trailing line never showed in search results. "International
+    // orders on request" invites leads without promising every country.
+    const text = `${product.name} – ${formatMoney(effectivePrice(product))}. Handmade in India; international orders on request. ${shortDescription}`;
     if (text.length <= 158) return text;
     const preview = text.slice(0, 159);
     const lastSpace = preview.lastIndexOf(' ');

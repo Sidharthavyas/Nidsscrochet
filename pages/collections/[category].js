@@ -64,7 +64,7 @@ export default function CollectionPage({
     seo.metaDescription ||
       `${seo.metaLead} ${count} ${count === 1 ? 'design' : 'designs'} from ${formatPrice(
         priceRange.min
-      )}, custom colours and pan-India delivery.`
+      )}, custom colours, delivery across India & worldwide.`
   );
 
   const schema = {
@@ -170,7 +170,7 @@ export default function CollectionPage({
           <h1>{seo.h1}</h1>
           <p className={styles.intro}>
             {seo.intro} Prices start at {formatPrice(priceRange.min)} and go up to{' '}
-            {formatPrice(priceRange.max)}, with delivery across India from {CITY}.
+            {formatPrice(priceRange.max)}, with delivery across India from {CITY} and worldwide on request.
           </p>
           <div className={styles.metaRow}>
             <span>{count} {count === 1 ? 'design' : 'designs'} available</span>

@@ -30,7 +30,7 @@ export default function CollectionsHub({ collections, totalProducts }) {
   const description = `Browse every Nidsscrochet collection — ${collections
     .map((c) => cleanName(c.name).toLowerCase())
     .slice(0, 5)
-    .join(', ')} and more. ${totalProducts} handmade crochet pieces, crocheted in Mumbai with pan-India delivery.`;
+    .join(', ')} and more. ${totalProducts} handmade crochet pieces, crocheted in Mumbai and delivered across India and worldwide.`;
 
   const schema = {
     '@context': 'https://schema.org',

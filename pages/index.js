@@ -283,7 +283,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         url: `${SITE_URL}/`,
         parentOrganization: { '@id': `${SITE_URL}#organization` },
         description:
-          'Handcrafted crochet bouquets, forever flowers, plushies and custom gifts made by Nidhi Tripathi in Mumbai, with pan-India delivery.',
+          'Handcrafted crochet bouquets, forever flowers, plushies and custom gifts made by Nidhi Tripathi in Mumbai, India, delivered across India and worldwide on request.',
         areaServed: { '@type': 'Country', name: 'India' },
         currenciesAccepted: 'INR',
         paymentAccepted: 'UPI, Credit Card, Debit Card, Netbanking, Wallet, Cash on Delivery',
@@ -326,7 +326,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     <>
       <Head>
         <title>Nidsscrochet | Handmade Crochet Flowers, Plushies & Custom Gifts</title>
-        <meta name="description" content="Shop handmade crochet bouquets, forever flowers, plushies and thoughtful custom gifts by Nidhi in Mumbai, with pan-India delivery." />
+        <meta name="description" content="Shop handmade crochet bouquets, forever flowers, plushies and custom gifts by Nidhi in Mumbai, India — delivered across India and worldwide." />
         <meta name="keywords" content="Nidsscrochet, crochet shop Mumbai, handmade crochet India, crochet bouquet, forever flowers, crochet plushies, custom crochet gifts" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
         <link rel="canonical" href="https://www.nidsscrochet.in/" />
@@ -362,7 +362,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             <p className={styles.eyebrow}><span /> Handmade in Mumbai · Est. 2023</p>
             <h1>Crochet pieces made to be <em>loved</em> for years.</h1>
             <p className={styles.heroDescription}>
-              Handmade bouquets, forever flowers and soft little keepsakes by Nidhi. Thoughtful gifts, custom colours and pan-India delivery.
+              Handmade bouquets, forever flowers and soft little keepsakes by Nidhi. Thoughtful gifts, custom colours, and delivery across India and worldwide.
             </p>
             <div className={styles.heroActions}>
               <a href="#loved-most" className={styles.primaryButton}>Shop bestsellers <ArrowRight size={16} /></a>

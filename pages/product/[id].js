@@ -625,7 +625,7 @@ const handleBuyNow = useCallback(() => {
   })();
   const seoDescription = (() => {
     // Price first: a large share of searches here are "price" / "under 500" queries.
-    const text = `${product.name} – ${formatMoney(effectivePrice(product))}. ${shortDescription} Handmade in Mumbai, shipped across India.`;
+    const text = `${product.name} – ${formatMoney(effectivePrice(product))}. ${shortDescription} Handmade in India; ships across India and worldwide.`;
     if (text.length <= 158) return text;
     const preview = text.slice(0, 159);
     const lastSpace = preview.lastIndexOf(' ');

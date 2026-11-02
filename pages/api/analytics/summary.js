@@ -522,7 +522,11 @@ export default async function handler(req, res) {
     topProducts.sort((a, b) => b.views - a.views);
 
     // Top collections: map slug back to a display name
-    const nameBySlug = new Map();
+    // Price-based collections are pages, not categories, so name them here.
+    const nameBySlug = new Map([
+      ['gifts-under-800', 'Gifts under ₹800'],
+      ['gifts-under-500', 'Gifts under ₹500 (old link)'],
+    ]);
     for (const name of distinctCategories || []) nameBySlug.set(slugify(name), name);
     for (const cat of categories || []) {
       if (cat?.name) nameBySlug.set(slugify(cat.name), cat.name);

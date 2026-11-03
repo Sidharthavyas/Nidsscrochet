@@ -77,6 +77,11 @@ function generateSitemap(products) {
       priority: '0.8',
     }),
     urlEntry({
+      loc: `${SITE_URL}/bulk-orders`,
+      changefreq: 'monthly',
+      priority: '0.6',
+    }),
+    urlEntry({
       loc: `${SITE_URL}/reviews`,
       changefreq: 'weekly',
       priority: '0.6',

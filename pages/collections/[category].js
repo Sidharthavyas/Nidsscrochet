@@ -251,6 +251,10 @@ export default function CollectionPage({
               Browse all collections <ArrowRight size={15} />
             </Link>
           </div>
+          <p>
+            Ordering {lowerPlural} for a company, event or shop?{' '}
+            <Link href="/bulk-orders">See bulk &amp; corporate orders</Link>.
+          </p>
 
           {siblings.length > 0 && (
             <>

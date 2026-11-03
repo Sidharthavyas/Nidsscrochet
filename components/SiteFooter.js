@@ -24,6 +24,7 @@ export default function SiteFooter({ onHome = false }) {
           <Link href="/collections">Collections</Link>
           <a href={anchor('shop')}>Shop</a>
           <a href={anchor('custom')}>Custom orders</a>
+          <Link href="/bulk-orders">Bulk &amp; corporate orders</Link>
           <a href={anchor('story')}>Our story</a>
           <Link href="/reviews">Customer reviews</Link>
           <Link href="/orders">My orders</Link>

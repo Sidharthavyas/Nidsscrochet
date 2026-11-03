@@ -109,6 +109,10 @@ Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, fare
 
 Customers message Nidhi on WhatsApp (${WHATSAPP_DISPLAY}) or Instagram with a reference image, colour preference and occasion. Nidhi confirms the design, price and timeline before the order is placed. Custom pieces typically take 7–14 days; bulk and corporate orders need more notice.
 
+## Bulk and corporate orders
+
+Nidsscrochet also makes custom crochet in bulk for businesses: corporate and employee gifts, event giveaways, mascot plushies and character merchandise for toy and gaming companies (from designs the company owns), and handmade merchandise or decor for cafés, retailers and lifestyle brands. Pieces can be made in a client's colours and to their design. There is no published minimum order quantity; Nidhi confirms what can be made, the price and the timeline before anything is made. Delivery across India, international orders on request. Enquiries: the form at ${SITE_URL}/bulk-orders or WhatsApp ${WHATSAPP_DISPLAY}.
+
 ## Care instructions
 
 Crochet pieces should be kept away from direct water and prolonged sunlight. Dust with a soft dry brush or lint roller. Spot-clean with a barely damp cloth if needed and air dry flat. Crochet flowers never need water and do not wilt.
@@ -119,6 +123,7 @@ ${catalogueSection(products)}
 - Homepage: ${SITE_URL}/
 - All collections: ${SITE_URL}/collections
 - Gifts under ₹800 (keychains, single forever flowers, little plushies): ${SITE_URL}/collections/gifts-under-800
+- Bulk & corporate orders: ${SITE_URL}/bulk-orders
 - Customer reviews: ${SITE_URL}/reviews
 - Shipping, returns & international orders: ${POLICY_URL}
 - Terms of sale: ${SITE_URL}/terms

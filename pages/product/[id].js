@@ -635,7 +635,9 @@ const handleBuyNow = useCallback(() => {
     if (blurb.length > room) {
       const cut = blurb.slice(0, room);
       const lastSpace = cut.lastIndexOf(' ');
-      blurb = `${cut.slice(0, lastSpace > room / 2 ? lastSpace : room - 1).replace(/[,;:\s]+$/, '')}…`;
+      const trimmed = cut.slice(0, lastSpace > room / 2 ? lastSpace : room - 1).replace(/[,;:\s]+$/, '');
+      // A cut that lands right after a full sentence needs no ellipsis ("tulip.…").
+      blurb = /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}…`;
     } else if (!/[.!?…]$/.test(blurb)) {
       blurb = `${blurb}.`;
     }

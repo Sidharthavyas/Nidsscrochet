@@ -624,15 +624,22 @@ const handleBuyNow = useCallback(() => {
     return `${preview.slice(0, lastSpace > 110 ? lastSpace : 180).trim()}…`;
   })();
   const seoDescription = (() => {
-    // Price first (many searches are "… price"), then where it ships — placed
-    // before the product blurb because long blurbs get cut at ~158 characters
-    // and a trailing line never showed in search results. "International
-    // orders on request" invites leads without promising every country.
-    const text = `${product.name} – ${formatMoney(effectivePrice(product))}. Handmade in India; international orders on request. ${shortDescription}`;
-    if (text.length <= 158) return text;
-    const preview = text.slice(0, 159);
-    const lastSpace = preview.lastIndexOf(' ');
-    return `${preview.slice(0, lastSpace > 110 ? lastSpace : 158).trim()}…`;
+    // The title already carries the name and price, so the snippet leads with
+    // what the piece actually is. The blurb is trimmed to leave room for the
+    // fixed tail (price, where it is made, delivery) so that part is never cut
+    // at ~158 characters. "International orders on request" invites leads
+    // without promising every country.
+    const tail = `${formatMoney(effectivePrice(product))} · Handmade in ${CITY} · India delivery, international orders on request.`;
+    const room = 158 - tail.length - 1;
+    let blurb = shortDescription.replace(/…$/, '');
+    if (blurb.length > room) {
+      const cut = blurb.slice(0, room);
+      const lastSpace = cut.lastIndexOf(' ');
+      blurb = `${cut.slice(0, lastSpace > room / 2 ? lastSpace : room - 1).replace(/[,;:\s]+$/, '')}…`;
+    } else if (!/[.!?…]$/.test(blurb)) {
+      blurb = `${blurb}.`;
+    }
+    return `${blurb} ${tail}`;
   })();
   const canonicalPath = productPath(product);
   const productUrl = `${SITE_URL}${canonicalPath}`;
@@ -1422,6 +1429,17 @@ const handleBuyNow = useCallback(() => {
                 See all {collectionSeo.anchor} handmade in {CITY} →
               </Link>
             </p>
+            {collectionSeo.related?.length > 0 && (
+              <p style={{ marginTop: '0.5rem' }}>
+                Also handmade:{' '}
+                {collectionSeo.related.map((slug, index) => (
+                  <span key={slug}>
+                    {index > 0 && ' · '}
+                    <Link href={`/collections/${slug}`}>{getCollectionSeo(slug).anchor}</Link>
+                  </span>
+                ))}
+              </p>
+            )}
           </section>
         )}
 

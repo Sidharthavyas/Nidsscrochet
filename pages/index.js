@@ -33,6 +33,7 @@ import { MAX_FEATURED_TESTIMONIALS, toPublicTestimonial } from '../lib/testimoni
 import { safeJsonLd } from '../lib/jsonLd';
 import { INTERNATIONAL_COUNTRY_CODES, INTERNATIONAL_ORDER_SENTENCE, POLICY_URL } from '../lib/policy';
 import { SHIPPING_RATES_SENTENCE } from '../lib/shipping';
+import { getCollectionSeo } from '../lib/seo';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
@@ -156,6 +157,15 @@ export default function Home({ initialProducts, initialCategories, initialBanner
       .filter((category) => category.products.length > 0)
       .slice(0, 3);
   }, [categories, products]);
+
+  // Collections without a tile above still get a crawlable text link from the
+  // homepage — "crochet flowers" had been ranking product pages instead of
+  // /collections/flowers because nothing on the homepage pointed at it.
+  const moreCategories = useMemo(() => {
+    const shown = new Set(realCategories.map((category) => category.name));
+    return categories.filter((category) => !shown.has(category.name)
+      && products.some((product) => product.category === category.name));
+  }, [categories, products, realCategories]);
 
   const under800 = useMemo(() => products.filter((product) => {
     const price = numericPrice(effectivePrice(product));
@@ -425,6 +435,19 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               href="/collections/gifts-under-800"
             />
           </div>
+          {moreCategories.length > 0 && (
+            <p className={styles.moreCollections}>
+              Also handmade:{' '}
+              {moreCategories.map((category, index) => (
+                <span key={category._id}>
+                  {index > 0 && ' · '}
+                  <Link href={`/collections/${slugify(category.name)}`}>
+                    {getCollectionSeo(category.name).anchor}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          )}
         </section>
 
         <section className={`${styles.section} ${styles.lovedSection}`} id="loved-most">

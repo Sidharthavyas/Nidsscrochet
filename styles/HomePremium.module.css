@@ -142,6 +142,8 @@
 .categoryTile { position: relative; overflow: hidden; border-radius: 24px; text-align: left; color: #fff; background: #decbd0; min-height: 240px; }
 .categoryTall { grid-row: span 2; }
 .categoryAccentTile { grid-column: span 2; }
+.moreCollections { margin: 22px 0 0; color: var(--ink-soft); font-size: .92rem; line-height: 1.8; }
+.moreCollections a { color: var(--rose, #b93561); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .categoryImage { object-fit: cover; transition: transform .55s cubic-bezier(.2,.8,.2,1); }
 .categoryTile:hover .categoryImage { transform: scale(1.035); }
 .categoryOverlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(36,12,22,.02) 25%, rgba(36,12,22,.67) 100%); }

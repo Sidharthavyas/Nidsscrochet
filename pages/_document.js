@@ -68,8 +68,9 @@ export default function Document() {
               padding: 0 24px;
               color: #1a1a1a;
             }
-            .noscript-fallback h1 {
+            .noscript-fallback .brand {
               font-size: 2rem;
+              font-weight: 700;
               margin-bottom: 6px;
               letter-spacing: 0.5px;
             }
@@ -106,7 +107,7 @@ export default function Document() {
             }
           `}</style>
           <div className="noscript-fallback">
-            <h1>Nidsscrochet</h1>
+            <p className="brand">Nidsscrochet</p>
             <p className="tagline">Handcrafted crochet by Nidhi Tripathi</p>
             <p className="location">Mumbai, India</p>
             <div className="divider"></div>

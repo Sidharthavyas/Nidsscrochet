@@ -72,18 +72,18 @@ function TapsDrilldown({ range, onClose }) {
           <>
             <p className={leadStyles.hint}>{data.note}</p>
             <div className={leadStyles.tableWrap}>
-              <table className={leadStyles.table}>
+              <table className={`${leadStyles.table} ${leadStyles.stack}`}>
                 <thead><tr><th>When</th><th>Button</th><th>Page</th><th>Source (this visit / first)</th><th>Country</th><th>Lead?</th></tr></thead>
                 <tbody>
                   {data.taps.length === 0 && <tr><td colSpan={6}>No individually measured taps in this range.</td></tr>}
                   {data.taps.map((tap, index) => (
                     <tr key={`${tap.createdAt}-${index}`}>
-                      <td>{new Date(tap.createdAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</td>
-                      <td>{tap.cta || 'unlabelled'}</td>
-                      <td><code>{tap.path}</code></td>
-                      <td>{tap.source}{tap.firstSource ? ` / ${tap.firstSource}` : ''} <small>{tap.method}</small></td>
-                      <td>{tap.country || '—'}</td>
-                      <td>{tap.becameLead ? 'Yes' : tap.hasReference ? 'Not yet' : '—'}</td>
+                      <td data-label="When">{new Date(tap.createdAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</td>
+                      <td data-label="Button">{tap.cta || 'unlabelled'}</td>
+                      <td data-label="Page"><code>{tap.path}</code></td>
+                      <td data-label="Source (visit / first)">{tap.source}{tap.firstSource ? ` / ${tap.firstSource}` : ''} <small>{tap.method}</small></td>
+                      <td data-label="Country">{tap.country || '—'}</td>
+                      <td data-label="Became a lead">{tap.becameLead ? 'Yes' : tap.hasReference ? 'Not yet' : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -91,13 +91,13 @@ function TapsDrilldown({ range, onClose }) {
             </div>
             <h3>Anonymous daily counts</h3>
             <div className={leadStyles.tableWrap}>
-              <table className={leadStyles.table}>
+              <table className={`${leadStyles.table} ${leadStyles.stack}`}>
                 <thead><tr><th>Day</th><th>Button</th><th>Page</th><th>Country</th><th>Taps</th></tr></thead>
                 <tbody>
                   {data.anonymous.length === 0 && <tr><td colSpan={5}>None in this range.</td></tr>}
                   {data.anonymous.map((row, index) => (
                     <tr key={`${row.day}-${index}`}>
-                      <td>{row.day}</td><td>{row.cta || 'unlabelled'}</td><td><code>{row.path}</code></td><td>{row.country || '—'}</td><td>{row.count}</td>
+                      <td data-label="Day">{row.day}</td><td data-label="Button">{row.cta || 'unlabelled'}</td><td data-label="Page"><code>{row.path}</code></td><td data-label="Country">{row.country || '—'}</td><td data-label="Taps">{row.count}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -176,12 +176,12 @@ export default function WhatsAppLeadsSection({ data, range, onOpenLeads }) {
 
       <h3 className={leadStyles.subhead}>Money (this range)</h3>
       <div className={leadStyles.tableWrap}>
-        <table className={leadStyles.table}>
+        <table className={`${leadStyles.table} ${leadStyles.stack}`}>
           <thead><tr><th /><th>Orders</th><th>Order value booked</th><th>Amount received</th><th>Outstanding / refunded</th></tr></thead>
           <tbody>
-            <tr><td>Website checkout</td><td>{num(money.website.orders)}</td><td>{inr(money.website.booked)}</td><td>{inr(money.website.received)}</td><td>{inr(money.website.refunded)} refunded</td></tr>
-            <tr><td>WhatsApp (Leads)</td><td>{num(money.whatsapp.orders)}</td><td>{inr(money.whatsapp.booked)}</td><td>{inr(money.whatsapp.received)}</td><td>{inr(money.whatsapp.outstanding)} outstanding</td></tr>
-            <tr><td>Test orders (excluded)</td><td>{num(money.testOrders.count)}</td><td>{inr(money.testOrders.value)}</td><td>—</td><td>—</td></tr>
+            <tr><td>Website checkout</td><td data-label="Orders">{num(money.website.orders)}</td><td data-label="Booked">{inr(money.website.booked)}</td><td data-label="Received">{inr(money.website.received)}</td><td data-label="Refunded">{inr(money.website.refunded)}</td></tr>
+            <tr><td>WhatsApp (Leads)</td><td data-label="Orders">{num(money.whatsapp.orders)}</td><td data-label="Booked">{inr(money.whatsapp.booked)}</td><td data-label="Received">{inr(money.whatsapp.received)}</td><td data-label="Outstanding">{inr(money.whatsapp.outstanding)}</td></tr>
+            <tr><td>Test orders (excluded)</td><td data-label="Orders">{num(money.testOrders.count)}</td><td data-label="Value">{inr(money.testOrders.value)}</td><td data-label="Received">—</td><td data-label="Counted in revenue">No</td></tr>
           </tbody>
         </table>
       </div>
@@ -202,13 +202,13 @@ export default function WhatsAppLeadsSection({ data, range, onOpenLeads }) {
 
       <h3 className={leadStyles.subhead}>WhatsApp buttons</h3>
       <div className={leadStyles.tableWrap}>
-        <table className={leadStyles.table}>
+        <table className={`${leadStyles.table} ${leadStyles.stack}`}>
           <thead><tr><th>Button</th><th>Taps (consented)</th><th>Taps (anonymous)</th><th>Consented browsers</th><th>Leads with reference</th><th>Converted</th></tr></thead>
           <tbody>
             {wa.byButton.length === 0 && <tr><td colSpan={6}>No WhatsApp taps in this range.</td></tr>}
             {wa.byButton.map((row) => (
               <tr key={row.cta}>
-                <td>{row.cta}</td><td>{num(row.taps)}</td><td>{num(row.anonymousTaps)}</td><td>{num(row.people)}</td><td>{num(row.leads)}</td><td>{num(row.converted)}</td>
+                <td>{row.cta}</td><td data-label="Taps (consented)">{num(row.taps)}</td><td data-label="Taps (anonymous)">{num(row.anonymousTaps)}</td><td data-label="Consented browsers">{num(row.people)}</td><td data-label="Leads with ref">{num(row.leads)}</td><td data-label="Converted">{num(row.converted)}</td>
               </tr>
             ))}
           </tbody>
@@ -226,14 +226,14 @@ export default function WhatsAppLeadsSection({ data, range, onOpenLeads }) {
 function SourceTable({ rows }) {
   return (
     <div className={leadStyles.tableWrap}>
-      <table className={leadStyles.table}>
+      <table className={`${leadStyles.table} ${leadStyles.stack}`}>
         <thead><tr><th>Source</th><th>Leads</th><th>Converted</th><th>Rate</th><th>Booked</th></tr></thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={5}>No leads in this range.</td></tr>}
           {rows.map((row) => (
             <tr key={`${row.group}|${row.name}`}>
               <td>{row.name} <small>{GROUP_LABELS[row.group] || row.group}</small></td>
-              <td>{num(row.leads)}</td><td>{num(row.converted)}</td><td>{pct(row.conversionRate)}</td><td>{inr(row.bookedValue)}</td>
+              <td data-label="Leads">{num(row.leads)}</td><td data-label="Converted">{num(row.converted)}</td><td data-label="Rate">{pct(row.conversionRate)}</td><td data-label="Booked">{inr(row.bookedValue)}</td>
             </tr>
           ))}
         </tbody>

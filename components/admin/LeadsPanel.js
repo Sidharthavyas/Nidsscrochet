@@ -564,14 +564,14 @@ export default function LeadsPanel({ products = [], onMessage: setMessage }) {
 
           {data.bySource.length > 0 && (
             <div className={styles.tableWrap}>
-              <table className={styles.table}>
+              <table className={`${styles.table} ${styles.stack}`}>
                 <thead><tr><th>Source (manual, else first touch)</th><th>Leads</th><th>Converted</th><th>Rate</th><th>Booked</th><th>Received</th></tr></thead>
                 <tbody>
                   {data.bySource.map((row) => (
                     <tr key={`${row.group}|${row.name}`}>
                       <td>{row.name} <small>{SOURCE_GROUP_LABELS[row.group]}</small></td>
-                      <td>{row.leads}</td><td>{row.converted}</td><td>{pct(row.conversionRate)}</td>
-                      <td>{inr(row.bookedValue)}</td><td>{inr(row.received)}</td>
+                      <td data-label="Leads">{row.leads}</td><td data-label="Converted">{row.converted}</td><td data-label="Rate">{pct(row.conversionRate)}</td>
+                      <td data-label="Booked">{inr(row.bookedValue)}</td><td data-label="Received">{inr(row.received)}</td>
                     </tr>
                   ))}
                 </tbody>

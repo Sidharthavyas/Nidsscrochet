@@ -3037,3 +3037,21 @@
   .inventoryProduct strong { max-width: none; white-space: normal; }
   .stockInputLabel input { width: 78px; }
 }
+
+/* Phones: all ten tabs visible at once (two rows of five) instead of a
+   sideways-scrolling strip that hid the last tabs, e.g. WhatsApp leads. */
+@media (max-width: 620px) {
+  .tabNavigation {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: visible;
+    gap: 6px;
+  }
+
+  .tabBtn {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .message { top: 190px; }
+}

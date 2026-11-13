@@ -39,11 +39,9 @@ export default function CookieConsent() {
   return (
     <div className={styles.banner} role="dialog" aria-live="polite" aria-label="Cookie choices">
       <p className={styles.text}>
-        We use cookies that keep your cart and login working. With your permission we also use
-        analytics cookies (Google Analytics and our own visit counter) to see which pages and pieces
-        people view, how they found us, and which page they messaged us from (an optional reference
-        added to WhatsApp messages). No advertising cookies. Shopping and messaging us work the same
-        either way.{' '}
+        Cart and login cookies are always on. With your permission we also use analytics (Google
+        Analytics and our own counter) to see which pages you view, how you found us and which page
+        you messaged us from. No ads. Shopping and WhatsApp work the same either way.{' '}
         <Link href="/privacy-policy#cookies">Privacy &amp; cookies</Link>
       </p>
       <div className={styles.actions}>

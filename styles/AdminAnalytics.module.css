@@ -854,3 +854,55 @@
 .errorBlock[data-tone='info'] p {
   margin: 0.3rem 0 0;
 }
+
+/* Source / country / product filters: wrap instead of widening the toolbar. */
+.filterGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.filterSelect {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--soft-line);
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 620px) {
+  .analyticsToolbar > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .filterGroup .filterSelect {
+    flex: 1 1 calc(50% - 6px);
+  }
+
+  .filterGroup .filterSelect:last-child {
+    flex-basis: 100%;
+  }
+
+  .analyticsToolbar > button {
+    justify-content: center;
+  }
+
+  .exportGroup {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .exportGroup > button {
+    justify-content: center;
+  }
+}

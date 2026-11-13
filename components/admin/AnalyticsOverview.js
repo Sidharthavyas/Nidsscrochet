@@ -703,9 +703,9 @@ export default function AnalyticsOverview({ onOpenLeads }) {
           ))}
         </div>
 
-        <div className={styles.rangeGroup} role="group" aria-label="Filters">
+        <div className={styles.filterGroup} role="group" aria-label="Filters">
           <select
-            className={styles.rangeButton}
+            className={styles.filterSelect}
             value={filters.source}
             onChange={(event) => setFilters((prev) => ({ ...prev, source: event.target.value }))}
             aria-label="Filter by source"
@@ -714,7 +714,7 @@ export default function AnalyticsOverview({ onOpenLeads }) {
             {Object.entries(GROUP_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
           </select>
           <select
-            className={styles.rangeButton}
+            className={styles.filterSelect}
             value={filters.country}
             onChange={(event) => setFilters((prev) => ({ ...prev, country: event.target.value }))}
             aria-label="Filter by country"
@@ -728,7 +728,7 @@ export default function AnalyticsOverview({ onOpenLeads }) {
             )}
           </select>
           <select
-            className={styles.rangeButton}
+            className={styles.filterSelect}
             value={filters.product}
             onChange={(event) => setFilters((prev) => ({ ...prev, product: event.target.value }))}
             aria-label="Filter by product"

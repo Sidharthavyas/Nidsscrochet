@@ -540,17 +540,153 @@
 
 .twoTables {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1rem;
+}
+
+/* Grid and flex children must be allowed to shrink, or a wide table pushes
+   the whole page wider than a phone screen. */
+.twoTables > div,
+.tableWrap {
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (max-width: 900px) {
   .twoTables {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .internalToggle[data-on='true'] {
   border-color: #3f8f5a !important;
   color: #276b4a !important;
+}
+
+@media (max-width: 640px) {
+  .filters > * {
+    min-width: 0;
+  }
+
+  .filters select {
+    flex: 1 1 calc(50% - 0.6rem);
+  }
+
+  .dateFilter {
+    flex: 1 1 100%;
+  }
+
+  .dateFilter input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .search {
+    flex-basis: 100%;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions > button {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .kpi {
+    padding: 0.7rem 0.75rem;
+  }
+
+  .kpi strong {
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+  }
+
+  .rowSide select {
+    width: 100%;
+  }
+
+  .rowSide {
+    width: 100%;
+  }
+
+  .sheet {
+    padding: 1rem 1rem 1.5rem;
+  }
+
+  .funnelActions > button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .pager {
+    flex-wrap: wrap;
+  }
+}
+
+/* Phones: each table row becomes a small labelled card, so no column has to
+   be scrolled to sideways. The first cell is the card title. */
+@media (max-width: 640px) {
+  .tableWrap:has(.stack) {
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+
+  .stack thead {
+    display: none;
+  }
+
+  .stack,
+  .stack tbody {
+    display: block;
+  }
+
+  .stack tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 0.75rem;
+    padding: 0.7rem 0.8rem;
+    margin-bottom: 0.5rem;
+    background: #fff;
+    border: 1px solid #efe4e8;
+    border-radius: 12px;
+  }
+
+  .stack td {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  .stack td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: #806b73;
+  }
+
+  .stack td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 700;
+  }
+
+  .stack td:first-child:not([data-label])::before {
+    display: none;
+  }
+
+  .stack td[colspan] {
+    grid-column: 1 / -1;
+    font-weight: 500;
+  }
 }

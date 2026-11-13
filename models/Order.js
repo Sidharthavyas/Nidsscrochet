@@ -100,6 +100,12 @@ const OrderSchema = new mongoose.Schema({
     pincode: { type: String, default: '', trim: true, maxlength: 10 },
     notes: { type: String, default: '', trim: true, maxlength: 500 },
   },
+  // Explicitly marked by the admin (never inferred from the amount). Test
+  // orders stay in the ledger but are excluded from revenue, order counts and
+  // conversion. Every toggle is written to the AuditLog.
+  isTest: { type: Boolean, default: false, index: true },
+  testMarkedAt: { type: Date, default: null },
+  testMarkedBy: { type: String, default: null, maxlength: 128 },
   processedWebhookEvents: { type: [{ type: String, maxlength: 200 }], default: [] },
 }, { timestamps: true });
 

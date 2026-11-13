@@ -12,6 +12,7 @@ import AnalyticsTracker from '@/components/AnalyticsTracker';
 import WhatsAppFloat from '@/components/WhatsAppFloat';
 import CookieConsent from '@/components/CookieConsent';
 import { CONSENT_EVENT, hasAnalyticsConsent } from '@/lib/consent';
+import { isInternalBrowser } from '@/lib/analyticsClient';
 
 const GA_ID = 'G-09GH5HGWGX';
 
@@ -139,9 +140,11 @@ export default function App({ Component, pageProps }) {
   // (components/CookieConsent.js). Withdrawing consent switches it off again.
   const [gaAllowed, setGaAllowed] = useState(false);
   useEffect(() => {
-    setGaAllowed(hasAnalyticsConsent());
+    // Browsers excluded from the admin panel never load Google Analytics.
+    const internal = isInternalBrowser();
+    setGaAllowed(hasAnalyticsConsent() && !internal);
     const onChange = (event) => {
-      const granted = event.detail === 'granted';
+      const granted = event.detail === 'granted' && !internal;
       setGaAllowed(granted);
       window[`ga-disable-${GA_ID}`] = !granted;
       if (typeof window.gtag === 'function') {

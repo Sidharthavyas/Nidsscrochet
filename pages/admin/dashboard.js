@@ -8,6 +8,7 @@ import ProtectedRoute from '../../components/ProtectedRoute';
 import AnalyticsOverview from '../../components/admin/AnalyticsOverview';
 import OrderShipmentPanel from '../../components/admin/OrderShipmentPanel';
 import TestimonialsPanel from '../../components/admin/TestimonialsPanel';
+import LeadsPanel from '../../components/admin/LeadsPanel';
 import {
   ALLOWED_FULFILLMENT_TRANSITIONS,
   canEditPaymentStatus,
@@ -46,6 +47,7 @@ import {
   Mail,
   MapPin,
   Megaphone,
+  MessageCircle,
   MessageSquareHeart,
   PackageCheck,
   PackageOpen,
@@ -286,6 +288,28 @@ function AdminDashboard() {
       setOrdersLoading(false);
     }
   }, [ordersFilter]);
+
+  // Explicit "test order" flag — excluded from revenue everywhere, kept in the
+  // ledger, and audit-logged on the server.
+  const toggleTestOrder = async (order) => {
+    const next = !order.isTest;
+    const question = next
+      ? `Mark order ${order.orderId} as a TEST order? It will be excluded from revenue and order counts.`
+      : `Count order ${order.orderId} as a real order again?`;
+    if (!window.confirm(question)) return;
+    try {
+      const res = await fetch('/api/admin/orders/test-flag', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: order.orderId, isTest: next }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'Could not update the order');
+      setOrders((prev) => prev.map((row) => (row.orderId === order.orderId ? { ...row, isTest: data.data.isTest } : row)));
+    } catch (error) {
+      window.alert(error.message || 'Could not update the order');
+    }
+  };
 
   const fetchUsers = useCallback(async () => {
     setUsersLoading(true);
@@ -980,7 +1004,9 @@ function AdminDashboard() {
 
   // A cancelled order awaiting its refund still reads legacy 'paid', so it must
   // be excluded explicitly or it inflates revenue until the webhook lands.
+  // Test orders (marked explicitly by the admin) never count as revenue.
   const confirmedOrders = orders.filter(order =>
+    !order.isTest &&
     ['paid', 'processing', 'shipped', 'delivered'].includes(order.status) &&
     resolveFulfillmentStatus(order) !== 'CANCELLED'
   );
@@ -1080,6 +1106,9 @@ function AdminDashboard() {
             <button className={`${styles.tabBtn} ${activeTab === 'coupons' ? styles.active : ''}`} onClick={() => setActiveTab('coupons')}>
               <TicketPercent className={styles.tabIcon} size={18} /> <span>Coupons</span>
             </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'leads' ? styles.active : ''}`} onClick={() => setActiveTab('leads')}>
+              <MessageCircle className={styles.tabIcon} size={18} /> <span>WhatsApp leads</span>
+            </button>
             <button className={`${styles.tabBtn} ${activeTab === 'testimonials' ? styles.active : ''}`} onClick={() => setActiveTab('testimonials')}>
               <MessageSquareHeart className={styles.tabIcon} size={18} /> <span>Customer love</span>
             </button>
@@ -1106,7 +1135,7 @@ function AdminDashboard() {
               </div>
 
               {/* First-party business analytics (traffic, sources, funnel, top products) */}
-              <AnalyticsOverview />
+              <AnalyticsOverview onOpenLeads={() => setActiveTab('leads')} />
 
               {ordersLoading || usersLoading ? (
                 <div className={styles.loading}><span className={styles.loadingSpinner} /> Loading store activity…</div>
@@ -2143,6 +2172,7 @@ function AdminDashboard() {
                             </div>
                           </div>
                           <div className={styles.orderBadges}>
+                            {order.isTest && <span className={styles.testBadge}>Test order</span>}
                             {order.isGuest && <span className={styles.guestBadge}><UserRound size={12} /> Guest</span>}
                             <span className={styles.paymentBadge} data-method={order.paymentMethod === 'cod' ? 'cod' : 'online'}>
                               {order.paymentMethod === 'cod' ? 'Cash on delivery' : 'Online payment'}
@@ -2186,6 +2216,9 @@ function AdminDashboard() {
                                 </option>
                               ))}
                             </select>
+                            <button type="button" className={styles.testToggle} onClick={() => toggleTestOrder(order)}>
+                              {order.isTest ? 'Count as real order' : 'Mark as test order'}
+                            </button>
                           </div>
                         </header>
 
@@ -2408,6 +2441,7 @@ function AdminDashboard() {
 
           {/* Customer love tab — general reviews, separate from product reviews */}
           {activeTab === 'testimonials' && <TestimonialsPanel onMessage={setMessage} />}
+          {activeTab === 'leads' && <LeadsPanel products={products} onMessage={setMessage} />}
 
           {/* Users Tab */}
           {activeTab === 'users' && (

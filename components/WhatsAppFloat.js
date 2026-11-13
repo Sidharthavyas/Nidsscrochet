@@ -60,6 +60,7 @@ export default function WhatsAppFloat() {
   return (
     <a
       href={whatsappUrl(message)}
+      data-cta="floating_button"
       target="_blank"
       rel="noopener noreferrer"
       className={styles.float}

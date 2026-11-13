@@ -6,22 +6,9 @@
 // Places
 // ---------------------------------------------------------------------------
 
-let regionNames = null;
-export function countryName(code) {
-  if (!code) return 'Unknown';
-  try {
-    regionNames = regionNames || new Intl.DisplayNames(['en'], { type: 'region' });
-    return regionNames.of(code) || code;
-  } catch {
-    return code;
-  }
-}
+import { countryFlag, countryName } from '../../lib/countries';
 
-/** 🇮🇳-style flag from a 2-letter country code. */
-export function countryFlag(code) {
-  if (!/^[A-Z]{2}$/.test(code || '')) return '🌐';
-  return String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
-}
+export { countryFlag, countryName };
 
 // ISO 3166-2:IN subdivision codes (both the older and current codes Vercel may send).
 const INDIA_STATES = {
@@ -94,20 +81,73 @@ export function buildReportTables(data) {
     title: 'Summary',
     columns: ['Metric', 'Value'],
     rows: [
-      ['Unique visitors', k.visitors], ['Sessions', k.sessions], ['Page views', k.pageViews],
+      ['Browsers measured (consented + old method)', k.visitors], ['Sessions', k.sessions],
+      ['Consented browsers', k.consentedBrowsers ?? 0], ['Consented sessions', k.consentedSessions ?? 0],
+      ['Old-method visitors (may be overstated)', k.oldMethodVisitors ?? 0],
+      ['Page views (all)', k.pageViews], ['Page views from visitors who declined analytics', k.anonymousPageViews ?? 0],
       ['Product views', k.productViews], ['Collection views', k.collectionViews],
       ['Add to cart', k.addToCarts], ['Checkouts started', k.checkoutsStarted],
       ['Orders (confirmed)', k.orders], ['Online orders', k.onlineOrders], ['COD orders', k.codOrders],
       ['Revenue (INR)', k.revenue], ['Average order value (INR)', k.averageOrderValue],
-      ['Conversion rate (%)', k.conversionRate],
-      ['People who tapped WhatsApp', data.enquiries?.whatsapp?.people ?? 0],
-      ['WhatsApp taps', data.enquiries?.whatsapp?.taps ?? 0],
+      ['Website conversion rate (%)', k.conversionRate ?? 'Not measured'],
+      ['WhatsApp taps (all visitors)', data.whatsapp?.taps ?? data.enquiries?.whatsapp?.taps ?? 0],
+      ['Consented browsers that tapped WhatsApp', data.whatsapp?.uniqueConsentedClickers ?? 0],
+      ['Test orders excluded', data.money?.testOrders?.count ?? 0],
     ],
   });
 
+  // WhatsApp funnel and money — aggregates only, never names or phone numbers.
+  if (data.whatsapp) {
+    tables.push({
+      title: 'WhatsApp funnel',
+      columns: ['Step', 'Value', 'Definition', 'Consent-dependent', 'Completeness'],
+      rows: data.whatsapp.funnel.map((step) => [
+        step.label, step.value, step.definition, step.consentDependent ? 'Yes' : 'No', step.completeness,
+      ]),
+    });
+    const m = data.money || {};
+    tables.push({
+      title: 'Money',
+      columns: ['Channel', 'Orders', 'Order value booked (INR)', 'Amount received (INR)', 'Outstanding / refunded (INR)'],
+      rows: [
+        ['Website checkout', m.website?.orders ?? 0, m.website?.booked ?? 0, m.website?.received ?? 0, `${m.website?.refunded ?? 0} refunded`],
+        ['WhatsApp (Leads)', m.whatsapp?.orders ?? 0, m.whatsapp?.booked ?? 0, m.whatsapp?.received ?? 0, `${m.whatsapp?.outstanding ?? 0} outstanding`],
+        ['Test orders (excluded)', m.testOrders?.count ?? 0, m.testOrders?.value ?? 0, '', ''],
+      ],
+    });
+    tables.push({
+      title: 'Leads by first touch',
+      columns: ['Source', 'Leads', 'Converted', 'Rate (%)', 'Booked (INR)'],
+      rows: (data.whatsapp.byFirstTouch || []).map((row) => [row.name, row.leads, row.converted, row.conversionRate ?? 'Insufficient data', row.bookedValue]),
+    });
+    tables.push({
+      title: 'Leads by last touch',
+      columns: ['Source', 'Leads', 'Converted', 'Rate (%)', 'Booked (INR)'],
+      rows: (data.whatsapp.byLastTouch || []).map((row) => [row.name, row.leads, row.converted, row.conversionRate ?? 'Insufficient data', row.bookedValue]),
+    });
+    tables.push({
+      title: 'WhatsApp buttons',
+      columns: ['Button', 'Taps (consented)', 'Taps (anonymous)', 'Consented browsers', 'Leads with reference', 'Converted'],
+      rows: (data.whatsapp.byButton || []).map((row) => [row.cta, row.taps, row.anonymousTaps, row.people, row.leads, row.converted]),
+    });
+  }
+
+  if (data.measurement) {
+    tables.push({
+      title: 'Measurement notes',
+      columns: ['Note'],
+      rows: [
+        [`Before ${data.measurement.consentBannerLaunch?.slice(0, 10)}: earlier method.`],
+        [`${data.measurement.consentBannerLaunch?.slice(0, 10)} to ${data.measurement.newMethodSince?.slice(0, 10) || 'deployment'}: visitor, session and unique-clicker counts overstated; records not rewritten.`],
+        ['After the change: consented browsers measured; others only as anonymous daily counts.'],
+        ...(data.measurement.anonymousUnavailableReason ? [[data.measurement.anonymousUnavailableReason]] : []),
+      ],
+    });
+  }
+
   tables.push({
     title: granularity === 'hour' ? 'Traffic by hour' : 'Traffic by day',
-    columns: [granularity === 'hour' ? 'Hour' : 'Date', 'Unique visitors', 'Page views', 'People tapping WhatsApp'],
+    columns: [granularity === 'hour' ? 'Hour' : 'Date', 'Browsers measured', 'Page views (all)', 'Consented browsers tapping WhatsApp'],
     rows: (data.daily || []).map((row) => [bucketLabel(row.date, granularity), row.visitors, row.views, row.whatsapp || 0]),
   });
 

@@ -154,6 +154,7 @@ export default function ShippingAndReturns() {
           <div className={styles.ctaRow}>
             <a
               href={whatsappUrl(INTERNATIONAL_MESSAGE)}
+              data-cta="shipping_international_button"
               target="_blank"
               rel="noopener noreferrer"
               className={styles.primaryButton}
@@ -162,6 +163,7 @@ export default function ShippingAndReturns() {
             </a>
             <a
               href={whatsappUrl(DAMAGE_MESSAGE)}
+              data-cta="shipping_damage_button"
               target="_blank"
               rel="noopener noreferrer"
               className={styles.secondaryButton}

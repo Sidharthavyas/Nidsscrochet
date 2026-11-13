@@ -194,6 +194,7 @@ export default function BulkOrders({ products }) {
               <a
                 className={styles.secondaryButton}
                 href={whatsappUrl('Hi Nidhi! I have a bulk / business enquiry.')}
+                data-cta="bulk_orders_hero_button"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -304,7 +305,7 @@ export default function BulkOrders({ products }) {
               on WhatsApp.
             </p>
             <div className={styles.contactRows}>
-              <a href={whatsappUrl('Hi Nidhi! I have a bulk / business enquiry.')} target="_blank" rel="noopener noreferrer">
+              <a href={whatsappUrl('Hi Nidhi! I have a bulk / business enquiry.')} data-cta="bulk_orders_contact_link" target="_blank" rel="noopener noreferrer">
                 <MessageCircle size={16} /> {WHATSAPP_DISPLAY}
               </a>
               <a href={`mailto:${BUSINESS_EMAIL}?subject=${encodeURIComponent('Bulk enquiry')}`}>
@@ -396,6 +397,7 @@ export default function BulkOrders({ products }) {
                 <a
                   className={styles.secondaryButton}
                   href={whatsappUrl(buildWhatsAppMessage(form))}
+                  data-cta="bulk_orders_form_button"
                   target="_blank"
                   rel="noopener noreferrer"
                 >

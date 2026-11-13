@@ -62,7 +62,7 @@ export default function SearchPage({ query, results }) {
               or ask Nidhi to make it for you.
             </p>
             <div className={styles.ctaRow}>
-              <a href={whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE)} target="_blank" rel="noopener noreferrer" className={styles.primaryButton}>
+              <a href={whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE)} data-cta="search_custom_order_button" target="_blank" rel="noopener noreferrer" className={styles.primaryButton}>
                 Ask for a custom piece <MessageCircle size={16} />
               </a>
             </div>

@@ -471,7 +471,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             <p className={styles.sectionKicker}>Made especially for you</p>
             <h2>Have something specific <em>in mind?</em></h2>
             <p>Choose the flower, colours, character or occasion. Share your idea with Nidhi and we’ll turn it into a crochet piece that feels unmistakably yours.</p>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className={styles.primaryButton}>
+            <a href={WHATSAPP_URL} data-cta="homepage_custom_order_button" target="_blank" rel="noopener noreferrer" className={styles.primaryButton}>
               Start a custom order <MessageCircle size={16} />
             </a>
           </div>
@@ -498,7 +498,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               <span><Sparkles size={17} /> Custom colours available</span>
               <span><Heart size={17} /> Thoughtful gifting</span>
             </div>
-            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={styles.textLink}><Instagram size={16} /> See what we’re making</a>
+            <a href={INSTAGRAM_URL} data-cta="homepage_instagram_link" target="_blank" rel="noopener noreferrer" className={styles.textLink}><Instagram size={16} /> See what we’re making</a>
           </div>
         </section>
 
@@ -559,7 +559,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             <p className={styles.sectionKicker}>More from the studio</p>
             <h2>Follow the stitches.</h2>
           </div>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={styles.secondaryButton}><Instagram size={16} /> @Nidsscrochet</a>
+          <a href={INSTAGRAM_URL} data-cta="homepage_instagram_button" target="_blank" rel="noopener noreferrer" className={styles.secondaryButton}><Instagram size={16} /> @Nidsscrochet</a>
         </section>
       </main>
 

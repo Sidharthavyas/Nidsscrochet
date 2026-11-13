@@ -8,17 +8,31 @@
 //     events, so they always match the Orders tab
 //   - traffic numbers come from AnalyticsEvent and start from deployment
 //   - nothing is estimated, back-filled or extrapolated; missing days are zeros
-//   - no customer-identifying data is returned
+//   - no customer-identifying data is returned (leads are aggregated here; the
+//     records themselves are only in the admin Leads tab)
+//   - test orders (explicit admin flag) never count as orders or revenue
+//   - consented, anonymous and old-method numbers are reported separately; a
+//     rate is only given when numerator and denominator are the same population
+//     (docs/analytics-privacy-plan.md section 7)
 // ---------------------------------------------------------------------------
 
 import connectDB from '../../../lib/mongodb';
 import AnalyticsEvent, { CONTACT_EVENT_TYPES, VIEW_EVENT_TYPES } from '../../../models/AnalyticsEvent';
+import AnalyticsDailyCount from '../../../models/AnalyticsDailyCount';
 import Order from '../../../models/Order';
+import Lead from '../../../models/Lead';
 import Product from '../../../models/Product';
 import Category from '../../../models/Category';
 import { verifyAdmin } from '../../../lib/authMiddleware';
 import { resolveRange } from '../../../lib/analytics';
 import { slugify } from '../../../lib/slug';
+import { effectiveSource, leadsBySource, rate, summariseLeads } from '../../../lib/leadMetrics';
+import { paymentsFor } from '../../../lib/leadServer';
+
+// The day the consent banner went live: from here until the privacy-first
+// change, visitors without consent were counted once per event.
+const CONSENT_BANNER_LAUNCH = new Date('2026-10-26T00:00:00+05:30');
+const SOURCE_FILTERS = ['ai', 'search', 'social', 'direct', 'other'];
 
 const TZ = process.env.ANALYTICS_TZ || 'Asia/Kolkata';
 const TZ_OFFSET_MINUTES = Number(process.env.ANALYTICS_TZ_OFFSET_MINUTES ?? 330); // IST
@@ -95,8 +109,34 @@ export default async function handler(req, res) {
     const start = hourly
       ? new Date(startOfLocalHour(new Date()).getTime() - 23 * 3600000)
       : startOfLocalDay(new Date(Date.now() - (days - 1) * 86400000));
-    const eventWindow = { createdAt: { $gte: start } };
-    const orderWindow = { createdAt: { $gte: start } };
+    // Optional filters. Source applies to consented events only (anonymous
+    // counts have no source); country and product apply to events, anonymous
+    // counts and leads. Orders are the ledger and are never filtered by them.
+    const sourceFilter = SOURCE_FILTERS.includes(req.query.source) ? req.query.source : null;
+    const countryRaw = String(req.query.country || '').toUpperCase();
+    const countryFilter = /^[A-Z]{2}$/.test(countryRaw) ? countryRaw : null;
+    const productFilter = /^[a-z0-9-]{1,120}$/.test(String(req.query.product || '')) ? req.query.product : null;
+
+    const eventWindow = {
+      createdAt: { $gte: start },
+      ...(sourceFilter ? { sourceGroup: sourceFilter } : {}),
+      ...(countryFilter ? { country: countryFilter } : {}),
+      ...(productFilter ? { productSlug: productFilter } : {}),
+    };
+    const orderWindow = { createdAt: { $gte: start }, isTest: { $ne: true } };
+
+    // Anonymous daily counters hold whole IST days only, so the 24-hour view
+    // cannot use them (reported as "not available hourly", never guessed).
+    const aggregateUsable = !hourly && !sourceFilter;
+    const aggregateWindow = {
+      day: { $gte: localDayKey(start) },
+      ...(countryFilter ? { country: countryFilter } : {}),
+      ...(productFilter ? { productSlug: productFilter } : {}),
+    };
+
+    const leadWindow = { enquiryAt: { $gte: start } };
+    if (countryFilter) leadWindow['attribution.country'] = countryFilter;
+    if (productFilter) leadWindow.productSlug = productFilter;
 
     const [
       eventTotals,
@@ -119,6 +159,14 @@ export default async function handler(req, res) {
       contactRaw,
       intentRaw,
       locationRaw,
+      consentedRaw,
+      legacyRaw,
+      aggregateRaw,
+      firstConsented,
+      leadsRaw,
+      testOrderRaw,
+      websiteMoneyRaw,
+      clicksByCtaRaw,
     ] = await Promise.all([
       // ---- 1. Raw event counters -------------------------------------------
       AnalyticsEvent.aggregate([
@@ -301,7 +349,7 @@ export default async function handler(req, res) {
 
       // ---- 14. Revenue attributed to a traffic source ----------------------
       AnalyticsEvent.aggregate([
-        { $match: { ...eventWindow, type: 'order_completed' } },
+        { $match: { createdAt: { $gte: start }, type: 'order_completed' } },
         {
           $group: {
             _id: '$sourceGroup',
@@ -436,6 +484,118 @@ export default async function handler(req, res) {
           },
         },
       ]),
+
+      // ---- 19. Consented measurement (new method) -------------------------
+      AnalyticsEvent.aggregate([
+        { $match: { ...eventWindow, consented: true } },
+        {
+          $group: {
+            _id: null,
+            browsers: { $addToSet: '$visitorId' },
+            sessions: { $addToSet: '$sessionId' },
+            views: { $sum: { $cond: [{ $in: ['$type', VIEW_EVENT_TYPES] }, 1, 0] } },
+            whatsappTaps: { $sum: { $cond: [{ $eq: ['$type', 'whatsapp_click'] }, 1, 0] } },
+            clickers: { $addToSet: { $cond: [{ $eq: ['$type', 'whatsapp_click'] }, '$visitorId', '$$REMOVE'] } },
+            refCodes: { $sum: { $cond: [{ $ifNull: ['$refCode', false] }, 1, 0] } },
+          },
+        },
+        {
+          $project: {
+            _id: 0, views: 1, whatsappTaps: 1, refCodes: 1,
+            browsers: { $size: '$browsers' }, sessions: { $size: '$sessions' }, clickers: { $size: '$clickers' },
+          },
+        },
+      ]),
+
+      // ---- 20. Old-method rows (before the privacy-first change) -----------
+      AnalyticsEvent.aggregate([
+        { $match: { ...eventWindow, consented: { $exists: false } } },
+        {
+          $group: {
+            _id: null,
+            visitors: { $addToSet: '$visitorId' },
+            views: { $sum: { $cond: [{ $in: ['$type', VIEW_EVENT_TYPES] }, 1, 0] } },
+            whatsappTaps: { $sum: { $cond: [{ $eq: ['$type', 'whatsapp_click'] }, 1, 0] } },
+          },
+        },
+        { $project: { _id: 0, views: 1, whatsappTaps: 1, visitors: { $size: '$visitors' } } },
+      ]),
+
+      // ---- 21. Anonymous counters (visitors without analytics consent) ------
+      aggregateUsable
+        ? AnalyticsDailyCount.aggregate([
+          { $match: aggregateWindow },
+          {
+            $facet: {
+              byMetric: [{ $group: { _id: '$metric', count: { $sum: '$count' } } }],
+              daily: [
+                { $match: { metric: { $in: [...VIEW_EVENT_TYPES, 'whatsapp_click'] } } },
+                {
+                  $group: {
+                    _id: '$day',
+                    views: { $sum: { $cond: [{ $in: ['$metric', VIEW_EVENT_TYPES] }, '$count', 0] } },
+                    whatsapp: { $sum: { $cond: [{ $eq: ['$metric', 'whatsapp_click'] }, '$count', 0] } },
+                  },
+                },
+              ],
+              whatsappByCta: [
+                { $match: { metric: 'whatsapp_click' } },
+                { $group: { _id: { $ifNull: ['$cta', 'unlabelled'] }, taps: { $sum: '$count' } } },
+              ],
+              whatsappByPath: [
+                { $match: { metric: 'whatsapp_click' } },
+                { $group: { _id: '$path', taps: { $sum: '$count' } } },
+              ],
+            },
+          },
+        ])
+        : Promise.resolve([{}]),
+
+      AnalyticsEvent.findOne({ consented: true }).sort({ createdAt: 1 }).select('createdAt').lean(),
+
+      // ---- 22. Leads (WhatsApp CRM), cohort = enquired in the range ---------
+      Lead.find(leadWindow)
+        .select('customer status statusHistory quotedAmount orderValue enquiryAt convertedAt refCode attribution productSlug')
+        .lean(),
+
+      // ---- 23. Test orders (shown separately, never counted) ----------------
+      Order.aggregate([
+        { $match: { createdAt: { $gte: start }, isTest: true } },
+        { $group: { _id: null, count: { $sum: 1 }, value: { $sum: '$amount' }, ids: { $push: '$orderId' } } },
+      ]),
+
+      // ---- 24. Website money: received and refunded ------------------------
+      Order.aggregate([
+        { $match: orderWindow },
+        {
+          $group: {
+            _id: null,
+            received: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$amount', 0] } },
+            refunded: {
+              $sum: {
+                $cond: [
+                  { $or: [{ $eq: ['$paymentStatus', 'refunded'] }, { $eq: ['$status', 'refunded'] }] },
+                  '$amount',
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ]),
+
+      // ---- 25. WhatsApp taps by button (all event rows) --------------------
+      AnalyticsEvent.aggregate([
+        { $match: { ...eventWindow, type: 'whatsapp_click' } },
+        {
+          $group: {
+            _id: { $ifNull: ['$cta', 'unlabelled'] },
+            taps: { $sum: 1 },
+            visitors: { $addToSet: { $cond: [{ $eq: ['$consented', true] }, '$visitorId', '$$REMOVE'] } },
+          },
+        },
+        { $project: { taps: 1, people: { $size: '$visitors' } } },
+      ]),
     ]);
 
     // -----------------------------------------------------------------------
@@ -459,12 +619,16 @@ export default async function handler(req, res) {
     const orders = orderTotals[0]?.orders || 0;
     const revenue = Math.round(orderTotals[0]?.revenue || 0);
 
-    // Daily series, zero-filled across the whole window
+    // Daily series, zero-filled across the whole window. Views include the
+    // anonymous counters; "visitors" are browsers with an analytics id only.
+    const aggregate = aggregateRaw?.[0] || {};
+    const anonDaily = new Map((aggregate.daily || []).map((row) => [row._id, row]));
     const dailyMap = new Map(dailyRaw.map((row) => [row._id, row]));
     const daily = dayKeys.map((key) => ({
       date: key,
       visitors: dailyMap.get(key)?.visitors || 0,
-      views: dailyMap.get(key)?.views || 0,
+      views: (dailyMap.get(key)?.views || 0) + (anonDaily.get(key)?.views || 0),
+      anonymousViews: anonDaily.get(key)?.views || 0,
     }));
 
     // Sources
@@ -605,7 +769,165 @@ export default async function handler(req, res) {
       })),
     };
 
-    const conversionRate = visitors > 0 ? Number(((orders / visitors) * 100).toFixed(2)) : 0;
+    // ---- Measurement: consented / anonymous / old method -------------------
+    const consented = consentedRaw?.[0] || { browsers: 0, sessions: 0, views: 0, whatsappTaps: 0, clickers: 0, refCodes: 0 };
+    const legacy = legacyRaw?.[0] || { visitors: 0, views: 0, whatsappTaps: 0 };
+    const anonByMetric = Object.fromEntries((aggregate.byMetric || []).map((row) => [row._id, row.count]));
+    const anonViews = (anonByMetric.page_view || 0) + (anonByMetric.product_view || 0) + (anonByMetric.collection_view || 0);
+    const anonWhatsapp = anonByMetric.whatsapp_click || 0;
+
+    const v2Since = firstConsented?.createdAt ? new Date(firstConsented.createdAt) : null;
+    const rangeEnd = new Date();
+    const legacyInRange = !v2Since || start < v2Since;
+    const overstatedInRange = start < (v2Since || rangeEnd) && rangeEnd > CONSENT_BANNER_LAUNCH;
+
+    const measurement = {
+      newMethodSince: v2Since ? v2Since.toISOString() : null,
+      consentBannerLaunch: CONSENT_BANNER_LAUNCH.toISOString(),
+      legacyInRange,
+      overstatedInRange,
+      anonymousAvailable: aggregateUsable,
+      anonymousUnavailableReason: aggregateUsable ? null : hourly
+        ? 'Visitors who declined analytics are counted per day only, so they are not in the 24-hour view.'
+        : 'Visitors who declined analytics have no source, so they are left out when filtering by source.',
+      filters: { source: sourceFilter, country: countryFilter, product: productFilter },
+      ordersFiltered: false,
+    };
+
+    // ---- WhatsApp: taps → people → conversations → orders → money -----------
+    const leadPayments = await paymentsFor(leadsRaw.map((lead) => lead._id));
+    const leadsInScope = sourceFilter
+      ? leadsRaw.filter((lead) => effectiveSource(lead).group === sourceFilter)
+      : leadsRaw;
+    const leadSummary = summariseLeads(leadsInScope, leadPayments);
+    const lastTouchRows = new Map();
+    for (const lead of leadsInScope) {
+      const touch = lead.attribution?.lastTouch || { group: 'unknown', name: 'Unknown' };
+      const key = `${touch.group}|${touch.name}`;
+      if (!lastTouchRows.has(key)) lastTouchRows.set(key, { group: touch.group, name: touch.name, leads: [] });
+      lastTouchRows.get(key).leads.push(lead);
+    }
+
+    const ctaMap = new Map();
+    for (const row of clicksByCtaRaw) ctaMap.set(row._id, { cta: row._id, taps: row.taps, people: row.people, anonymousTaps: 0, leads: 0, converted: 0 });
+    for (const row of aggregate.whatsappByCta || []) {
+      const entry = ctaMap.get(row._id) || { cta: row._id, taps: 0, people: 0, anonymousTaps: 0, leads: 0, converted: 0 };
+      entry.anonymousTaps += row.taps;
+      ctaMap.set(row._id, entry);
+    }
+    const pageLeads = new Map();
+    for (const lead of leadsInScope) {
+      const cta = lead.attribution?.cta;
+      if (cta) {
+        const entry = ctaMap.get(cta) || { cta, taps: 0, people: 0, anonymousTaps: 0, leads: 0, converted: 0 };
+        entry.leads += 1;
+        if (lead.status === 'converted') entry.converted += 1;
+        ctaMap.set(cta, entry);
+      }
+      const page = lead.attribution?.pagePath;
+      if (page) {
+        const entry = pageLeads.get(page) || { path: page, leads: 0, converted: 0 };
+        entry.leads += 1;
+        if (lead.status === 'converted') entry.converted += 1;
+        pageLeads.set(page, entry);
+      }
+    }
+
+    const whatsappTapsTotal = (whatsapp.taps || 0) + anonWhatsapp;
+    const whatsappSection = {
+      taps: whatsappTapsTotal,
+      tapsConsented: consented.whatsappTaps,
+      tapsAnonymous: anonWhatsapp,
+      tapsOldMethod: legacy.whatsappTaps,
+      uniqueConsentedClickers: consented.clickers,
+      tapsWithReference: consented.refCodes,
+      leads: leadSummary,
+      funnel: [
+        {
+          key: 'page_views', label: 'Website page views', value: totals.pageViews + anonViews,
+          definition: 'All recorded page views (consented events + anonymous daily counts).',
+          source: 'AnalyticsEvent + AnalyticsDailyCount', basis: 'View date (IST)', consentDependent: false,
+          completeness: aggregateUsable ? 'Complete except ad-blocked browsers and bots' : 'Partial: visitors who declined analytics left out',
+        },
+        {
+          key: 'whatsapp_taps', label: 'WhatsApp button taps', value: whatsappTapsTotal,
+          definition: 'Taps on a link to the studio WhatsApp, from every visitor. A tap is not a message.',
+          source: 'AnalyticsEvent + AnalyticsDailyCount', basis: 'Tap date (IST)', consentDependent: false,
+          completeness: aggregateUsable ? 'Complete for taps' : 'Partial: visitors who declined analytics left out',
+        },
+        {
+          key: 'unique_clickers', label: 'Consented browsers that tapped', value: consented.clickers,
+          definition: 'Distinct analytics ids (accepted analytics) with at least one tap. Not verified people.',
+          source: 'AnalyticsEvent (consented)', basis: 'Tap date (IST)', consentDependent: true,
+          completeness: 'Partial: only visitors who accepted analytics',
+        },
+        {
+          key: 'leads', label: 'Conversations (leads registered)', value: leadSummary.leads,
+          definition: 'Enquiries entered in the Leads tab. Only as complete as manual entry.',
+          source: 'Lead', basis: 'Enquiry date', consentDependent: false, completeness: 'Manual',
+        },
+        {
+          key: 'qualified', label: 'Qualified', value: leadSummary.qualified,
+          definition: 'Leads that reached Qualified or a later stage.', source: 'Lead.statusHistory',
+          basis: 'Enquiry date', consentDependent: false, completeness: 'Manual',
+        },
+        {
+          key: 'quoted', label: 'Quotation sent', value: leadSummary.quoted,
+          definition: 'Leads that reached Quotation sent or later, or have a quoted amount.', source: 'Lead',
+          basis: 'Enquiry date', consentDependent: false, completeness: 'Manual',
+        },
+        {
+          key: 'converted', label: 'Converted (order confirmed)', value: leadSummary.converted,
+          definition: 'Leads whose current status is Converted. Not the same as paid.', source: 'Lead',
+          basis: 'Enquiry date', consentDependent: false, completeness: 'Manual',
+        },
+      ],
+      money: {
+        quoted: leadSummary.quotedValue,
+        booked: leadSummary.bookedValue,
+        received: leadSummary.received,
+        outstanding: leadSummary.outstanding,
+      },
+      byButton: [...ctaMap.values()].sort((a, b) => (b.taps + b.anonymousTaps) - (a.taps + a.anonymousTaps)).slice(0, 15),
+      byPageLeads: [...pageLeads.values()].sort((a, b) => b.leads - a.leads).slice(0, 10),
+      byFirstTouch: leadsBySource(leadsInScope, leadPayments),
+      byLastTouch: [...lastTouchRows.values()].map(({ group, name, leads: rows }) => {
+        const summary = summariseLeads(rows, leadPayments);
+        return { group, name, leads: summary.leads, converted: summary.converted, conversionRate: summary.rates.converted, bookedValue: summary.bookedValue };
+      }).sort((a, b) => b.leads - a.leads),
+      rates: {
+        // Same population on both sides, or null.
+        consentedTapRate: rate(consented.clickers, consented.browsers),
+        leadToOrder: leadSummary.rates.converted,
+        qualifiedToOrder: leadSummary.rates.qualifiedToConverted,
+        lost: leadSummary.rates.lost,
+        // Taps and conversations are different populations; shown as a ratio
+        // of counts with that caveat, never as a conversion rate.
+        conversationsPerHundredTaps: whatsappTapsTotal ? Math.round((leadSummary.leads / whatsappTapsTotal) * 1000) / 10 : null,
+      },
+    };
+
+    const testOrders = testOrderRaw?.[0] || { count: 0, value: 0 };
+    const websiteMoney = websiteMoneyRaw?.[0] || { received: 0, refunded: 0 };
+    const money = {
+      website: {
+        orders,
+        booked: revenue,
+        received: Math.round(websiteMoney.received || 0),
+        refunded: Math.round(websiteMoney.refunded || 0),
+      },
+      whatsapp: {
+        orders: leadSummary.converted,
+        booked: leadSummary.bookedValue,
+        received: leadSummary.received,
+        outstanding: leadSummary.outstanding,
+      },
+      testOrders: { count: testOrders.count || 0, value: Math.round(testOrders.value || 0) },
+    };
+
+    // Orders include buyers who declined analytics while "visitors" do not, so
+    // orders ÷ visitors is not a valid rate. Reported as not measured.
+    const conversionRate = null;
 
     const location = locationRaw?.[0] || {};
     const locations = {
@@ -634,7 +956,7 @@ export default async function handler(req, res) {
         kpis: {
           visitors,
           sessions: totals.sessions,
-          pageViews: totals.pageViews,
+          pageViews: totals.pageViews + anonViews,
           productViews: totals.productViews,
           collectionViews: totals.collectionViews,
           addToCarts: totals.addToCarts,
@@ -642,7 +964,14 @@ export default async function handler(req, res) {
           orders,
           revenue,
           conversionRate,
+          conversionRateNote: 'Not measured: orders include buyers who declined analytics, visitors do not.',
           averageOrderValue: orders > 0 ? Math.round(revenue / orders) : 0,
+          consentedBrowsers: consented.browsers,
+          consentedSessions: consented.sessions,
+          consentedPageViews: consented.views,
+          anonymousPageViews: anonViews,
+          oldMethodVisitors: legacy.visitors,
+          oldMethodPageViews: legacy.views,
           codOrders: orderTotals[0]?.cod || 0,
           onlineOrders: orderTotals[0]?.online || 0,
         },
@@ -663,7 +992,14 @@ export default async function handler(req, res) {
         ],
         enquiries,
 
-        daily: daily.map((row) => ({ ...row, whatsapp: enquiryDaily.get(row.date) || 0 })),
+        daily: daily.map((row) => ({
+          ...row,
+          whatsapp: enquiryDaily.get(row.date) || 0,
+          whatsappTaps: anonDaily.get(row.date)?.whatsapp || 0,
+        })),
+        measurement,
+        whatsapp: whatsappSection,
+        money,
         sources: { totals: groupTotals, byGroup },
         devices,
         locations,

@@ -241,6 +241,7 @@ export default function CollectionPage({
           <div className={styles.ctaRow}>
             <a
               href={WHATSAPP_URL}
+              data-cta="collection_custom_order_button"
               target="_blank"
               rel="noopener noreferrer"
               className={styles.primaryButton}

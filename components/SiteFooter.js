@@ -38,8 +38,8 @@ export default function SiteFooter({ onHome = false }) {
           </button>
         </div>
         <div className={styles.footerContact}>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a>
+          <a href={INSTAGRAM_URL} data-cta="footer_instagram" target="_blank" rel="noopener noreferrer"><Instagram size={16} /> Instagram</a>
+          <a href={WHATSAPP_URL} data-cta="footer_button" target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a>
           <a href="mailto:business@nidsscrochet.in"><Mail size={16} /> Email us</a>
         </div>
       </div>

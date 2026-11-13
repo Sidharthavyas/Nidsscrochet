@@ -3,31 +3,39 @@
 // Public, write-only analytics ingest. Always answers 204 so a blocked or
 // failing analytics call can never surface as an error on the storefront.
 //
-// Privacy: stores no IP, no user agent string, no customer identity. With
-// analytics consent the visitor/session ids are random values held in
-// first-party httpOnly cookies. Without it (body.consent !== true) no cookie is
-// read or set: each event gets throwaway ids, so views and clicks are still
-// counted but visits can't be linked, and any old analytics cookies are expired.
+// Two paths (docs/analytics-privacy-plan.md §2):
+//   - consent: true  → one AnalyticsEvent row with the pseudonymous analytics
+//     id, session id, first/last touch source and (WhatsApp) reference code.
+//   - anything else  → no identifiers at all: the matching anonymous daily
+//     counter (day + page + button + country) is incremented, and any old
+//     analytics cookies are expired. Funnel-only events (cart, checkout,
+//     order) are not recorded for these visitors.
+// No IP address, user agent string or customer identity is ever stored.
 // ---------------------------------------------------------------------------
 
-import { randomBytes } from 'crypto';
 import connectDB from '../../../lib/mongodb';
 import AnalyticsEvent, { EVENT_TYPES } from '../../../models/AnalyticsEvent';
+import AnalyticsDailyCount, { AGGREGATE_METRICS } from '../../../models/AnalyticsDailyCount';
 import Order from '../../../models/Order';
 import {
   detectCountry,
   detectRegionAndCity,
   detectDevice,
+  expireAnalyticsCookies,
+  istDayKey,
   normaliseSource,
+  readCookie,
   resolveAnonymousIdentity,
   SESSION_COOKIE,
   VISITOR_COOKIE,
   sanitisePath,
   shouldSkipTracking,
 } from '../../../lib/analytics';
+import { isRefCode } from '../../../lib/attribution';
 import { enforceRateLimit } from '../../../lib/rateLimit';
 
 const CONFIRMED_ORDER_STATUSES = new Set(['paid', 'processing', 'shipped', 'delivered']);
+const CTA_RE = /^[a-z0-9_]{1,40}$/;
 
 export const config = {
   api: {
@@ -52,6 +60,11 @@ function str(value, max) {
   if (value === null || value === undefined) return null;
   const out = String(value).trim().slice(0, max);
   return out || null;
+}
+
+function cleanCta(value) {
+  const cta = String(value || '').trim().toLowerCase();
+  return CTA_RE.test(cta) ? cta : null;
 }
 
 export default async function handler(req, res) {
@@ -80,54 +93,71 @@ export default async function handler(req, res) {
     });
     if (!allowed) return undefined; // enforceRateLimit already responded
 
-    const incomingSource = normaliseSource(req, body.referrer, body.utmSource);
-    let identity;
-    if (body.consent === true) {
-      identity = resolveAnonymousIdentity(req, res, incomingSource);
-    } else {
-      identity = {
-        visitorId: randomBytes(16).toString('hex'),
-        sessionId: randomBytes(16).toString('hex'),
-        source: incomingSource,
-      };
-      if (req.headers.cookie && /nidss_a[vs]=/.test(req.headers.cookie)) {
-        res.setHeader('Set-Cookie', [VISITOR_COOKIE, SESSION_COOKIE].map(
-          (name) => `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
-        ));
-      }
+    const consented = body.consent === true;
+    const cta = cleanCta(body.cta);
+
+    // ---- No consent: anonymous aggregate counter only ---------------------
+    if (!consented) {
+      if (readCookie(req, VISITOR_COOKIE) || readCookie(req, SESSION_COOKIE)) expireAnalyticsCookies(res);
+      if (!AGGREGATE_METRICS.includes(type)) return res.status(204).end();
+
+      await connectDB();
+      await AnalyticsDailyCount.updateOne(
+        {
+          day: istDayKey(),
+          metric: type,
+          path,
+          productSlug: str(body.productSlug, 120),
+          categorySlug: str(body.categorySlug, 120),
+          cta,
+          country: detectCountry(req),
+        },
+        { $inc: { count: 1 } },
+        { upsert: true }
+      );
+      return res.status(204).end();
     }
-    const { visitorId, sessionId, source } = identity;
+
+    // ---- Consented: pseudonymous event row ---------------------------------
+    const incomingSource = normaliseSource(req, body.referrer, body.utmSource);
+    const identity = resolveAnonymousIdentity(req, res, incomingSource);
 
     await connectDB();
 
     const doc = {
       type,
-      visitorId,
-      sessionId,
+      visitorId: identity.visitorId,
+      sessionId: identity.sessionId,
+      consented: true,
       path,
       productId: str(body.productId, 64),
       productSlug: str(body.productSlug, 120),
       productName: str(body.productName, 120),
       categorySlug: str(body.categorySlug, 120),
-      cta: str(body.cta, 40),
-      sourceGroup: source.group,
-      source: str(source.name, 60) || 'Direct',
-      referrerHost: str(source.referrerHost, 190),
+      cta,
+      sourceGroup: identity.source.group,
+      source: str(identity.source.name, 60) || 'Direct',
+      referrerHost: str(incomingSource.referrerHost, 190),
+      firstSourceGroup: identity.firstTouch.group,
+      firstSource: str(identity.firstTouch.name, 60) || 'Unknown',
+      utmSource: str(body.utmSource, 60),
       device: detectDevice(req.headers['user-agent']),
       country: detectCountry(req),
       ...detectRegionAndCity(req),
       value: 0,
     };
 
+    if (type === 'whatsapp_click' && isRefCode(body.refCode)) doc.refCode = body.refCode;
+
     // order_completed: the amount is read from the existing order record so
     // revenue can be attributed to a traffic source. Nothing about the
-    // customer is copied across, and unconfirmed orders are ignored.
+    // customer is copied across, and unconfirmed or test orders are ignored.
     if (type === 'order_completed') {
       const orderId = str(body.orderId, 100);
       if (!orderId) return res.status(204).end();
 
-      const order = await Order.findOne({ orderId }).select('amount status').lean();
-      if (!order || !CONFIRMED_ORDER_STATUSES.has(order.status)) {
+      const order = await Order.findOne({ orderId }).select('amount status isTest').lean();
+      if (!order || order.isTest || !CONFIRMED_ORDER_STATUSES.has(order.status)) {
         return res.status(204).end();
       }
 
@@ -138,8 +168,13 @@ export default async function handler(req, res) {
     try {
       await AnalyticsEvent.create(doc);
     } catch (error) {
-      // 11000 = duplicate dedupeKey, i.e. this order was already recorded.
+      // 11000 = duplicate dedupeKey (order already recorded) or, vanishingly
+      // rarely, a reused reference code. Drop the code and keep the click.
       if (error?.code !== 11000) throw error;
+      if (doc.refCode && !doc.dedupeKey) {
+        delete doc.refCode;
+        await AnalyticsEvent.create(doc);
+      }
     }
 
     return res.status(204).end();

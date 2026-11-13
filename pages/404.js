@@ -60,12 +60,13 @@ export default function Custom404() {
 
           <p className={styles.errorPageContact}>
             Need help? Call us at{' '}
-            <a href={PHONE_HREF} className={styles.errorPageLink}>
+            <a href={PHONE_HREF} data-cta="not_found_call_link" className={styles.errorPageLink}>
               {PHONE_DISPLAY}
             </a>{' '}
             or DM on{' '}
             <a
               href="https://www.instagram.com/Nidsscrochet"
+              data-cta="not_found_instagram"
               target="_blank"
               rel="noopener noreferrer"
               className={styles.errorPageLink}

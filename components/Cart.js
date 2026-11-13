@@ -172,7 +172,7 @@ const Cart = () => {
               <div><Truck size={17} /><span><strong>Pan-India delivery</strong><small>Shipping shown above</small></span></div>
               <div><Gift size={17} /><span><strong>Gift-ready</strong><small>Made and packed with care</small></span></div>
               {/* Pieces are made to order; rush requests go to a person, not the checkout. */}
-              <div><Clock size={17} /><span><strong>Need it by a date?</strong><small>Each piece is handmade to order. <a href={URGENT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Ask Nidhi on WhatsApp</a> before checkout.</small></span></div>
+              <div><Clock size={17} /><span><strong>Need it by a date?</strong><small>Each piece is handmade to order. <a href={URGENT_WHATSAPP_URL} data-cta="cart_urgent_link" target="_blank" rel="noopener noreferrer">Ask Nidhi on WhatsApp</a> before checkout.</small></span></div>
             </div>
           </aside>
         </div>

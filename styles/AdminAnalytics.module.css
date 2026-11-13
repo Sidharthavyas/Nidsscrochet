@@ -841,3 +841,16 @@
     transform: none;
   }
 }
+/* Measurement notice: which method produced which numbers (informational). */
+.errorBlock[data-tone='info'] {
+  align-items: flex-start;
+  border-color: rgba(59, 23, 37, 0.14);
+  background: #fbf7f2;
+  color: #4a3a40;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.errorBlock[data-tone='info'] p {
+  margin: 0.3rem 0 0;
+}

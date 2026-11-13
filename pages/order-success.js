@@ -237,10 +237,11 @@ export default function OrderSuccess() {
           <div style={{ textAlign: 'center', marginTop: '2rem', animation: 'fadeInUp 0.4s ease 0.4s both' }}>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-gray)', marginBottom: '0.5rem' }}>Need help with your order?</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-              <a href={PHONE_HREF} style={{ fontSize: '0.85rem', color: 'var(--pink)', textDecoration: 'none', fontWeight: 500 }}>
+              <a href={PHONE_HREF} data-cta="order_success_call_link" style={{ fontSize: '0.85rem', color: 'var(--pink)', textDecoration: 'none', fontWeight: 500 }}>
                 <Phone style={{ width: '14px', height: '14px', display: 'inline', marginRight: '4px' }} /> Call Us: {PHONE_DISPLAY}
               </a>
               <a href="https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3"
+                data-cta="order_success_instagram"
                 target="_blank" rel="noopener noreferrer"
                 style={{ fontSize: '0.85rem', color: 'var(--pink)', textDecoration: 'none', fontWeight: 500 }}
               ><Instagram style={{ width: '14px', height: '14px', display: 'inline', marginRight: '4px' }} /> Message on Instagram</a>

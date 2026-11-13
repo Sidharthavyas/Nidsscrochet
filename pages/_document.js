@@ -51,7 +51,7 @@ export default function Document() {
             The Razorpay SDK now loads on /checkout only. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "try{var c=JSON.parse(localStorage.getItem('nidss_consent')||'null');if(c&&c.v===1)document.documentElement.setAttribute('data-consent','set')}catch(e){}",
+            __html: "try{var c=JSON.parse(localStorage.getItem('nidss_consent')||'null');if(c&&c.v===2)document.documentElement.setAttribute('data-consent','set')}catch(e){}",
           }}
         />
       </Head>

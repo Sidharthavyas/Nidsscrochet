@@ -52,6 +52,8 @@ import {
   rangeLabel,
   regionName,
 } from './analyticsHelpers';
+import WhatsAppLeadsSection, { MeasurementNotice } from './WhatsAppLeadsSection';
+import leadStyles from '../../styles/AdminLeads.module.css';
 
 const RANGES = [
   { key: '1', label: '24H' },
@@ -144,9 +146,9 @@ const CHART_H = 270;
 const PAD = { top: 16, right: 18, bottom: 40, left: 48 };
 
 const SERIES = [
-  { key: 'visitors', label: 'Unique visitors', colour: 'var(--rose)', area: true },
+  { key: 'visitors', label: 'Browsers measured', colour: 'var(--rose)', area: true },
   { key: 'views', label: 'Page views', colour: 'var(--butter)', dash: '6 4' },
-  { key: 'whatsapp', label: 'People tapping WhatsApp', colour: '#3f8f5a' },
+  { key: 'whatsapp', label: 'Measured browsers tapping WhatsApp', colour: '#3f8f5a' },
 ];
 
 /** Round axis steps (1, 2, 5 × 10ⁿ) so the y-axis reads 0, 20, 40… not 0, 17, 34… */
@@ -572,11 +574,14 @@ function LocationPanel({ locations, reduceMotion }) {
 // Main component
 // ---------------------------------------------------------------------------
 
-export default function AnalyticsOverview() {
+export default function AnalyticsOverview({ onOpenLeads }) {
   const prefersReducedMotion = useReducedMotion();
   const reduceMotion = Boolean(prefersReducedMotion);
 
   const [range, setRange] = useState('30');
+  // Optional filters (source applies to consented visits only; see the notice).
+  const [filters, setFilters] = useState({ source: '', country: '', product: '' });
+  const [internal, setInternal] = useState(null);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -587,7 +592,9 @@ export default function AnalyticsOverview() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/analytics/summary?range=${selected}`);
+      const params = new URLSearchParams({ range: selected });
+      Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
+      const res = await fetch(`/api/analytics/summary?${params}`);
       const json = await res.json();
       if (!res.ok || !json.success) {
         throw new Error(json.message || 'Unable to load analytics');
@@ -598,11 +605,38 @@ export default function AnalyticsOverview() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filters]);
 
   useEffect(() => {
     load(range);
   }, [load, range]);
+
+  // "Exclude this browser" — a first-party cookie for this browser only.
+  useEffect(() => {
+    fetch('/api/admin/internal-traffic', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json) => setInternal(json.success ? json.excluded : null))
+      .catch(() => setInternal(null));
+  }, []);
+
+  const toggleInternal = async () => {
+    const next = !internal;
+    const message = next
+      ? 'Stop counting visits from THIS browser (and stop Google Analytics here)? Other phones and computers are not affected.'
+      : 'Start counting visits from this browser again?';
+    if (!window.confirm(message)) return;
+    try {
+      const res = await fetch('/api/admin/internal-traffic', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exclude: next }),
+      });
+      const json = await res.json();
+      if (json.success) setInternal(json.excluded);
+    } catch {
+      // keep the previous state
+    }
+  };
 
   const cardEntrance = (index) => ({
     initial: reduceMotion ? false : { opacity: 0, y: 14 },
@@ -669,6 +703,44 @@ export default function AnalyticsOverview() {
           ))}
         </div>
 
+        <div className={styles.rangeGroup} role="group" aria-label="Filters">
+          <select
+            className={styles.rangeButton}
+            value={filters.source}
+            onChange={(event) => setFilters((prev) => ({ ...prev, source: event.target.value }))}
+            aria-label="Filter by source"
+          >
+            <option value="">All sources</option>
+            {Object.entries(GROUP_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
+          </select>
+          <select
+            className={styles.rangeButton}
+            value={filters.country}
+            onChange={(event) => setFilters((prev) => ({ ...prev, country: event.target.value }))}
+            aria-label="Filter by country"
+          >
+            <option value="">All countries</option>
+            {(data?.locations?.countries || []).map((row) => (
+              <option key={row.country} value={row.country}>{countryName(row.country)}</option>
+            ))}
+            {filters.country && !(data?.locations?.countries || []).some((row) => row.country === filters.country) && (
+              <option value={filters.country}>{countryName(filters.country)}</option>
+            )}
+          </select>
+          <select
+            className={styles.rangeButton}
+            value={filters.product}
+            onChange={(event) => setFilters((prev) => ({ ...prev, product: event.target.value }))}
+            aria-label="Filter by product"
+          >
+            <option value="">All products</option>
+            {(data?.topProducts || []).map((row) => <option key={row.slug} value={row.slug}>{row.name}</option>)}
+            {filters.product && !(data?.topProducts || []).some((row) => row.slug === filters.product) && (
+              <option value={filters.product}>{filters.product}</option>
+            )}
+          </select>
+        </div>
+
         <span className={styles.collectionNote}>
           <Info size={14} />
           {data?.collectingSince
@@ -685,6 +757,18 @@ export default function AnalyticsOverview() {
           {loading ? <span className={adminStyles.buttonSpinner} /> : <RefreshCw size={15} />}
           Refresh analytics
         </motion.button>
+
+        {internal !== null && (
+          <button
+            type="button"
+            className={`${adminStyles.secondaryAction} ${leadStyles.internalToggle}`}
+            data-on={internal}
+            onClick={toggleInternal}
+            title="Applies to this browser only. Uses a cookie, not your IP address."
+          >
+            {internal ? 'This browser is excluded' : 'Exclude this browser'}
+          </button>
+        )}
 
         <div className={styles.exportGroup}>
           <button
@@ -723,15 +807,21 @@ export default function AnalyticsOverview() {
         </div>
       )}
 
+      <MeasurementNotice measurement={data?.measurement} />
+
       {!kpis ? null : (
         <>
           {/* ---------- KPI cards ---------- */}
           <div className={styles.kpiGrid}>
             <motion.article className={adminStyles.statCard} data-accent="rose" {...cardEntrance(0)}>
               <div className={adminStyles.statIcon}><UsersRound size={20} /></div>
-              <span className={adminStyles.statLabel}>Unique visitors</span>
+              <span className={adminStyles.statLabel}>Browsers measured</span>
               <strong><CountUp value={kpis.visitors} instant={reduceMotion} /></strong>
-              <p className={styles.kpiCaption}>{formatNumber(kpis.sessions)} sessions in this period</p>
+              <p className={styles.kpiCaption}>
+                {formatNumber(kpis.consentedBrowsers)} consented browsers · {formatNumber(kpis.consentedSessions)} sessions
+                {kpis.oldMethodVisitors > 0 ? ` · ${formatNumber(kpis.oldMethodVisitors)} old-method (may be overstated)` : ''}.
+                Visitors who declined analytics are not counted as people.
+              </p>
             </motion.article>
 
             <motion.article className={adminStyles.statCard} data-accent="butter" {...cardEntrance(1)}>
@@ -739,7 +829,7 @@ export default function AnalyticsOverview() {
               <span className={adminStyles.statLabel}>Page views</span>
               <strong><CountUp value={kpis.pageViews} instant={reduceMotion} /></strong>
               <p className={styles.kpiCaption}>
-                {kpis.visitors > 0 ? `${(kpis.pageViews / kpis.visitors).toFixed(1)} pages per visitor` : 'No visitors yet'}
+                {formatNumber(kpis.anonymousPageViews)} from visitors who declined analytics (anonymous count)
               </p>
             </motion.article>
 
@@ -766,21 +856,20 @@ export default function AnalyticsOverview() {
 
             <motion.article className={adminStyles.statCard} data-accent="butter" {...cardEntrance(5)}>
               <div className={adminStyles.statIcon}><Target size={20} /></div>
-              <span className={adminStyles.statLabel}>Conversion rate</span>
-              <strong>
-                <CountUp value={kpis.conversionRate} format={formatPercent} instant={reduceMotion} />
-              </strong>
-              <p className={styles.kpiCaption}>Confirmed orders per unique visitor</p>
+              <span className={adminStyles.statLabel}>Website conversion rate</span>
+              <strong>{kpis.conversionRate === null ? 'Not measured' : <CountUp value={kpis.conversionRate} format={formatPercent} instant={reduceMotion} />}</strong>
+              <p className={styles.kpiCaption}>{kpis.conversionRateNote || 'Confirmed orders per unique visitor'}</p>
             </motion.article>
 
             {enquiries && (
               <>
                 <motion.article className={adminStyles.statCard} data-accent="sage" {...cardEntrance(6)}>
                   <div className={adminStyles.statIcon}><MessageCircle size={20} /></div>
-                  <span className={adminStyles.statLabel}>WhatsApp enquiries</span>
-                  <strong><CountUp value={enquiries.whatsapp.people} instant={reduceMotion} /></strong>
+                  <span className={adminStyles.statLabel}>WhatsApp taps</span>
+                  <strong><CountUp value={data.whatsapp?.taps ?? enquiries.whatsapp.taps} instant={reduceMotion} /></strong>
                   <p className={styles.kpiCaption}>
-                    People who tapped WhatsApp · {formatPercent(enquiries.whatsappRate)} of visitors
+                    {formatNumber(data.whatsapp?.uniqueConsentedClickers ?? 0)} consented browsers tapped ·{' '}
+                    {formatNumber(data.whatsapp?.leads?.leads ?? 0)} conversations logged. A tap is not a message.
                   </p>
                 </motion.article>
 
@@ -815,9 +904,9 @@ export default function AnalyticsOverview() {
                   <span className={adminStyles.sectionEyebrow}>{range === '1' ? 'Hourly traffic' : 'Daily traffic'}</span>
                   <h2>Visitors, page views &amp; WhatsApp</h2>
                   <p>
-                    Hover or tap a point for exact numbers; click a legend item to hide a line. A unique
-                    visitor is one browser. Visitors who decline analytics cookies are counted per visit,
-                    so unique visitors can read slightly high. Bots and admin browsing are excluded.
+                    Hover or tap a point for exact numbers; click a legend item to hide a line. Browsers are
+                    visitors who accepted analytics (plus old-method rows — see the note above). Page views
+                    include anonymous counts from visitors who declined. Bots, admin and excluded browsers are left out.
                   </p>
                 </div>
                 <span className={styles.panelBadge}><TrendingUp size={12} /> {rangeLabel(range)}</span>
@@ -1168,6 +1257,8 @@ export default function AnalyticsOverview() {
               )}
             </motion.aside>
           </div>
+
+          <WhatsAppLeadsSection data={data} range={range} onOpenLeads={onOpenLeads} />
 
           {/* ---------- WhatsApp path ---------- */}
           {enquiries && (

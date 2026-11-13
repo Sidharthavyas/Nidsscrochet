@@ -1273,6 +1273,7 @@ const handleBuyNow = useCallback(() => {
 
                 <a
                   href={whatsappCustomUrl}
+                  data-cta="product_customise_button"
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.customHelpLink}
@@ -1285,6 +1286,7 @@ const handleBuyNow = useCallback(() => {
                     route rush requests to a person rather than promising them. */}
                 <a
                   href={whatsappUrgentUrl}
+                  data-cta="product_urgent_button"
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.customHelpLink}
@@ -1307,6 +1309,7 @@ const handleBuyNow = useCallback(() => {
 
                 <a
                   href={PHONE_HREF}
+                  data-cta="product_call_button"
                   className={`${styles.modalBtn} ${styles.modalBtnSecondary}`}
                 >
                   <span className={styles.btnIcon}>📞</span>

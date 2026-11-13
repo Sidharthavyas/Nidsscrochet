@@ -12,8 +12,8 @@ import {
 } from "../lib/contact";
 import { openCookieSettings } from "../lib/consent";
 
-const LAST_UPDATED = "26 October 2026";
-const EFFECTIVE_DATE = "26 October 2026";
+const LAST_UPDATED = "13 November 2026";
+const EFFECTIVE_DATE = "13 November 2026";
 
 const sections = [
   { id: "overview", label: "Overview" },
@@ -525,12 +525,15 @@ export default function PrivacyPolicy() {
 
               <div className="pp-card">
                 <div className="pp-card-title">E. Website usage (only with your consent for cookies)</div>
-                <p>If you accept analytics cookies, <strong>Google Analytics</strong> and our own visit counter record pages viewed, approximate location (country, state and city, worked out by our host from your network connection; your IP address itself is not stored), device type, how you arrived (for example from Google or ChatGPT) and actions such as adding to cart, starting checkout, purchases and taps on WhatsApp links. These use pseudonymous identifiers, not your name. If you reject analytics cookies, our own counter still records the page view and the same approximate location without any cookie or identifier, so visits cannot be linked together. We also use <strong>Vercel Web Analytics</strong>, which counts page views without cookies.</p>
+                <p><strong>If you accept analytics cookies</strong>, <strong>Google Analytics</strong> and our own visit counter record which pages and products you view, approximate location (country, state and city, worked out by our host from your network connection; your IP address itself is not stored), device type, how you first found us and how you arrived this time (for example from Google or ChatGPT), and actions such as adding to cart, starting checkout, purchases and taps on WhatsApp links. Our counter uses a random analytics ID, not your name. We also keep a record of when you accepted or withdrew, and which version of this notice you saw.</p>
+                <p><strong>Optional WhatsApp reference:</strong> if you have accepted analytics and tap a WhatsApp button, the pre-filled message includes a short random code such as &quot;Website ref NC-7F3KQ2 (optional)&quot;. If you send it, we can see which page or product your enquiry came from. The code contains no personal information. You can delete it before sending, and we will answer you exactly the same way.</p>
+                <p><strong>If you reject analytics cookies, or never choose</strong>, nothing is stored on your device for analytics and no ID is created. We only add 1 to an anonymous daily count for the page or WhatsApp button and your country, which cannot be linked to you or to your other visits. Withdrawing consent later deletes the analytics records stored under your ID. We also use <strong>Vercel Web Analytics</strong>, which counts page views without cookies. Shopping and messaging us work the same whatever you choose.</p>
               </div>
 
               <div className="pp-card">
                 <div className="pp-card-title">F. WhatsApp, Instagram and email messages</div>
                 <p>If you contact us on <strong>WhatsApp ({WHATSAPP_DISPLAY})</strong>, <strong>Instagram (@Nidsscrochet)</strong> or email, we use your messages and contact details to reply, quote and arrange your order, including international orders. WhatsApp and Instagram are run by Meta under their own privacy policies.</p>
+                <p>To keep track of enquiries, we record your <strong>name, phone number, what you asked for, the price quoted, the agreed order value, payments received and short internal notes</strong> in a private enquiry list that only the business owner can access. We do not copy your full chat, address or ID documents into it. If your message included a website reference code, the enquiry is linked to the page, product and source of that visit. Enquiries that do not become orders are erased after 12 months.</p>
               </div>
             </section>
 
@@ -743,7 +746,7 @@ export default function PrivacyPolicy() {
                     <tr>
                       <td><strong>nidss_av</strong></td>
                       <td>Analytics — only with consent</td>
-                      <td>Our own visit counter: a random visitor ID</td>
+                      <td>Our own visit counter: a random analytics ID and how you first found us</td>
                       <td>180 days</td>
                     </tr>
                     <tr>
@@ -751,6 +754,12 @@ export default function PrivacyPolicy() {
                       <td>Analytics — only with consent</td>
                       <td>Our own visit counter: session and how you arrived</td>
                       <td>30 minutes</td>
+                    </tr>
+                    <tr>
+                      <td><strong>nidss_internal</strong></td>
+                      <td>Staff only</td>
+                      <td>Set only on the owner&apos;s own devices so their visits are not counted</td>
+                      <td>1 year</td>
                     </tr>
                   </tbody>
                 </table>
@@ -797,9 +806,29 @@ export default function PrivacyPolicy() {
                       <td>Published content</td>
                     </tr>
                     <tr>
-                      <td>Our own analytics events</td>
-                      <td>Deleted automatically after 400 days</td>
+                      <td>Our own analytics events (with consent)</td>
+                      <td>Deleted automatically after 400 days, or straight away if you withdraw consent</td>
                       <td>Comparing seasons year on year</td>
+                    </tr>
+                    <tr>
+                      <td>Anonymous daily page and button counts</td>
+                      <td>Kept; they contain no personal data</td>
+                      <td>Long-term trends</td>
+                    </tr>
+                    <tr>
+                      <td>Record of your cookie choice</td>
+                      <td>2 years after your last choice</td>
+                      <td>Showing that consent was given or withdrawn</td>
+                    </tr>
+                    <tr>
+                      <td>Enquiry list: enquiries that did not become orders</td>
+                      <td>Erased 12 months after the last update</td>
+                      <td>Following up on your enquiry</td>
+                    </tr>
+                    <tr>
+                      <td>Enquiry list: confirmed orders and payments</td>
+                      <td>As long as tax and accounting law requires (about 8 years); contact details can be erased on request earlier</td>
+                      <td>Tax, accounting and disputes</td>
                     </tr>
                     <tr>
                       <td>Google Analytics data</td>
@@ -946,7 +975,7 @@ export default function PrivacyPolicy() {
                     </div>
                     <div className="pp-grievance-row">
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1.5C4.41 1.5 1.5 4.41 1.5 8c0 1.16.3 2.26.84 3.2L1.5 14.5l3.3-.84A6.5 6.5 0 108 1.5z" stroke="#c44070" strokeWidth="1.4"/></svg>
-                      <span>WhatsApp: <a href={whatsappUrl()}>{WHATSAPP_DISPLAY}</a></span>
+                      <span>WhatsApp: <a href={whatsappUrl()} data-cta="privacy_contact_link">{WHATSAPP_DISPLAY}</a></span>
                     </div>
                     <div className="pp-grievance-row">
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 9.5A1.5 1.5 0 108 6.5 1.5 1.5 0 008 9.5zM8 2C5.24 2 3 4.24 3 7c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5z" stroke="#c44070" strokeWidth="1.4"/></svg>
@@ -993,15 +1022,15 @@ export default function PrivacyPolicy() {
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">WhatsApp</div>
-                  <p><a href={whatsappUrl()} style={{color:'#c44070'}}>{WHATSAPP_DISPLAY}</a><br/><span style={{fontSize:'12px', color:'#7a5060'}}>Fastest response</span></p>
+                  <p><a href={whatsappUrl()} data-cta="privacy_contact_link" style={{color:'#c44070'}}>{WHATSAPP_DISPLAY}</a><br/><span style={{fontSize:'12px', color:'#7a5060'}}>Fastest response</span></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">Instagram DM</div>
-                  <p><a href="https://www.instagram.com/Nidsscrochet" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>@Nidsscrochet</a></p>
+                  <p><a href="https://www.instagram.com/Nidsscrochet" data-cta="privacy_contact_instagram" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>@Nidsscrochet</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">Phone</div>
-                  <p><a href={PHONE_HREF} style={{color:'#c44070'}}>{PHONE_DISPLAY}</a></p>
+                  <p><a href={PHONE_HREF} data-cta="privacy_contact_call" style={{color:'#c44070'}}>{PHONE_DISPLAY}</a></p>
                 </div>
               </div>
 
@@ -1021,8 +1050,8 @@ export default function PrivacyPolicy() {
             <Link href="/orders">My Orders</Link>
             <Link href="/terms">Terms of Sale</Link>
             <Link href="/shipping-and-returns">Shipping &amp; Returns</Link>
-            <a href="https://www.instagram.com/Nidsscrochet" target="_blank" rel="noopener noreferrer">Instagram</a>
-            <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a href="https://www.instagram.com/Nidsscrochet" data-cta="privacy_contact_instagram" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a href={whatsappUrl()} data-cta="privacy_contact_link" target="_blank" rel="noopener noreferrer">WhatsApp</a>
           </div>
           <p>© {new Date().getFullYear()} Nidsscrochet by Nidhi Tripathi. All rights reserved.</p>
           <p style={{marginTop:'6px', fontSize:'12px', opacity:0.7}}>

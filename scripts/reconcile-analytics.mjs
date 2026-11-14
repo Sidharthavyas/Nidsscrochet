@@ -26,8 +26,6 @@ const db = mongoose.connection.db;
 const events = db.collection('analyticsevents');
 const counts = db.collection('analyticsdailycounts');
 const orders = db.collection('orders');
-const leads = db.collection('leads');
-const payments = db.collection('leadpayments');
 
 const views = ['page_view', 'product_view', 'collection_view'];
 const window = { createdAt: { $gte: start } };
@@ -48,11 +46,6 @@ const [realOrders, testOrders] = await Promise.all([
   orders.aggregate([{ $match: { createdAt: { $gte: start }, isTest: true } }, { $group: { _id: null, n: { $sum: 1 }, value: { $sum: '$amount' } } }]).toArray(),
 ]);
 
-const leadRows = await leads.find({ enquiryAt: { $gte: start } }, { projection: { status: 1, orderValue: 1 } }).toArray();
-const leadPayments = await payments.find({ lead: { $in: leadRows.map((l) => l._id) } }).toArray();
-const received = leadPayments.reduce((sum, p) => sum + (p.kind === 'refund' ? -p.amount : p.amount), 0);
-const converted = leadRows.filter((l) => l.status === 'converted');
-
 console.table({
   range: `${days} days from ${start.toISOString()}`,
   consentedBrowsers,
@@ -64,10 +57,6 @@ console.table({
   websiteOrders: realOrders[0]?.n || 0,
   websiteBooked: realOrders[0]?.value || 0,
   testOrders: testOrders[0]?.n || 0,
-  leads: leadRows.length,
-  convertedLeads: converted.length,
-  leadsBooked: converted.reduce((sum, l) => sum + (l.orderValue || 0), 0),
-  leadsReceived: Math.round(received * 100) / 100,
 });
 
 await mongoose.disconnect();

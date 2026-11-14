@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 /**
  * models/AuditLog.js — who changed what, for sensitive admin actions
- * (customer/lead edits and erasure, payments, test-order flags, exports).
+ * (test-order flags, excluding a browser from analytics).
  *
  * Records the field NAMES that changed, never their values, so no phone
  * numbers, names or notes end up here. Actor is the single admin username

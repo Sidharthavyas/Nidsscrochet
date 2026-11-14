@@ -5,7 +5,7 @@
 //
 // Two paths (docs/analytics-privacy-plan.md §2):
 //   - consent: true  → one AnalyticsEvent row with the pseudonymous analytics
-//     id, session id, first/last touch source and (WhatsApp) reference code.
+//     id, session id and first/last touch source.
 //   - anything else  → no identifiers at all: the matching anonymous daily
 //     counter (day + page + button + country) is incremented, and any old
 //     analytics cookies are expired. Funnel-only events (cart, checkout,
@@ -31,7 +31,6 @@ import {
   sanitisePath,
   shouldSkipTracking,
 } from '../../../lib/analytics';
-import { isRefCode } from '../../../lib/attribution';
 import { enforceRateLimit } from '../../../lib/rateLimit';
 
 const CONFIRMED_ORDER_STATUSES = new Set(['paid', 'processing', 'shipped', 'delivered']);
@@ -147,8 +146,6 @@ export default async function handler(req, res) {
       value: 0,
     };
 
-    if (type === 'whatsapp_click' && isRefCode(body.refCode)) doc.refCode = body.refCode;
-
     // order_completed: the amount is read from the existing order record so
     // revenue can be attributed to a traffic source. Nothing about the
     // customer is copied across, and unconfirmed or test orders are ignored.
@@ -168,13 +165,8 @@ export default async function handler(req, res) {
     try {
       await AnalyticsEvent.create(doc);
     } catch (error) {
-      // 11000 = duplicate dedupeKey (order already recorded) or, vanishingly
-      // rarely, a reused reference code. Drop the code and keep the click.
+      // 11000 = duplicate dedupeKey, i.e. this order was already recorded.
       if (error?.code !== 11000) throw error;
-      if (doc.refCode && !doc.dedupeKey) {
-        delete doc.refCode;
-        await AnalyticsEvent.create(doc);
-      }
     }
 
     return res.status(204).end();

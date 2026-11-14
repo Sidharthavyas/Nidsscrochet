@@ -11,6 +11,15 @@ Implementation notes:
   TOTP) would be new infrastructure and is left as a recommendation.
 - Reconciliation: `MONGODB_URI=... node scripts/reconcile-analytics.mjs 30`.
 
+
+> **Update 14 Nov 2026 — removed:** the WhatsApp reference code, the Leads CRM
+> (Customer / Lead / Payment) and every number derived from it. Entering each
+> WhatsApp chat by hand was not practical, so the website no longer stores any
+> names, phone numbers or enquiry details. Sections 3–4, the lead rows in 7–10
+> and questions 3, 6 and 7 below no longer apply. WhatsApp is measured as taps
+> only (by button, page, product and source). Existing empty `leads`,
+> `customers` and `leadpayments` collections in MongoDB can be dropped manually.
+
 ---
 
 ## 1. Legal and privacy position (as checked on 13 Nov 2026)

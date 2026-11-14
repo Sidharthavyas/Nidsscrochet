@@ -8,7 +8,6 @@ import ProtectedRoute from '../../components/ProtectedRoute';
 import AnalyticsOverview from '../../components/admin/AnalyticsOverview';
 import OrderShipmentPanel from '../../components/admin/OrderShipmentPanel';
 import TestimonialsPanel from '../../components/admin/TestimonialsPanel';
-import LeadsPanel from '../../components/admin/LeadsPanel';
 import {
   ALLOWED_FULFILLMENT_TRANSITIONS,
   canEditPaymentStatus,
@@ -47,7 +46,6 @@ import {
   Mail,
   MapPin,
   Megaphone,
-  MessageCircle,
   MessageSquareHeart,
   PackageCheck,
   PackageOpen,
@@ -1106,9 +1104,6 @@ function AdminDashboard() {
             <button className={`${styles.tabBtn} ${activeTab === 'coupons' ? styles.active : ''}`} onClick={() => setActiveTab('coupons')}>
               <TicketPercent className={styles.tabIcon} size={18} /> <span>Coupons</span>
             </button>
-            <button className={`${styles.tabBtn} ${activeTab === 'leads' ? styles.active : ''}`} onClick={() => setActiveTab('leads')}>
-              <MessageCircle className={styles.tabIcon} size={18} /> <span>WhatsApp leads</span>
-            </button>
             <button className={`${styles.tabBtn} ${activeTab === 'testimonials' ? styles.active : ''}`} onClick={() => setActiveTab('testimonials')}>
               <MessageSquareHeart className={styles.tabIcon} size={18} /> <span>Customer love</span>
             </button>
@@ -1135,7 +1130,7 @@ function AdminDashboard() {
               </div>
 
               {/* First-party business analytics (traffic, sources, funnel, top products) */}
-              <AnalyticsOverview onOpenLeads={() => setActiveTab('leads')} />
+              <AnalyticsOverview />
 
               {ordersLoading || usersLoading ? (
                 <div className={styles.loading}><span className={styles.loadingSpinner} /> Loading store activity…</div>
@@ -2441,7 +2436,6 @@ function AdminDashboard() {
 
           {/* Customer love tab — general reviews, separate from product reviews */}
           {activeTab === 'testimonials' && <TestimonialsPanel onMessage={setMessage} />}
-          {activeTab === 'leads' && <LeadsPanel products={products} onMessage={setMessage} />}
 
           {/* Users Tab */}
           {activeTab === 'users' && (

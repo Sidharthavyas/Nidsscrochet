@@ -93,9 +93,6 @@ const AnalyticsEventSchema = new mongoose.Schema(
     firstSourceGroup: { type: String, maxlength: 20 },
     firstSource: { type: String, maxlength: 60 },
     utmSource: { type: String, maxlength: 60 },
-    // Optional WhatsApp enquiry reference (random, encodes nothing). Only on
-    // whatsapp_click events from consented visitors.
-    refCode: { type: String, maxlength: 12 },
 
     // Only used by order_completed (order value in INR). Never customer data.
     value: { type: Number, default: 0, min: 0, max: 10_000_000 },
@@ -119,10 +116,6 @@ AnalyticsEventSchema.index({ type: 1, productSlug: 1, createdAt: -1 });
 AnalyticsEventSchema.index({ type: 1, productId: 1, createdAt: -1 });
 AnalyticsEventSchema.index({ type: 1, categorySlug: 1, createdAt: -1 });
 AnalyticsEventSchema.index({ sourceGroup: 1, createdAt: -1 });
-AnalyticsEventSchema.index(
-  { refCode: 1 },
-  { unique: true, partialFilterExpression: { refCode: { $type: 'string' } } }
-);
 AnalyticsEventSchema.index({ consented: 1, createdAt: -1 });
 AnalyticsEventSchema.index(
   { dedupeKey: 1 },

@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   resolveConsentedIdentity, parseIdCookie, serialiseIdCookie, isSafeId,
-  extractRefCode, isRefCode, makeRefCode, REF_ALPHABET,
 } from '../lib/attribution.js';
 
 const chatgpt = { group: 'ai', name: 'ChatGPT' };
@@ -60,12 +59,4 @@ test('tampered cookies are rejected', () => {
   assert.equal(parseIdCookie(`${'b'.repeat(32)}.evil.x`).source, null);
   const value = serialiseIdCookie('c'.repeat(32), chatgpt);
   assert.deepEqual(parseIdCookie(value).source, chatgpt);
-});
-
-test('reference codes: format, extraction, alphabet without lookalikes', () => {
-  for (let i = 0; i < 50; i += 1) assert.ok(isRefCode(makeRefCode()));
-  assert.equal(extractRefCode('Hi! Website ref nc-7f3kq2 (optional)'), 'NC-7F3KQ2');
-  assert.equal(extractRefCode('no code here'), null);
-  assert.equal(extractRefCode('NC-7F3KO2'), null); // O is not in the alphabet
-  for (const ch of '01ILO') assert.ok(!REF_ALPHABET.includes(ch));
 });

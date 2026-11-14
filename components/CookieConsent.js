@@ -40,8 +40,8 @@ export default function CookieConsent() {
     <div className={styles.banner} role="dialog" aria-live="polite" aria-label="Cookie choices">
       <p className={styles.text}>
         Cart and login cookies are always on. With your permission we also use analytics (Google
-        Analytics and our own counter) to see which pages you view, how you found us and which page
-        you messaged us from. No ads. Shopping and WhatsApp work the same either way.{' '}
+        Analytics and our own counter) to see which pages you view, how you found us and which
+        buttons you tap. No ads. Shopping and WhatsApp work the same either way.{' '}
         <Link href="/privacy-policy#cookies">Privacy &amp; cookies</Link>
       </p>
       <div className={styles.actions}>

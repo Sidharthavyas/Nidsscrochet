@@ -52,8 +52,8 @@ import {
   rangeLabel,
   regionName,
 } from './analyticsHelpers';
-import WhatsAppLeadsSection, { MeasurementNotice } from './WhatsAppLeadsSection';
-import leadStyles from '../../styles/AdminLeads.module.css';
+import WhatsAppTapsSection, { MeasurementNotice } from './WhatsAppTapsSection';
+import waStyles from '../../styles/AdminWhatsApp.module.css';
 
 const RANGES = [
   { key: '1', label: '24H' },
@@ -574,7 +574,7 @@ function LocationPanel({ locations, reduceMotion }) {
 // Main component
 // ---------------------------------------------------------------------------
 
-export default function AnalyticsOverview({ onOpenLeads }) {
+export default function AnalyticsOverview() {
   const prefersReducedMotion = useReducedMotion();
   const reduceMotion = Boolean(prefersReducedMotion);
 
@@ -761,7 +761,7 @@ export default function AnalyticsOverview({ onOpenLeads }) {
         {internal !== null && (
           <button
             type="button"
-            className={`${adminStyles.secondaryAction} ${leadStyles.internalToggle}`}
+            className={`${adminStyles.secondaryAction} ${waStyles.internalToggle}`}
             data-on={internal}
             onClick={toggleInternal}
             title="Applies to this browser only. Uses a cookie, not your IP address."
@@ -868,8 +868,7 @@ export default function AnalyticsOverview({ onOpenLeads }) {
                   <span className={adminStyles.statLabel}>WhatsApp taps</span>
                   <strong><CountUp value={data.whatsapp?.taps ?? enquiries.whatsapp.taps} instant={reduceMotion} /></strong>
                   <p className={styles.kpiCaption}>
-                    {formatNumber(data.whatsapp?.uniqueConsentedClickers ?? 0)} consented browsers tapped ·{' '}
-                    {formatNumber(data.whatsapp?.leads?.leads ?? 0)} conversations logged. A tap is not a message.
+                    {formatNumber(data.whatsapp?.uniqueConsentedClickers ?? 0)} consented browsers tapped. A tap is not a message.
                   </p>
                 </motion.article>
 
@@ -1258,7 +1257,7 @@ export default function AnalyticsOverview({ onOpenLeads }) {
             </motion.aside>
           </div>
 
-          <WhatsAppLeadsSection data={data} range={range} onOpenLeads={onOpenLeads} />
+          <WhatsAppTapsSection data={data} range={range} />
 
           {/* ---------- WhatsApp path ---------- */}
           {enquiries && (

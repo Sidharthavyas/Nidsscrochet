@@ -96,7 +96,7 @@ export function buildReportTables(data) {
     ],
   });
 
-  // WhatsApp funnel and money — aggregates only, never names or phone numbers.
+  // WhatsApp taps and website money — aggregates only.
   if (data.whatsapp) {
     tables.push({
       title: 'WhatsApp funnel',
@@ -107,28 +107,17 @@ export function buildReportTables(data) {
     });
     const m = data.money || {};
     tables.push({
-      title: 'Money',
-      columns: ['Channel', 'Orders', 'Order value booked (INR)', 'Amount received (INR)', 'Outstanding / refunded (INR)'],
+      title: 'Website orders',
+      columns: ['Channel', 'Orders', 'Order value booked (INR)', 'Amount received (INR)', 'Refunded (INR)'],
       rows: [
-        ['Website checkout', m.website?.orders ?? 0, m.website?.booked ?? 0, m.website?.received ?? 0, `${m.website?.refunded ?? 0} refunded`],
-        ['WhatsApp (Leads)', m.whatsapp?.orders ?? 0, m.whatsapp?.booked ?? 0, m.whatsapp?.received ?? 0, `${m.whatsapp?.outstanding ?? 0} outstanding`],
+        ['Website checkout', m.website?.orders ?? 0, m.website?.booked ?? 0, m.website?.received ?? 0, m.website?.refunded ?? 0],
         ['Test orders (excluded)', m.testOrders?.count ?? 0, m.testOrders?.value ?? 0, '', ''],
       ],
     });
     tables.push({
-      title: 'Leads by first touch',
-      columns: ['Source', 'Leads', 'Converted', 'Rate (%)', 'Booked (INR)'],
-      rows: (data.whatsapp.byFirstTouch || []).map((row) => [row.name, row.leads, row.converted, row.conversionRate ?? 'Insufficient data', row.bookedValue]),
-    });
-    tables.push({
-      title: 'Leads by last touch',
-      columns: ['Source', 'Leads', 'Converted', 'Rate (%)', 'Booked (INR)'],
-      rows: (data.whatsapp.byLastTouch || []).map((row) => [row.name, row.leads, row.converted, row.conversionRate ?? 'Insufficient data', row.bookedValue]),
-    });
-    tables.push({
       title: 'WhatsApp buttons',
-      columns: ['Button', 'Taps (consented)', 'Taps (anonymous)', 'Consented browsers', 'Leads with reference', 'Converted'],
-      rows: (data.whatsapp.byButton || []).map((row) => [row.cta, row.taps, row.anonymousTaps, row.people, row.leads, row.converted]),
+      columns: ['Button', 'Taps (consented)', 'Taps (anonymous)', 'Consented browsers'],
+      rows: (data.whatsapp.byButton || []).map((row) => [row.cta, row.taps, row.anonymousTaps, row.people]),
     });
   }
 

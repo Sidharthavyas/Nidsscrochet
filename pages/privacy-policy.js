@@ -12,7 +12,7 @@ import {
 } from "../lib/contact";
 import { openCookieSettings } from "../lib/consent";
 
-const LAST_UPDATED = "13 November 2026";
+const LAST_UPDATED = "14 November 2026";
 const EFFECTIVE_DATE = "13 November 2026";
 
 const sections = [
@@ -526,14 +526,12 @@ export default function PrivacyPolicy() {
               <div className="pp-card">
                 <div className="pp-card-title">E. Website usage (only with your consent for cookies)</div>
                 <p><strong>If you accept analytics cookies</strong>, <strong>Google Analytics</strong> and our own visit counter record which pages and products you view, approximate location (country, state and city, worked out by our host from your network connection; your IP address itself is not stored), device type, how you first found us and how you arrived this time (for example from Google or ChatGPT), and actions such as adding to cart, starting checkout, purchases and taps on WhatsApp links. Our counter uses a random analytics ID, not your name. We also keep a record of when you accepted or withdrew, and which version of this notice you saw.</p>
-                <p><strong>Optional WhatsApp reference:</strong> if you have accepted analytics and tap a WhatsApp button, the pre-filled message includes a short random code such as &quot;Website ref NC-7F3KQ2 (optional)&quot;. If you send it, we can see which page or product your enquiry came from. The code contains no personal information. You can delete it before sending, and we will answer you exactly the same way.</p>
                 <p><strong>If you reject analytics cookies, or never choose</strong>, nothing is stored on your device for analytics and no ID is created. We only add 1 to an anonymous daily count for the page or WhatsApp button and your country, which cannot be linked to you or to your other visits. Withdrawing consent later deletes the analytics records stored under your ID. We also use <strong>Vercel Web Analytics</strong>, which counts page views without cookies. Shopping and messaging us work the same whatever you choose.</p>
               </div>
 
               <div className="pp-card">
                 <div className="pp-card-title">F. WhatsApp, Instagram and email messages</div>
                 <p>If you contact us on <strong>WhatsApp ({WHATSAPP_DISPLAY})</strong>, <strong>Instagram (@Nidsscrochet)</strong> or email, we use your messages and contact details to reply, quote and arrange your order, including international orders. WhatsApp and Instagram are run by Meta under their own privacy policies.</p>
-                <p>To keep track of enquiries, we record your <strong>name, phone number, what you asked for, the price quoted, the agreed order value, payments received and short internal notes</strong> in a private enquiry list that only the business owner can access. We do not copy your full chat, address or ID documents into it. If your message included a website reference code, the enquiry is linked to the page, product and source of that visit. Enquiries that do not become orders are erased after 12 months.</p>
               </div>
             </section>
 
@@ -819,16 +817,6 @@ export default function PrivacyPolicy() {
                       <td>Record of your cookie choice</td>
                       <td>2 years after your last choice</td>
                       <td>Showing that consent was given or withdrawn</td>
-                    </tr>
-                    <tr>
-                      <td>Enquiry list: enquiries that did not become orders</td>
-                      <td>Erased 12 months after the last update</td>
-                      <td>Following up on your enquiry</td>
-                    </tr>
-                    <tr>
-                      <td>Enquiry list: confirmed orders and payments</td>
-                      <td>As long as tax and accounting law requires (about 8 years); contact details can be erased on request earlier</td>
-                      <td>Tax, accounting and disputes</td>
                     </tr>
                     <tr>
                       <td>Google Analytics data</td>

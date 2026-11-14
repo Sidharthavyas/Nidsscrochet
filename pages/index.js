@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -12,6 +12,8 @@ import {
   MessageCircle,
   PackageCheck,
   Scissors,
+  Search,
+  X,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -34,6 +36,7 @@ import { safeJsonLd } from '../lib/jsonLd';
 import { INTERNATIONAL_COUNTRY_CODES, INTERNATIONAL_ORDER_SENTENCE, POLICY_URL } from '../lib/policy';
 import { SHIPPING_RATES_SENTENCE } from '../lib/shipping';
 import { getCollectionSeo } from '../lib/seo';
+import { buildSearchIndex, searchProducts } from '../lib/search';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
@@ -53,13 +56,15 @@ const hasValidSale = (product) => {
 const effectivePrice = (product) => (hasValidSale(product) ? product.salePrice : product?.price);
 const formatPrice = (value) => `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-function ProductCard({ product, onAdd, added }) {
+function ProductCard({ product, onAdd, added, hidden = false }) {
   const image = productImage(product);
   const hasSale = hasValidSale(product);
   const available = product.stock > 0;
 
+  // `hidden` keeps the card (and its link) in the page for search engines while
+  // "Show more" holds it back from view.
   return (
-    <article className={styles.productCard}>
+    <article className={styles.productCard} hidden={hidden}>
       <Link href={productPath(product)} className={styles.productImageLink} aria-label={`View ${product.name}`}>
         <div className={styles.productImageFrame}>
           {image ? (
@@ -178,6 +183,39 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     return products.filter((product) => product.category === activeCategory);
   }, [activeCategory, products, under800]);
 
+  // "All pieces": instant search over the catalogue already on the page (same
+  // matching as the navbar search: synonyms, prefixes, one-letter typos) plus a
+  // "Show more" button — 8 at a time on phones, 12 on larger screens.
+  const [query, setQuery] = useState('');
+  const [pageSize, setPageSize] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(12);
+  const searchIndex = useMemo(
+    () => buildSearchIndex(products.map((product) => ({ ...product, text: product.description || '' }))),
+    [products]
+  );
+  const searching = query.trim().length > 0;
+
+  const shownProducts = useMemo(() => {
+    if (!searching) return catalogueProducts;
+    const inView = new Set(catalogueProducts.map((product) => String(product._id)));
+    return searchProducts(searchIndex, query, products.length || 1)
+      .filter((doc) => inView.has(String(doc._id)));
+  }, [catalogueProducts, products.length, query, searchIndex, searching]);
+
+  useEffect(() => {
+    const phone = window.matchMedia('(max-width: 700px)');
+    const apply = () => setPageSize(phone.matches ? 8 : 12);
+    apply();
+    phone.addEventListener('change', apply);
+    return () => phone.removeEventListener('change', apply);
+  }, []);
+
+  // Start again from the first page whenever the list itself changes.
+  useEffect(() => { setVisibleCount(pageSize); }, [pageSize, activeCategory, query]);
+
+  const limit = searching ? shownProducts.length : visibleCount;
+  const remaining = Math.max(0, shownProducts.length - limit);
+
   const handleAdd = (product) => {
     if (product.stock <= 0) return;
     addToCart(product, 1);
@@ -187,6 +225,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
 
   const chooseCategory = (category) => {
     setActiveCategory(category);
+    setQuery('');
     window.setTimeout(() => document.getElementById('all-pieces')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
 
@@ -527,11 +566,80 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             </div>
             {activeCategory !== 'all' && <button type="button" className={styles.textLink} onClick={() => setActiveCategory('all')}>View everything <ArrowRight size={15} /></button>}
           </div>
-          {catalogueProducts.length > 0 ? (
-            <div className={`${styles.productGrid} ${styles.catalogueGrid}`}>
-              {catalogueProducts.map((product) => (
-                <ProductCard key={product._id} product={product} onAdd={handleAdd} added={addedProductId === product._id} />
-              ))}
+
+          <div className={styles.catalogueTools}>
+            <label className={styles.catalogueSearch}>
+              <Search size={17} aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={`Search ${products.length} handmade pieces`}
+                aria-label="Search the pieces on this page"
+                enterKeyHint="search"
+                maxLength={60}
+              />
+              {searching && (
+                <button type="button" className={styles.catalogueSearchClear} onClick={() => setQuery('')} aria-label="Clear search">
+                  <X size={15} />
+                </button>
+              )}
+            </label>
+            <div className={styles.catalogueChips} role="group" aria-label="Filter by collection">
+              <button type="button" className={styles.catalogueChip} data-active={activeCategory === 'all'} onClick={() => setActiveCategory('all')}>All</button>
+              {categories
+                .filter((category) => products.some((product) => product.category === category.name))
+                .map((category) => (
+                  <button
+                    key={category._id || category.name}
+                    type="button"
+                    className={styles.catalogueChip}
+                    data-active={activeCategory === category.name}
+                    onClick={() => setActiveCategory(category.name)}
+                  >
+                    {cleanCategoryName(category.name)}
+                  </button>
+                ))}
+              {under800.length > 0 && (
+                <button type="button" className={styles.catalogueChip} data-active={activeCategory === 'under-800'} onClick={() => setActiveCategory('under-800')}>Under ₹800</button>
+              )}
+            </div>
+          </div>
+
+          {shownProducts.length > 0 ? (
+            <>
+              <div className={`${styles.productGrid} ${styles.catalogueGrid}`}>
+                {shownProducts.map((product, index) => (
+                  <ProductCard
+                    key={product._id}
+                    product={product}
+                    onAdd={handleAdd}
+                    added={addedProductId === product._id}
+                    hidden={index >= limit}
+                  />
+                ))}
+              </div>
+              {searching ? (
+                <p className={styles.catalogueCount} aria-live="polite">
+                  {shownProducts.length} {shownProducts.length === 1 ? 'piece matches' : 'pieces match'} &ldquo;{query.trim()}&rdquo;
+                </p>
+              ) : (
+                <div className={styles.catalogueMore}>
+                  <p className={styles.catalogueCount} aria-live="polite">Showing {Math.min(limit, shownProducts.length)} of {shownProducts.length}</p>
+                  {remaining > 0 && (
+                    <button type="button" className={styles.catalogueMoreButton} onClick={() => setVisibleCount((count) => count + pageSize)}>
+                      Show {Math.min(pageSize, remaining)} more {Math.min(pageSize, remaining) === 1 ? 'piece' : 'pieces'}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          ) : searching ? (
+            <div className={styles.emptyState}>
+              <p>Nothing matches &ldquo;{query.trim()}&rdquo; yet, but most pieces can be made to order.</p>
+              <a href={WHATSAPP_URL} data-cta="homepage_search_no_results" target="_blank" rel="noopener noreferrer" className={styles.primaryButton}>
+                Ask Nidhi on WhatsApp <MessageCircle size={16} />
+              </a>
             </div>
           ) : (
             <div className={styles.emptyState}>Nothing here just yet — more little things are being made.</div>

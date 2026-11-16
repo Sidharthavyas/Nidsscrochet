@@ -5,6 +5,30 @@ import { slugify } from '../lib/slug';
 
 const SITE_URL = 'https://www.nidsscrochet.in';
 
+// When the visible text of a page template last changed (shipping rates,
+// policy wording, SEO copy). <lastmod> uses the later of this and the newest
+// product update, so Google re-crawls pages whose text changed even when no
+// product did — e.g. the October shipping-rate change, which old snippets still
+// showed. Update the date whenever a page's wording changes.
+const CONTENT_UPDATED = {
+  home: '2026-11-14',          // All pieces: search, chips, show more
+  collections: '2026-11-11',   // collection copy + related-collection links
+  product: '2026-11-11',       // product meta descriptions + related links
+  bulkOrders: '2026-11-03',
+  reviews: '2026-10-26',
+  shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
+  terms: '2026-10-26',
+  privacy: '2026-11-14',
+};
+
+const contentDate = (key) => `${CONTENT_UPDATED[key]}T00:00:00+05:30`;
+
+/** The later of two dates, as an ISO string (either may be missing). */
+function laterOf(a, b) {
+  const times = [a, b].map((value) => (value ? new Date(value).getTime() : NaN)).filter(Number.isFinite);
+  return times.length ? new Date(Math.max(...times)).toISOString() : null;
+}
+
 function escapeXml(value = '') {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -60,44 +84,49 @@ function generateSitemap(products) {
   const staticEntries = [
     urlEntry({
       loc: `${SITE_URL}/`,
-      lastmod: latestProductUpdate,
+      lastmod: laterOf(latestProductUpdate, contentDate('home')),
       changefreq: 'daily',
       priority: '1.0',
     }),
     urlEntry({
       loc: `${SITE_URL}/collections`,
-      lastmod: latestProductUpdate,
+      lastmod: laterOf(latestProductUpdate, contentDate('collections')),
       changefreq: 'weekly',
       priority: '0.9',
     }),
     urlEntry({
       loc: `${SITE_URL}/collections/gifts-under-800`,
-      lastmod: latestProductUpdate,
+      lastmod: laterOf(latestProductUpdate, contentDate('collections')),
       changefreq: 'weekly',
       priority: '0.8',
     }),
     urlEntry({
       loc: `${SITE_URL}/bulk-orders`,
+      lastmod: laterOf(null, contentDate('bulkOrders')),
       changefreq: 'monthly',
       priority: '0.6',
     }),
     urlEntry({
       loc: `${SITE_URL}/reviews`,
+      lastmod: laterOf(null, contentDate('reviews')),
       changefreq: 'weekly',
       priority: '0.6',
     }),
     urlEntry({
       loc: `${SITE_URL}/shipping-and-returns`,
+      lastmod: laterOf(null, contentDate('shipping')),
       changefreq: 'yearly',
       priority: '0.4',
     }),
     urlEntry({
       loc: `${SITE_URL}/terms`,
+      lastmod: laterOf(null, contentDate('terms')),
       changefreq: 'yearly',
       priority: '0.3',
     }),
     urlEntry({
       loc: `${SITE_URL}/privacy-policy`,
+      lastmod: laterOf(null, contentDate('privacy')),
       changefreq: 'yearly',
       priority: '0.2',
     }),
@@ -108,7 +137,7 @@ function generateSitemap(products) {
   const categoryEntries = categories.map((name) =>
     urlEntry({
       loc: `${SITE_URL}/collections/${slugify(name)}`,
-      lastmod: latestProductUpdate,
+      lastmod: laterOf(latestProductUpdate, contentDate('collections')),
       changefreq: 'weekly',
       priority: '0.8',
     })
@@ -117,7 +146,7 @@ function generateSitemap(products) {
   const productEntries = products.map((product) =>
     urlEntry({
       loc: `${SITE_URL}/product/${product.slug || product._id}`,
-      lastmod: toIsoDate(product.updatedAt || product.createdAt),
+      lastmod: laterOf(toIsoDate(product.updatedAt || product.createdAt), contentDate('product')),
       changefreq: 'weekly',
       priority: '0.7',
       images: imageEntries(product),

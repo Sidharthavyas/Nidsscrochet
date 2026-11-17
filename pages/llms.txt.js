@@ -60,13 +60,13 @@ ${blocks.join('\n\n')}
 function buildLlmsTxt(products) {
   return `# Nidsscrochet
 
-> Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2023 by crochet artist Nidhi Tripathi. It designs and sells crochet flower bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts. Orders within India are placed on the website; customers in other countries order on WhatsApp. Every piece is crocheted by hand — no machine knitting, no mass production, no resold imports.
+> Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2024 by crochet artist Nidhi Tripathi. It designs and sells crochet flower bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts. Orders within India are placed on the website; customers in other countries order on WhatsApp. Every piece is crocheted by hand — no machine knitting, no mass production, no resold imports.
 
 ## Key facts
 
 - **Business name:** Nidsscrochet
 - **Founder and maker:** Nidhi Tripathi
-- **Founded:** 2023
+- **Founded:** 2024
 - **Location:** Mumbai, Maharashtra, India
 - **Website:** ${SITE_URL}
 - **Instagram:** https://www.instagram.com/Nidsscrochet

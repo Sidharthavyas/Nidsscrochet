@@ -258,7 +258,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     },
     {
       q: 'What is Nidsscrochet?',
-      a: 'Nidsscrochet is a handmade crochet studio founded in 2023 by Nidhi Tripathi in Mumbai, India. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India and international orders arranged on WhatsApp.',
+      a: 'Nidsscrochet is a handmade crochet studio founded in 2024 by Nidhi Tripathi in Mumbai, India. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India and international orders arranged on WhatsApp.',
     },
   ];
 
@@ -284,8 +284,8 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           height: 512,
         },
         description:
-          'Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2023 by Nidhi Tripathi. It makes crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, delivered across India, with international orders arranged on WhatsApp. It also takes custom and bulk crochet orders for businesses, such as corporate gifts and mascot plushies.',
-        foundingDate: '2023',
+          'Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2024 by Nidhi Tripathi. It makes crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, delivered across India, with international orders arranged on WhatsApp. It also takes custom and bulk crochet orders for businesses, such as corporate gifts and mascot plushies.',
+        foundingDate: '2024',
         founder: {
           '@type': 'Person',
           name: 'Nidhi Tripathi',
@@ -408,7 +408,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
 
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}><span /> Handmade in Mumbai · Est. 2023</p>
+            <p className={styles.eyebrow}><span /> Handmade in Mumbai · Est. 2024</p>
             <h1>Crochet pieces made to be <em>loved</em> for years.</h1>
             <p className={styles.heroDescription}>
               Handmade bouquets, forever flowers and soft little keepsakes by Nidhi. Thoughtful gifts, custom colours and delivery across India — outside India? Just ask.

@@ -1,0 +1,78 @@
+# render.yaml — Render Blueprint for nidsscrochet.in
+# One Node web service running `next start`. Secrets are NOT stored here:
+# every `sync: false` key is asked for in the Render dashboard when the
+# Blueprint is created (copy the values from Vercel → Settings → Environment
+# Variables).
+#
+# Scheduled jobs run from cron-job.org instead of Render cron (paid):
+#   - daily 00:00 IST: GET https://www.nidsscrochet.in/api/cron/expire-orders
+#     with header  Authorization: Bearer <CRON_SECRET>
+#   - every 10 min:    GET https://www.nidsscrochet.in/robots.txt  (keeps the
+#     free instance awake; one service fits in the 750 free hours a month)
+
+services:
+  - type: web
+    name: nidsscrochet
+    runtime: node
+    plan: free
+    region: singapore          # closest Render region to India
+    branch: master
+    buildCommand: npm ci && npm run build
+    startCommand: npm start    # next start; Next.js reads PORT from Render
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: production
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://www.nidsscrochet.in
+      # --- secrets: enter in the dashboard -----------------------------------
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: NEXT_PUBLIC_RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: SHIPROCKET_EMAIL
+        sync: false
+      - key: SHIPROCKET_PASSWORD
+        sync: false
+      - key: SHIPROCKET_API_TOKEN
+        sync: false
+      - key: DELHIVERY_API_TOKEN
+        sync: false
+      - key: BULK_ENQUIRY_EMAIL
+        sync: false
+      - key: NEXT_PUBLIC_API_URL
+        sync: false

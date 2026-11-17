@@ -12,8 +12,11 @@ const nextConfig = {
   // Pin workspace root so Next.js doesn't pick up configs from parent directories
   outputFileTracingRoot: __dirname,
 
-  // Image optimization
+  // Image optimization is done by Cloudinary (lib/cloudinaryLoader.js), not by
+  // the hosting server: no per-size image traffic through the app.
   images: {
+    loader: 'custom',
+    loaderFile: './lib/cloudinaryLoader.js',
     remotePatterns: [
       {
         protocol: 'https',
@@ -42,7 +45,6 @@ const nextConfig = {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
 
-  // Important for Vercel deployment
   experimental: {
     serverActions: {
       // L-3: Reduced from 10 MB — admin uploads go through Cloudinary; 2 MB is sufficient
@@ -76,6 +78,20 @@ const nextConfig = {
   // Security Headers
   async headers() {
     return [
+      {
+        // CORS for the API (previously set in vercel.json, so it applies on
+        // any host).
+        source: '/api/:path*',
+        headers: [
+          { key: 'Access-Control-Allow-Credentials', value: 'true' },
+          { key: 'Access-Control-Allow-Origin', value: 'https://www.nidsscrochet.in' },
+          { key: 'Access-Control-Allow-Methods', value: 'GET,OPTIONS,PATCH,DELETE,POST,PUT' },
+          {
+            key: 'Access-Control-Allow-Headers',
+            value: 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization, X-Checkout-Token, X-Order-Access-Token',
+          },
+        ],
+      },
       {
         // Aggressive caching for static assets (images, fonts, icons)
         source: '/(.*)\\.(jpg|jpeg|png|webp|avif|svg|ico|woff|woff2|css|js)',

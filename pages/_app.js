@@ -2,7 +2,6 @@ import "@/styles/globals.css";
 import { Poppins } from 'next/font/google';
 import Script from 'next/script';
 import Head from 'next/head';
-import { Analytics } from "@vercel/analytics/react";
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ClerkProvider } from '@clerk/nextjs';
@@ -232,9 +231,6 @@ export default function App({ Component, pageProps }) {
               before this was mounted. Hidden on cart/checkout/admin (see component). */}
           <WhatsAppFloat />
           <CookieConsent />
-          {/* Drop /admin hits so Vercel's numbers line up with the admin Overview,
-              which never counts internal screens. */}
-          <Analytics beforeSend={(event) => (event.url.includes('/admin') ? null : event)} />
         </div>
         </ToastProvider>
       </CartProvider>

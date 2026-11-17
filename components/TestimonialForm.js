@@ -151,7 +151,7 @@ export default function TestimonialForm() {
         <div className={styles.thanks} tabIndex={-1} ref={doneRef}>
           <span className={styles.thanksMark} aria-hidden="true">♡</span>
           <h3>Thank you, {done.name}.</h3>
-          <p>Your words mean more than you know. Nidhi reads every review, and yours will appear here once it’s approved.</p>
+          <p>Your words mean more than you know. We read every review, and yours will appear here once it’s approved.</p>
           {done.verified && <p className={styles.thanksVerified}><BadgeCheck size={15} aria-hidden="true" /> Your order was verified.</p>}
         </div>
       </div>
@@ -301,7 +301,7 @@ export default function TestimonialForm() {
       <p id="review-form-note" className={styles.formNote}>
         {isSignedIn
           ? 'You’re signed in. If you ordered with this account, your review gets a Verified purchase badge.'
-          : 'No account needed. Reviews appear after a quick check by Nidhi.'}
+          : 'No account needed. Reviews appear after a quick check by our team.'}
       </p>
       {/* Privacy notice: what becomes public and what stays private. */}
       <p className={styles.formNote}>

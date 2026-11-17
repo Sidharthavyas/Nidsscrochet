@@ -29,7 +29,7 @@ import { safeJsonLd } from '../lib/jsonLd';
 const CANONICAL = `${SITE_URL}/reviews`;
 const PAGE_TITLE = `${BRAND} Reviews | Customer Love for Handmade Crochet Gifts`;
 const PAGE_DESCRIPTION = clampMeta(
-  'Read what customers say about Nidsscrochet — handmade crochet bouquets, forever flowers and custom gifts made by Nidhi in Mumbai and delivered across India.'
+  'Read what customers say about Nidsscrochet — handmade crochet bouquets, forever flowers and custom gifts handmade in Mumbai and delivered across India.'
 );
 
 const REVIEW_FAQS = [
@@ -39,7 +39,7 @@ const REVIEW_FAQS = [
   },
   {
     q: 'Why isn’t my review showing yet?',
-    a: 'Every review is read by Nidhi before it goes live, so it can take a little while to appear. Nothing is edited — reviews are either published as written or not at all.',
+    a: 'Every review is read by our team before it goes live, so it can take a little while to appear. Nothing is edited — reviews are either published as written or not at all.',
   },
   {
     q: 'What does “Verified purchase” mean?',
@@ -181,7 +181,7 @@ export default function ReviewsPage({ initialReviews, initialHasMore, stats }) {
         </section>
 
         <section className={home.trustStrip} aria-label="About these reviews">
-          <span><Scissors size={15} aria-hidden="true" /> Handmade by Nidhi</span>
+          <span><Scissors size={15} aria-hidden="true" /> Handmade in Mumbai</span>
           <span><MapPin size={15} aria-hidden="true" /> Made in Mumbai</span>
           <span><PackageCheck size={15} aria-hidden="true" /> Pan-India delivery</span>
           <span><Heart size={15} aria-hidden="true" /> Written by real customers</span>
@@ -225,7 +225,7 @@ export default function ReviewsPage({ initialReviews, initialHasMore, stats }) {
           <div className={home.customCopy}>
             <p className={home.sectionKicker}>Got your Nidsscrochet order?</p>
             <h2 id="leave-a-review-heading">We’d love to hear <em>from you.</em></h2>
-            <p>Tell us how you liked it. Your review helps another customer choose their perfect handmade piece — and it truly makes Nidhi’s day.</p>
+            <p>Tell us how you liked it. Your review helps another customer choose their perfect handmade piece — and it truly makes our day.</p>
             <ul className={styles.writeNotes}>
               <li>Takes about a minute</li>
               <li>No account needed</li>

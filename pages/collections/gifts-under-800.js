@@ -86,11 +86,11 @@ export async function getStaticProps() {
       },
       {
         q: 'Are these gifts really handmade?',
-        a: `Yes. Every piece is crocheted by hand by Nidhi Tripathi in ${CITY}. Nothing is machine-knitted or imported and resold, which is why small differences between two of the same design are expected.`,
+        a: `Yes. Every piece is crocheted by hand by our artisans in ${CITY}. Nothing is machine-knitted or imported and resold, which is why small differences between two of the same design are expected.`,
       },
       {
         q: 'Do you deliver across India?',
-        a: `Yes. Every piece is crocheted to order and dispatched from ${CITY} in 7 to 14 working days, then usually arrives in 3 to 7 days anywhere in India. Need it by a date? Message Nidhi on WhatsApp at ${WHATSAPP_DISPLAY}.`,
+        a: `Yes. Every piece is crocheted to order and dispatched from ${CITY} in 7 to 14 working days, then usually arrives in 3 to 7 days anywhere in India. Need it by a date? Message us on WhatsApp at ${WHATSAPP_DISPLAY}.`,
       },
     ];
 

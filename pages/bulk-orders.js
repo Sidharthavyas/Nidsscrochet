@@ -48,7 +48,7 @@ function ProductPhoto({ product, sizes, priority = false }) {
 }
 
 function buildWhatsAppMessage(form) {
-  const lines = ['Hi Nidhi! I have a bulk / business enquiry.'];
+  const lines = ['Hi Nidsscrochet! I have a bulk / business enquiry.'];
   if (form.company) lines.push(`Company: ${form.company}`);
   if (form.audience) lines.push(`Type: ${form.audience}`);
   if (form.products.length) lines.push(`Interested in: ${form.products.join(', ')}`);
@@ -184,7 +184,7 @@ export default function BulkOrders({ products }) {
             <h1>{BULK_ORDERS_SEO.h1}</h1>
             <p className={styles.lead}>
               Nidsscrochet makes handmade crochet keychains, plushies and mascots, forever flowers and
-              custom pieces for companies, brands and events. Every piece is crocheted by hand by Nidhi
+              custom pieces for companies, brands and events. Every piece is crocheted by hand by our artisans
               Tripathi in Mumbai, in your colours and to your design.
             </p>
             <div className={styles.ctaRow}>
@@ -193,7 +193,7 @@ export default function BulkOrders({ products }) {
               </button>
               <a
                 className={styles.secondaryButton}
-                href={whatsappUrl('Hi Nidhi! I have a bulk / business enquiry.')}
+                href={whatsappUrl('Hi Nidsscrochet! I have a bulk / business enquiry.')}
                 data-cta="bulk_orders_hero_button"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -300,12 +300,12 @@ export default function BulkOrders({ products }) {
             <p className={styles.kicker}>Bulk enquiry</p>
             <h2 id="enquiry-heading">Tell us what you need</h2>
             <p>
-              Share the product, rough quantity, colours and date. Nidhi will reply with what can be made,
+              Share the product, rough quantity, colours and date. We will reply with what can be made,
               the price and the timeline — before anything is made. Prefer to chat? Send the same details
               on WhatsApp.
             </p>
             <div className={styles.contactRows}>
-              <a href={whatsappUrl('Hi Nidhi! I have a bulk / business enquiry.')} data-cta="bulk_orders_contact_link" target="_blank" rel="noopener noreferrer">
+              <a href={whatsappUrl('Hi Nidsscrochet! I have a bulk / business enquiry.')} data-cta="bulk_orders_contact_link" target="_blank" rel="noopener noreferrer">
                 <MessageCircle size={16} /> {WHATSAPP_DISPLAY}
               </a>
               <a href={`mailto:${BUSINESS_EMAIL}?subject=${encodeURIComponent('Bulk enquiry')}`}>
@@ -318,7 +318,7 @@ export default function BulkOrders({ products }) {
             <div className={styles.formDone} role="status">
               <Check size={22} />
               <h3>Thank you — your enquiry is on its way.</h3>
-              <p>Nidhi will reply by email. For anything urgent, message on WhatsApp at {WHATSAPP_DISPLAY}.</p>
+              <p>We will reply by email. For anything urgent, message on WhatsApp at {WHATSAPP_DISPLAY}.</p>
               <button type="button" className={styles.textButton} onClick={() => setStatus({ state: 'idle', message: '' })}>
                 Send another enquiry
               </button>

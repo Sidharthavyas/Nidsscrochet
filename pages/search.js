@@ -59,7 +59,7 @@ export default function SearchPage({ query, results }) {
             <p>
               Nothing matches &ldquo;{query}&rdquo; yet. Try a simpler word like &ldquo;bouquet&rdquo;,
               &ldquo;plushie&rdquo; or &ldquo;keychain&rdquo;, browse <Link href="/collections">all collections</Link>,
-              or ask Nidhi to make it for you.
+              or ask us to make it for you.
             </p>
             <div className={styles.ctaRow}>
               <a href={whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE)} data-cta="search_custom_order_button" target="_blank" rel="noopener noreferrer" className={styles.primaryButton}>

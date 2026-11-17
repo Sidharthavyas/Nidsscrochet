@@ -108,7 +108,7 @@ export default function Document() {
           `}</style>
           <div className="noscript-fallback">
             <p className="brand">Nidsscrochet</p>
-            <p className="tagline">Handcrafted crochet by Nidhi Tripathi</p>
+            <p className="tagline">Handcrafted crochet from Mumbai</p>
             <p className="location">Mumbai, India</p>
             <div className="divider"></div>
             <p>

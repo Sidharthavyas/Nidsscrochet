@@ -94,7 +94,7 @@ export default function CollectionsHub({ collections, totalProducts }) {
           <h1>Crochet collections</h1>
           <p className={styles.intro}>
             {totalProducts} handmade pieces across {collections.length} collections — bouquets,
-            plushies, keychains and keepsakes, all crocheted by hand by Nidhi Tripathi in Mumbai
+            plushies, keychains and keepsakes, all crocheted by hand by our artisans in Mumbai
             and delivered across India.
           </p>
         </header>

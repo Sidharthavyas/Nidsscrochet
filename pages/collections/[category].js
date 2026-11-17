@@ -268,7 +268,7 @@ export default function CollectionPage({
                     {` (${sibling.count} ${sibling.count === 1 ? 'design' : 'designs'})`}
                   </span>
                 ))}
-                {' — all crocheted by hand by Nidhi and available to customise.'}
+                {' — all crocheted by hand by our artisans and available to customise.'}
               </p>
               <div className={styles.ctaRow}>
                 {siblings.map((sibling) => (
@@ -379,15 +379,15 @@ export async function getStaticProps({ params }) {
       },
       {
         q: `Are these ${crochetPhrase(lower)} really handmade?`,
-        a: `Yes. Every piece is crocheted by hand by Nidhi Tripathi in ${CITY}. Nothing is machine-knitted or imported and resold, which is why small differences between two of the same design are expected.`,
+        a: `Yes. Every piece is crocheted by hand by our artisans in ${CITY}. Nothing is machine-knitted or imported and resold, which is why small differences between two of the same design are expected.`,
       },
       {
         q: `Can I order ${crochetPhrase(lower)} in custom colours?`,
-        a: `Yes. Message Nidhi on WhatsApp at ${WHATSAPP_DISPLAY} with the colours, size or reference image you want. She confirms the design, price and timeline before you order. Custom pieces usually take 7 to 14 days.`,
+        a: `Yes. Message us on WhatsApp at ${WHATSAPP_DISPLAY} with the colours, size or reference image you want. We confirm the design, price and timeline before you order. Custom pieces usually take 7 to 14 days.`,
       },
       {
         q: `Do you deliver ${crochetPhrase(lower)} in ${CITY} and across India?`,
-        a: `Yes. Every piece is crocheted to order and dispatched from ${CITY} in 7 to 14 working days, then usually arrives in 3 to 7 days anywhere in India. Need it by a date? Message Nidhi on WhatsApp before ordering and she will confirm.`,
+        a: `Yes. Every piece is crocheted to order and dispatched from ${CITY} in 7 to 14 working days, then usually arrives in 3 to 7 days anywhere in India. Need it by a date? Message us on WhatsApp before ordering and we will confirm.`,
       },
       {
         q: `Can I order ${crochetPhrase(lower)} from outside India?`,

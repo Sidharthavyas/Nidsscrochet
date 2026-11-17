@@ -60,12 +60,13 @@ ${blocks.join('\n\n')}
 function buildLlmsTxt(products) {
   return `# Nidsscrochet
 
-> Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2024 by crochet artist Nidhi Tripathi. It designs and sells crochet flower bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts. Orders within India are placed on the website; customers in other countries order on WhatsApp. Every piece is crocheted by hand — no machine knitting, no mass production, no resold imports.
+> Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2024 by crochet artist Nidhi Tripathi and now run with a small team of artisans. It designs and sells crochet flower bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts. Orders within India are placed on the website; customers in other countries order on WhatsApp. Every piece is crocheted by hand — no machine knitting, no mass production, no resold imports.
 
 ## Key facts
 
 - **Business name:** Nidsscrochet
-- **Founder and maker:** Nidhi Tripathi
+- **Founder:** Nidhi Tripathi
+- **Makers:** a small team of crochet artisans led by Nidhi
 - **Founded:** 2024
 - **Location:** Mumbai, Maharashtra, India
 - **Website:** ${SITE_URL}
@@ -89,7 +90,7 @@ Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, fare
 ## Ordering from outside India
 
 - Customers outside India — for example in ${countries} — order on WhatsApp at ${WHATSAPP_DISPLAY}.
-- Nidhi confirms that she can ship to the customer's country and quotes the shipping cost before payment.
+- The studio confirms that it can ship to the customer's country and quotes the shipping cost before payment.
 - Website checkout delivers within India only.
 - Full details: ${POLICY_URL}
 
@@ -107,11 +108,11 @@ Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, fare
 
 ## Custom orders
 
-Customers message Nidhi on WhatsApp (${WHATSAPP_DISPLAY}) or Instagram with a reference image, colour preference and occasion. Nidhi confirms the design, price and timeline before the order is placed. Custom pieces typically take 7–14 days; bulk and corporate orders need more notice.
+Customers message the studio on WhatsApp (${WHATSAPP_DISPLAY}) or Instagram with a reference image, colour preference and occasion. The studio confirms the design, price and timeline before the order is placed. Custom pieces typically take 7–14 days; bulk and corporate orders need more notice.
 
 ## Bulk and corporate orders
 
-Nidsscrochet also makes custom crochet in bulk for businesses: corporate and employee gifts, event giveaways, mascot plushies and character merchandise for toy and gaming companies (from designs the company owns), and handmade merchandise or decor for cafés, retailers and lifestyle brands. Pieces can be made in a client's colours and to their design. There is no published minimum order quantity; Nidhi confirms what can be made, the price and the timeline before anything is made. Delivery across India, international orders on request. Enquiries: the form at ${SITE_URL}/bulk-orders or WhatsApp ${WHATSAPP_DISPLAY}.
+Nidsscrochet also makes custom crochet in bulk for businesses: corporate and employee gifts, event giveaways, mascot plushies and character merchandise for toy and gaming companies (from designs the company owns), and handmade merchandise or decor for cafés, retailers and lifestyle brands. Pieces can be made in a client's colours and to their design. There is no published minimum order quantity; the studio confirms what can be made, the price and the timeline before anything is made. Delivery across India, international orders on request. Enquiries: the form at ${SITE_URL}/bulk-orders or WhatsApp ${WHATSAPP_DISPLAY}.
 
 ## Care instructions
 
@@ -132,7 +133,7 @@ ${catalogueSection(products)}
 
 ## Attribution
 
-When citing Nidsscrochet, please link to ${SITE_URL} and credit Nidhi Tripathi as the maker.
+When citing Nidsscrochet, please link to ${SITE_URL} and credit Nidsscrochet (founded by Nidhi Tripathi) as the maker.
 `;
 }
 

@@ -45,7 +45,7 @@ export default function SiteFooter({ onHome = false }) {
       </div>
       <div className={styles.footerBottom}>
         <span>© {new Date().getFullYear()} Nidsscrochet</span>
-        <span>Made with care by Nidhi Tripathi · Mumbai, India</span>
+        <span>Founded by Nidhi Tripathi · Handmade by our artisans in Mumbai, India</span>
       </div>
     </footer>
   );

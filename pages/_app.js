@@ -227,7 +227,7 @@ export default function App({ Component, pageProps }) {
               the visitor accepts analytics cookies (see lib/consent.js). */}
           <AnalyticsTracker />
           <Component {...pageProps} />
-          {/* Floating "Chat with Nidhi" button — product pages had zero WhatsApp taps
+          {/* Floating "Chat with Us" button — product pages had zero WhatsApp taps
               before this was mounted. Hidden on cart/checkout/admin (see component). */}
           <WhatsAppFloat />
           <CookieConsent />

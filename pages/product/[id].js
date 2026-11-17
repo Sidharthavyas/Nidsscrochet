@@ -665,7 +665,7 @@ const handleBuyNow = useCallback(() => {
   const productFaqs = [
     {
       q: `Is the ${product.name} handmade?`,
-      a: `Yes. Every ${product.name} is crocheted by hand by Nidhi Tripathi at her home studio in Mumbai, India. No machines and no mass production are involved, so small variations between pieces are normal and part of the character.`,
+      a: `Yes. Every ${product.name} is crocheted by hand by our artisans in Mumbai, India. No machines and no mass production are involved, so small variations between pieces are normal and part of the character.`,
     },
     {
       q: `How much does the ${product.name} cost?`,
@@ -679,7 +679,7 @@ const handleBuyNow = useCallback(() => {
     },
     {
       q: `How long does delivery take within India?`,
-      a: `Each piece is crocheted to order by hand and dispatched in ${lead.min}–${lead.max} working days, then typically arrives in 3–7 days depending on your city. Nidsscrochet ships pan-India from Mumbai. Need it by a date? Message Nidhi on WhatsApp before ordering.`,
+      a: `Each piece is crocheted to order by hand and dispatched in ${lead.min}–${lead.max} working days, then typically arrives in 3–7 days depending on your city. Nidsscrochet ships pan-India from Mumbai. Need it by a date? Message us on WhatsApp before ordering.`,
     },
     {
       q: `Can I order the ${product.name} from outside India?`,
@@ -687,7 +687,7 @@ const handleBuyNow = useCallback(() => {
     },
     {
       q: `Can I get the ${product.name} in different colours?`,
-      a: `Yes. Custom colours and variations are available. Message Nidhi on WhatsApp at ${WHATSAPP_DISPLAY} with the colours or reference you have in mind and she will confirm the design, price and timeline before you order.`,
+      a: `Yes. Custom colours and variations are available. Message us on WhatsApp at ${WHATSAPP_DISPLAY} with the colours or reference you have in mind and we will confirm the design, price and timeline before you order.`,
     },
     {
       q: `How do I care for a ${crochetSingular}?`,
@@ -701,8 +701,8 @@ const handleBuyNow = useCallback(() => {
         }]
       : []),
   ];
-  const whatsappCustomUrl = whatsappUrl(`Hi Nidhi! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`);
-  const whatsappUrgentUrl = whatsappUrl(`Hi Nidhi! I'd like the ${product.name}, but I need it by a specific date. Is that possible?`);
+  const whatsappCustomUrl = whatsappUrl(`Hi Nidsscrochet! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`);
+  const whatsappUrgentUrl = whatsappUrl(`Hi Nidsscrochet! I'd like the ${product.name}, but I need it by a specific date. Is that possible?`);
 
   const handleShare = async () => {
     const shareData = {
@@ -760,7 +760,7 @@ const handleBuyNow = useCallback(() => {
           name="robots"
           content="index, follow, max-image-preview:large"
         />
-        <meta name="author" content="Nidhi Tripathi" />
+        <meta name="author" content="Nidsscrochet" />
 
         <meta property="og:type" content="product" />
         <meta property="og:url" content={productUrl} />
@@ -1279,7 +1279,7 @@ const handleBuyNow = useCallback(() => {
                   className={styles.customHelpLink}
                 >
                   <MessageCircle size={16} />
-                  <span><strong>Want custom colours or a variation?</strong> Ask Nidhi on WhatsApp</span>
+                  <span><strong>Want custom colours or a variation?</strong> Ask us on WhatsApp</span>
                 </a>
 
                 {/* Every piece is handmade to order, so set expectations here and
@@ -1292,7 +1292,7 @@ const handleBuyNow = useCallback(() => {
                   className={styles.customHelpLink}
                 >
                   <MessageCircle size={16} />
-                  <span><strong>Need it sooner or by a date?</strong> Each piece is handmade and takes {lead.text} to make. Message Nidhi before ordering and she&apos;ll tell you what&apos;s possible.</span>
+                  <span><strong>Need it sooner or by a date?</strong> Each piece is handmade and takes {lead.text} to make. Message us before ordering and we&apos;ll tell you what&apos;s possible.</span>
                 </a>
               </div>
 
@@ -1360,7 +1360,7 @@ const handleBuyNow = useCallback(() => {
               )}
               <tr>
                 <th scope="row">Made by</th>
-                <td>Nidhi Tripathi, by hand in Mumbai, India</td>
+                <td>Nidsscrochet artisans, by hand in Mumbai, India</td>
               </tr>
               <tr>
                 <th scope="row">Dispatch time</th>

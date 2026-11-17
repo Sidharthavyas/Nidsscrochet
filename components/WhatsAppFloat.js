@@ -1,6 +1,6 @@
 // components/WhatsAppFloat.js
 // ---------------------------------------------------------------------------
-// Floating "Chat with Nidhi" button, mounted once in _app.js.
+// Floating "Chat with Us" button, mounted once in _app.js.
 //
 // Why: most orders are agreed on WhatsApp, but the only WhatsApp link on a
 // product page used to be a small text link under "Buy now" (zero taps from
@@ -28,14 +28,14 @@ const HIDDEN_PREFIXES = [
   '/orders',
 ];
 
-const DEFAULT_MESSAGE = "Hi Nidhi! I found you on your website and have a question about a crochet piece.";
+const DEFAULT_MESSAGE = "Hi Nidsscrochet! I found you on your website and have a question about a crochet piece.";
 
 export default function WhatsAppFloat() {
   const router = useRouter();
   const path = router.asPath.split('?')[0].split('#')[0];
   const [productName, setProductName] = useState('');
 
-  // On product pages, mention the piece being viewed so Nidhi knows what the
+  // On product pages, mention the piece being viewed so we know what the
   // enquiry is about without asking.
   useEffect(() => {
     if (!path.startsWith('/product/')) {
@@ -54,7 +54,7 @@ export default function WhatsAppFloat() {
   }
 
   const message = productName
-    ? `Hi Nidhi! I'm interested in "${productName}". Is it available, and can you tell me more?`
+    ? `Hi Nidsscrochet! I'm interested in "${productName}". Is it available, and can you tell me more?`
     : DEFAULT_MESSAGE;
 
   return (

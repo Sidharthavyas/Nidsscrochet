@@ -234,7 +234,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
   const homeFaqs = [
     {
       q: 'How do I order from Nidsscrochet?',
-      a: `Add a piece to your bag and check out securely with Razorpay. UPI, cards, netbanking and supported wallets are available. For custom pieces, message Nidhi directly on WhatsApp at ${WHATSAPP_DISPLAY} or on Instagram @Nidsscrochet.`,
+      a: `Add a piece to your bag and check out securely with Razorpay. UPI, cards, netbanking and supported wallets are available. For custom pieces, message us directly on WhatsApp at ${WHATSAPP_DISPLAY} or on Instagram @Nidsscrochet.`,
     },
     {
       q: 'Do you deliver across India?',
@@ -246,11 +246,11 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     },
     {
       q: 'Can I request a custom crochet design?',
-      a: 'Yes. Send your idea, a reference image, colour preferences and the occasion through WhatsApp or Instagram. Nidhi confirms the design, price and timeline before you order. Custom pieces usually need 7 to 14 days to make.',
+      a: 'Yes. Send your idea, a reference image, colour preferences and the occasion through WhatsApp or Instagram. We confirm the design, price and timeline before you order. Custom pieces usually need 7 to 14 days to make.',
     },
     {
       q: 'Are all Nidsscrochet pieces handmade?',
-      a: 'Yes. Every piece is crocheted by hand by Nidhi Tripathi in her Mumbai studio using yarn and handwork, not mass-production machinery. Small variations between pieces are normal and expected.',
+      a: 'Yes. Every piece is crocheted by hand by our small team of artisans in Mumbai using yarn and handwork, not mass-production machinery. Small variations between pieces are normal and expected.',
     },
     {
       q: 'How long do custom crochet orders take?',
@@ -258,7 +258,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     },
     {
       q: 'What is Nidsscrochet?',
-      a: 'Nidsscrochet is a handmade crochet studio founded in 2024 by Nidhi Tripathi in Mumbai, India. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India and international orders arranged on WhatsApp.',
+      a: 'Nidsscrochet is a handmade crochet studio founded in 2024 by Nidhi Tripathi in Mumbai, India, and now run with a small team of artisans. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India and international orders arranged on WhatsApp.',
     },
   ];
 
@@ -332,7 +332,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         url: `${SITE_URL}/`,
         parentOrganization: { '@id': `${SITE_URL}#organization` },
         description:
-          'Handcrafted crochet bouquets, forever flowers, plushies and custom gifts made by Nidhi Tripathi in Mumbai, India, delivered across India, with international orders on request.',
+          'Handcrafted crochet bouquets, forever flowers, plushies and custom gifts made by hand in Mumbai, India, delivered across India, with international orders on request.',
         areaServed: { '@type': 'Country', name: 'India' },
         currenciesAccepted: 'INR',
         paymentAccepted: 'UPI, Credit Card, Debit Card, Netbanking, Wallet, Cash on Delivery',
@@ -375,7 +375,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     <>
       <Head>
         <title>Nidsscrochet | Handmade Crochet Flowers, Plushies & Custom Gifts</title>
-        <meta name="description" content="Shop handmade crochet bouquets, forever flowers, plushies and custom gifts by Nidhi in Mumbai. Delivered across India; international orders on request." />
+        <meta name="description" content="Shop handmade crochet bouquets, forever flowers, plushies and custom gifts from our Mumbai studio. Delivered across India; international orders on request." />
         <meta name="keywords" content="Nidsscrochet, crochet shop Mumbai, handmade crochet India, crochet bouquet, forever flowers, crochet plushies, custom crochet gifts" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
         <link rel="canonical" href="https://www.nidsscrochet.in/" />
@@ -385,7 +385,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://www.nidsscrochet.in/" />
         <meta property="og:title" content="Nidsscrochet | Crochet pieces made to be loved for years" />
-        <meta property="og:description" content="Handmade bouquets, forever flowers, plushies and custom crochet gifts by Nidhi in Mumbai." />
+        <meta property="og:description" content="Handmade bouquets, forever flowers, plushies and custom crochet gifts from our Mumbai studio." />
         <meta property="og:image" content={ogImage} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
@@ -411,7 +411,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             <p className={styles.eyebrow}><span /> Handmade in Mumbai · Est. 2024</p>
             <h1>Crochet pieces made to be <em>loved</em> for years.</h1>
             <p className={styles.heroDescription}>
-              Handmade bouquets, forever flowers and soft little keepsakes by Nidhi. Thoughtful gifts, custom colours and delivery across India — outside India? Just ask.
+              Handmade bouquets, forever flowers and soft little keepsakes, crocheted by hand in Mumbai. Thoughtful gifts, custom colours and delivery across India — outside India? Just ask.
             </p>
             <div className={styles.heroActions}>
               <a href="#loved-most" className={styles.primaryButton}>Shop bestsellers <ArrowRight size={16} /></a>
@@ -440,7 +440,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         </section>
 
         <section className={styles.trustStrip} aria-label="Store benefits">
-          <span><Scissors size={15} /> Handmade by Nidhi</span>
+          <span><Scissors size={15} /> Handmade in Mumbai</span>
           <span><MapPin size={15} /> Made in Mumbai</span>
           <span><PackageCheck size={15} /> Pan-India delivery</span>
           <span><ShieldCheck size={15} /> Secure Razorpay checkout</span>
@@ -509,14 +509,14 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           <div className={styles.customCopy}>
             <p className={styles.sectionKicker}>Made especially for you</p>
             <h2>Have something specific <em>in mind?</em></h2>
-            <p>Choose the flower, colours, character or occasion. Share your idea with Nidhi and we’ll turn it into a crochet piece that feels unmistakably yours.</p>
+            <p>Choose the flower, colours, character or occasion. Share your idea with us and we’ll turn it into a crochet piece that feels unmistakably yours.</p>
             <a href={WHATSAPP_URL} data-cta="homepage_custom_order_button" target="_blank" rel="noopener noreferrer" className={styles.primaryButton}>
               Start a custom order <MessageCircle size={16} />
             </a>
           </div>
           <div className={styles.customFacts}>
             <div><span>01</span><strong>Send your idea</strong><p>A reference, colour palette or simply the occasion.</p></div>
-            <div><span>02</span><strong>We plan it together</strong><p>Nidhi confirms the design, timeline and price with you.</p></div>
+            <div><span>02</span><strong>We plan it together</strong><p>We confirm the design, timeline and price with you.</p></div>
             <div><span>03</span><strong>Made by hand</strong><p>Your piece is crocheted, checked and packed with care.</p></div>
           </div>
         </section>
@@ -531,7 +531,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           <div className={styles.storyCopy}>
             <p className={styles.sectionKicker}>Behind every stitch</p>
             <h2>Made slowly,<br />by <em>hand.</em></h2>
-            <p>Nidsscrochet is Nidhi’s small crochet studio in Mumbai. Every bouquet, plushie and keepsake is shaped by hand using soft yarn, patient stitches and the kind of attention mass-made gifts simply cannot have.</p>
+            <p>Nidhi started Nidsscrochet in 2024 with a crochet hook and a love for slow, handmade gifts. Today it is a small studio of Mumbai artisans, and every bouquet, plushie and keepsake is shaped by hand using soft yarn, patient stitches and the kind of attention mass-made gifts simply cannot have.</p>
             <div className={styles.storyList}>
               <span><Scissors size={17} /> 100% handcrafted</span>
               <span><Sparkles size={17} /> Custom colours available</span>
@@ -638,7 +638,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             <div className={styles.emptyState}>
               <p>Nothing matches &ldquo;{query.trim()}&rdquo; yet, but most pieces can be made to order.</p>
               <a href={WHATSAPP_URL} data-cta="homepage_search_no_results" target="_blank" rel="noopener noreferrer" className={styles.primaryButton}>
-                Ask Nidhi on WhatsApp <MessageCircle size={16} />
+                Ask us on WhatsApp <MessageCircle size={16} />
               </a>
             </div>
           ) : (

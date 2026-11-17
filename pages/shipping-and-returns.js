@@ -25,17 +25,17 @@ import {
 const TITLE = `Shipping, Returns & International Orders | ${BRAND}`;
 const DESCRIPTION = `How ${BRAND} ships handmade crochet across India, what happens if a piece arrives damaged, and how to order from outside India on WhatsApp.`;
 
-const DAMAGE_MESSAGE = 'Hi Nidhi, my order arrived damaged. Sharing my order details and unboxing photos/video.';
-const INTERNATIONAL_MESSAGE = "Hi Nidhi! I'm outside India and would love to order. Could you share shipping options for my country?";
+const DAMAGE_MESSAGE = 'Hi Nidsscrochet, my order arrived damaged. Sharing my order details and unboxing photos/video.';
+const INTERNATIONAL_MESSAGE = "Hi Nidsscrochet! I'm outside India and would love to order. Could you share shipping options for my country?";
 
 const FAQS = [
   {
     q: 'Can I return a crochet piece if I change my mind?',
-    a: `No. Every piece is crocheted to order by hand, so change-of-mind returns and exchanges are not accepted. If you are unsure about a colour or size, message Nidhi on WhatsApp at ${WHATSAPP_DISPLAY} before you order.`,
+    a: `No. Every piece is crocheted to order by hand, so change-of-mind returns and exchanges are not accepted. If you are unsure about a colour or size, message us on WhatsApp at ${WHATSAPP_DISPLAY} before you order.`,
   },
   {
     q: 'What if my order arrives damaged?',
-    a: `Message Nidhi on WhatsApp within ${DAMAGE_REPORT_HOURS} hours of delivery with your order details and an unboxing photo or video showing the damage. Once it is confirmed, you get a replacement or a refund.`,
+    a: `Message us on WhatsApp within ${DAMAGE_REPORT_HOURS} hours of delivery with your order details and an unboxing photo or video showing the damage. Once it is confirmed, you get a replacement or a refund.`,
   },
   {
     q: 'How long does delivery take within India?',
@@ -101,7 +101,7 @@ export default function ShippingAndReturns() {
           <p className={styles.kicker}>Good to know</p>
           <h1>Shipping, Returns &amp; International Orders</h1>
           <p className={styles.intro}>
-            Every {BRAND} piece is crocheted to order by Nidhi Tripathi in {CITY}. Here is how your order
+            Every {BRAND} piece is crocheted to order by our artisans in {CITY}. Here is how your order
             reaches you, what happens if something arrives damaged, and how to order from outside India.
           </p>
         </header>
@@ -117,7 +117,7 @@ export default function ShippingAndReturns() {
           <p>{SHIPPING_RATES_SENTENCE}</p>
           <p>
             You can follow your order from <Link href="/orders">My orders</Link>. Need it by a particular
-            date? Message Nidhi on WhatsApp before ordering so she can confirm the timeline.
+            date? Message us on WhatsApp before ordering so we can confirm the timeline.
           </p>
 
           <h2>Returns and damaged items</h2>
@@ -128,7 +128,7 @@ export default function ShippingAndReturns() {
           </p>
           <h3>If your order arrives damaged</h3>
           <p>
-            Message Nidhi on WhatsApp at {WHATSAPP_DISPLAY} within {DAMAGE_REPORT_HOURS} hours of
+            Message us on WhatsApp at {WHATSAPP_DISPLAY} within {DAMAGE_REPORT_HOURS} hours of
             delivery, with your order details and an unboxing photo or video that shows the damage. Once
             it is confirmed, you will get a replacement or a refund. Refunds for online payments go back
             to the original payment method.
@@ -140,14 +140,14 @@ export default function ShippingAndReturns() {
 
           <h2>Custom orders</h2>
           <p>
-            Custom pieces are designed with you on WhatsApp. Nidhi confirms the design, price and
+            Custom pieces are designed with you on WhatsApp. We confirm the design, price and
             timeline first, and an advance confirms the order before work begins.
           </p>
 
           <h2>Ordering from outside India</h2>
           <p>
             Website checkout currently delivers within India only, but international orders are welcome
-            on WhatsApp. Send Nidhi the piece you would like and your country, and she will confirm the
+            on WhatsApp. Send us the piece you would like and your country, and we will confirm the
             shipping cost and how to pay before anything is made.
           </p>
 

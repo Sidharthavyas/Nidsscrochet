@@ -19,7 +19,7 @@ import { useRouter } from 'next/router';
 import styles from '../styles/Cart.module.css';
 import { whatsappUrl } from '../lib/contact';
 
-const URGENT_WHATSAPP_URL = whatsappUrl('Hi Nidhi! I have a few pieces in my bag and need them by a specific date. Is that possible?');
+const URGENT_WHATSAPP_URL = whatsappUrl('Hi Nidsscrochet! I have a few pieces in my bag and need them by a specific date. Is that possible?');
 
 const Cart = () => {
   const { items, getOrderSummary, clearCart, appliedCoupon, applyCoupon, removeCoupon } = useCart();
@@ -172,7 +172,7 @@ const Cart = () => {
               <div><Truck size={17} /><span><strong>Pan-India delivery</strong><small>Shipping shown above</small></span></div>
               <div><Gift size={17} /><span><strong>Gift-ready</strong><small>Made and packed with care</small></span></div>
               {/* Pieces are made to order; rush requests go to a person, not the checkout. */}
-              <div><Clock size={17} /><span><strong>Need it by a date?</strong><small>Each piece is handmade to order. <a href={URGENT_WHATSAPP_URL} data-cta="cart_urgent_link" target="_blank" rel="noopener noreferrer">Ask Nidhi on WhatsApp</a> before checkout.</small></span></div>
+              <div><Clock size={17} /><span><strong>Need it by a date?</strong><small>Each piece is handmade to order. <a href={URGENT_WHATSAPP_URL} data-cta="cart_urgent_link" target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a> before checkout.</small></span></div>
             </div>
           </aside>
         </div>

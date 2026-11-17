@@ -123,6 +123,8 @@ export default function Navbar() {
           </div>
 
           <Link href="/" className={styles.wordmark} aria-label="Nidsscrochet home">
+            {/* Brand mark: the crochet heart and rose (full logo set in /public/brand) */}
+            <img src="/brand/nidsscrochet-heart-mark.svg" alt="" width="30" height="28" className={styles.wordmarkMark} />
             Nidsscrochet<span>·</span>
           </Link>
 

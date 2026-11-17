@@ -39,7 +39,7 @@ const SOFT_LINE = 'rgba(59, 23, 37, 0.075)';
 
 const clerkAppearance = {
   layout: {
-    logoImageUrl: '/rose.webp',
+    logoImageUrl: '/brand/nidsscrochet-heart-mark.svg',
     logoPlacement: 'inside',
     socialButtonsVariant: 'blockButton',
     showOptionalFields: false,

@@ -87,7 +87,10 @@ export default clerkMiddleware(async (_auth, req) => {
 
 export const config = {
   matcher: [
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    // .txt and .xml (robots.txt, llms.txt, sitemap.xml, the IndexNow key file)
+    // skip Clerk too: they never need sign-in, and the hosting platform's
+    // health check requests robots.txt from an internal hostname.
+    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml)).*)',
     '/(api|trpc)(.*)',
   ],
 };

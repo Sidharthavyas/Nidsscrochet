@@ -311,3 +311,20 @@
 .secondaryButton:hover {
   transform: translateY(-1px);
 }
+/* Links to /guides under the collection copy */
+.guideLinks {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  line-height: 1.9;
+  font-size: 0.95rem;
+}
+
+.guideLinks a {
+  color: #b93561;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.guideLinks a:hover {
+  text-decoration: underline;
+}

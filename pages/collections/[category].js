@@ -30,6 +30,7 @@ import {
   whatsappUrl,
 } from '../../lib/contact';
 import { safeJsonLd } from '../../lib/jsonLd';
+import { guidesForCollection } from '../../lib/guides';
 import { INTERNATIONAL_ORDER_SENTENCE } from '../../lib/policy';
 import { SHIPPING_RATES_SENTENCE } from '../../lib/shipping';
 
@@ -237,6 +238,13 @@ export default function CollectionPage({
               </div>
             )
           )}
+
+          <h3>Helpful guides</h3>
+          <ul className={styles.guideLinks}>
+            {guidesForCollection(slugify(category)).map((guide) => (
+              <li key={guide.slug}><Link href={`/guides/${guide.slug}`}>{guide.h1}</Link></li>
+            ))}
+          </ul>
 
           <div className={styles.ctaRow}>
             <a

@@ -257,6 +257,10 @@ export default function Home({ initialProducts, initialCategories, initialBanner
       a: 'Custom pieces usually take around 7 to 14 days depending on complexity and current order volume. Bulk and corporate orders need more advance notice.',
     },
     {
+      q: 'Is crosia the same as crochet?',
+      a: 'Yes. Crosia is the common Indian word for crochet, used for both the craft and its hook. Nidsscrochet makes handmade crosia flowers, bouquets, plushies and keychains, all crocheted by hand in Mumbai.',
+    },
+    {
       q: 'What is Nidsscrochet?',
       a: 'Nidsscrochet is a handmade crochet studio founded in 2024 by Nidhi Tripathi in Mumbai, India, and now run with a small team of artisans. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India and international orders arranged on WhatsApp.',
     },

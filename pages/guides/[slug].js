@@ -1,0 +1,203 @@
+// pages/guides/[slug].js
+// One buyer guide (content lives in lib/guides.js). Statically generated;
+// reuses the collection page styles so guides match the storefront.
+
+import Head from 'next/head';
+import Link from 'next/link';
+import { MessageCircle } from 'lucide-react';
+import Navbar from '@/components/Navbar';
+import SiteFooter from '@/components/SiteFooter';
+import styles from '../../styles/Collection.module.css';
+import guideStyles from '../../styles/Guide.module.css';
+import { BRAND } from '../../lib/seo';
+import { GUIDES, getGuide } from '../../lib/guides';
+import { safeJsonLd } from '../../lib/jsonLd';
+import { SITE_URL } from '../../lib/slug';
+import { WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../../lib/contact';
+
+const OG_IMAGE = `${SITE_URL}/brand/nidsscrochet-heart-profile-1080.png`;
+
+const formatDate = (iso) =>
+  new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function Block({ block }) {
+  if (block.p) return <p>{block.p}</p>;
+  if (block.h3) return <h3>{block.h3}</h3>;
+  if (block.ul) {
+    return (
+      <ul className={guideStyles.list}>
+        {block.ul.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    );
+  }
+  if (block.table) {
+    return (
+      <div className={guideStyles.tableWrap}>
+        <table className={guideStyles.table}>
+          <thead>
+            <tr>{block.table.head.map((cell, i) => <th key={i} scope="col">{cell}</th>)}</tr>
+          </thead>
+          <tbody>
+            {block.table.rows.map((row) => (
+              <tr key={row[0]}>
+                {row.map((cell, i) => (i === 0 ? <th key={i} scope="row">{cell}</th> : <td key={i}>{cell}</td>))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  return null;
+}
+
+export default function GuidePage({ guide }) {
+  const url = `${SITE_URL}/guides/${guide.slug}`;
+  const others = GUIDES.filter((g) => g.slug !== guide.slug);
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Article',
+        '@id': `${url}#article`,
+        headline: guide.h1,
+        description: guide.description,
+        url,
+        mainEntityOfPage: url,
+        inLanguage: 'en-IN',
+        datePublished: guide.published,
+        dateModified: guide.updated,
+        image: OG_IMAGE,
+        author: { '@type': 'Person', name: 'Nidhi Tripathi', jobTitle: 'Founder and Crochet Artist', worksFor: { '@id': `${SITE_URL}#organization` } },
+        publisher: { '@id': `${SITE_URL}#organization` },
+        isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}#website` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+          { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE_URL}/guides` },
+          { '@type': 'ListItem', position: 3, name: guide.h1, item: url },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        mainEntity: guide.faqs.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
+      },
+    ],
+  };
+
+  return (
+    <>
+      <Head>
+        <title>{guide.title}</title>
+        <meta name="description" content={guide.description} />
+        <link rel="canonical" href={url} />
+        <meta name="robots" content="index, follow, max-image-preview:large" />
+        <meta name="author" content="Nidhi Tripathi" />
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content={url} />
+        <meta property="og:title" content={guide.title} />
+        <meta property="og:description" content={guide.description} />
+        <meta property="og:image" content={OG_IMAGE} />
+        <meta property="og:site_name" content={BRAND} />
+        <meta property="og:locale" content="en_IN" />
+        <meta property="article:published_time" content={guide.published} />
+        <meta property="article:modified_time" content={guide.updated} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
+      </Head>
+
+      <Navbar />
+
+      <main className={styles.page}>
+        <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span>/</span>
+          <Link href="/guides">Guides</Link>
+          <span>/</span>
+          <span className={styles.breadcrumbCurrent}>{guide.kicker}</span>
+        </nav>
+
+        <article>
+          <header className={styles.header}>
+            <p className={styles.kicker}>{guide.kicker}</p>
+            <h1>{guide.h1}</h1>
+            <p className={styles.intro}>{guide.intro}</p>
+            <p className={guideStyles.byline}>
+              By Nidhi Tripathi, founder of {BRAND} · Updated{' '}
+              <time dateTime={guide.updated}>{formatDate(guide.updated)}</time>
+            </p>
+          </header>
+
+          {guide.sections.map((section) => (
+            <section key={section.h2} className={`${styles.copySection} ${guideStyles.section}`}>
+              <h2>{section.h2}</h2>
+              {section.blocks.map((block, i) => <Block key={i} block={block} />)}
+            </section>
+          ))}
+
+          <section className={`${styles.copySection} ${guideStyles.section}`}>
+            <h2>Shop and read next</h2>
+            <ul className={guideStyles.linkList}>
+              {guide.related.map((link) => (
+                <li key={link.href}><Link href={link.href}>{link.label} →</Link></li>
+              ))}
+            </ul>
+            <div className={styles.ctaRow}>
+              <a
+                href={whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE)}
+                data-cta={`guide_${guide.slug}_whatsapp`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.primaryButton}
+              >
+                Ask us on WhatsApp <MessageCircle size={16} />
+              </a>
+              <Link href="/collections" className={styles.secondaryButton}>Browse all collections</Link>
+            </div>
+          </section>
+
+          <section className={`${styles.copySection} ${guideStyles.section}`}>
+            <h2>Frequently asked questions</h2>
+            <div className={styles.faqList}>
+              {guide.faqs.map((item) => (
+                <details key={item.q}>
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+
+          <section className={`${styles.copySection} ${guideStyles.section}`}>
+            <h2>More guides</h2>
+            <ul className={guideStyles.linkList}>
+              {others.map((g) => (
+                <li key={g.slug}><Link href={`/guides/${g.slug}`}>{g.h1}</Link></li>
+              ))}
+            </ul>
+          </section>
+        </article>
+      </main>
+
+      <SiteFooter />
+    </>
+  );
+}
+
+export function getStaticPaths() {
+  return { paths: GUIDES.map((g) => ({ params: { slug: g.slug } })), fallback: false };
+}
+
+export function getStaticProps({ params }) {
+  const guide = getGuide(params.slug);
+  if (!guide) return { notFound: true };
+  return { props: { guide } };
+}

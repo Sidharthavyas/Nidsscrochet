@@ -2,6 +2,7 @@
 import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
 import { slugify } from '../lib/slug';
+import { GUIDES } from '../lib/guides';
 
 const SITE_URL = 'https://www.nidsscrochet.in';
 
@@ -11,14 +12,15 @@ const SITE_URL = 'https://www.nidsscrochet.in';
 // product did — e.g. the October shipping-rate change, which old snippets still
 // showed. Update the date whenever a page's wording changes.
 const CONTENT_UPDATED = {
-  home: '2026-11-14',          // All pieces: search, chips, show more
-  collections: '2026-11-11',   // collection copy + related-collection links
+  home: '2026-11-18',          // crosia FAQ, studio voice
+  collections: '2026-11-18',   // crosia wording + guide links
   product: '2026-11-11',       // product meta descriptions + related links
   bulkOrders: '2026-11-03',
   reviews: '2026-10-26',
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
   terms: '2026-10-26',
   privacy: '2026-11-14',
+  guides: '2026-11-18',
 };
 
 const contentDate = (key) => `${CONTENT_UPDATED[key]}T00:00:00+05:30`;
@@ -112,6 +114,20 @@ function generateSitemap(products) {
       changefreq: 'weekly',
       priority: '0.6',
     }),
+    urlEntry({
+      loc: `${SITE_URL}/guides`,
+      lastmod: laterOf(null, contentDate('guides')),
+      changefreq: 'monthly',
+      priority: '0.6',
+    }),
+    ...GUIDES.map((guide) =>
+      urlEntry({
+        loc: `${SITE_URL}/guides/${guide.slug}`,
+        lastmod: laterOf(null, `${guide.updated}T00:00:00+05:30`),
+        changefreq: 'monthly',
+        priority: '0.6',
+      })
+    ),
     urlEntry({
       loc: `${SITE_URL}/shipping-and-returns`,
       lastmod: laterOf(null, contentDate('shipping')),

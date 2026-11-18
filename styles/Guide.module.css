@@ -1,0 +1,125 @@
+/* styles/Guide.module.css: extras for /guides on top of Collection.module.css */
+
+.byline {
+  margin: 1rem 0 0;
+  font-size: 0.82rem;
+  color: #8a7a7f;
+}
+
+/* Guides stack many sections, so tighten the spacing the collection page uses. */
+.section {
+  margin-top: 2.25rem;
+  padding-top: 1.75rem;
+}
+
+.list {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  color: #5c5054;
+  font-size: 0.97rem;
+  line-height: 1.8;
+}
+
+.list li + li {
+  margin-top: 0.35rem;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  margin: 0.5rem 0 1.25rem;
+  border: 1px solid #eee3dc;
+  border-radius: 14px;
+}
+
+.table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid #eee3dc;
+}
+
+.table thead th {
+  background: #faf5f1;
+  font-weight: 700;
+  color: #241c1f;
+}
+
+.table tbody th {
+  font-weight: 600;
+  color: #241c1f;
+}
+
+.table td {
+  color: #5c5054;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.linkList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.linkList a {
+  color: #b93561;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.linkList a:hover {
+  text-decoration: underline;
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 1.4rem;
+  border: 1px solid #eee3dc;
+  border-radius: 18px;
+  background: #fffdf9;
+  color: #241c1f;
+  text-decoration: none;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(59, 23, 37, 0.08);
+}
+
+.card strong {
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.card span:last-child {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #5c5054;
+}

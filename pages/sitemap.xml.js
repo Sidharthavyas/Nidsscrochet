@@ -13,7 +13,7 @@ const SITE_URL = 'https://www.nidsscrochet.in';
 // product did — e.g. the October shipping-rate change, which old snippets still
 // showed. Update the date whenever a page's wording changes.
 const CONTENT_UPDATED = {
-  home: '2026-11-18',          // crosia FAQ, studio voice
+  home: '2026-11-20',          // brand-name schema fix
   collections: '2026-11-18',   // crosia wording + guide links
   product: '2026-11-11',       // product meta descriptions + related links
   bulkOrders: '2026-11-20',    // terms, wholesale, buyer-type pages

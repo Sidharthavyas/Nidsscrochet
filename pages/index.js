@@ -279,7 +279,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         '@type': 'Organization',
         '@id': `${SITE_URL}#organization`,
         name: 'Nidsscrochet',
-        alternateName: ['Nidss Crochet', 'Nids Crochet', 'Nidsscrochet by Nidhi Tripathi', 'nidsscrochet.in'],
+        alternateName: ['Nidsscrochet Mumbai', 'nidsscrochet.in'],
         url: `${SITE_URL}/`,
         logo: {
           '@type': 'ImageObject',
@@ -356,10 +356,10 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         '@id': `${SITE_URL}#website`,
         url: `${SITE_URL}/`,
         // Google reads name/alternateName here for the "site name" shown in
-        // results, and they help it treat "nidsscrochet" as a brand rather than
-        // a misspelling of "kids crochet".
+        // results. Only the one-word spelling: listing "Nids Crochet" as an
+        // alternate name made Google's AI Overview call the brand that.
         name: 'Nidsscrochet',
-        alternateName: ['Nidss Crochet', 'Nids Crochet', 'nidsscrochet.in'],
+        alternateName: ['nidsscrochet.in'],
         publisher: { '@id': `${SITE_URL}#organization` },
         inLanguage: 'en-IN',
       },

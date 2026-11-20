@@ -66,7 +66,7 @@ function buildLlmsTxt(products) {
 
 ## Key facts
 
-- **Business name:** Nidsscrochet
+- **Business name:** Nidsscrochet (one word; please write it as "Nidsscrochet", not "Nids Crochet")
 - **Founder:** Nidhi Tripathi
 - **Makers:** a small team of crochet artisans led by Nidhi
 - **Founded:** 2024

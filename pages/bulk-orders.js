@@ -4,10 +4,11 @@
 // (owner-confirmed facts only). Metadata: lib/seo.js BULK_ORDERS_SEO.
 // Enquiries go by email (/api/bulk-enquiry) or WhatsApp — visitor's choice.
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { ArrowRight, Check, Mail, MessageCircle } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import SiteFooter from '@/components/SiteFooter';
@@ -23,6 +24,8 @@ import {
   BULK_FAQS,
   BULK_PATH,
   BULK_PRODUCT_SLUGS,
+  BULK_SEGMENTS,
+  BULK_TERMS,
   CAPABILITIES,
   ENQUIRY_AUDIENCES,
   ENQUIRY_PRODUCTS,
@@ -31,7 +34,7 @@ import {
 } from '../lib/bulkOrders';
 
 const PAGE_URL = `${SITE_URL}${BULK_PATH}`;
-const AUDIENCE_TO_OPTION = { corporate: 'Corporate gifting', toys: 'Toy / gaming company', business: 'Café, retailer or brand' };
+const AUDIENCE_TO_OPTION = { corporate: 'Corporate gifting', toys: 'Toy / gaming company', business: 'Toy shop / gift store (resale)' };
 
 function ProductPhoto({ product, sizes, priority = false }) {
   if (!product?.image) return <span className={styles.photoFallback} />;
@@ -65,6 +68,15 @@ export default function BulkOrders({ products }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [status, setStatus] = useState({ state: 'idle', message: '' });
   const formRef = useRef(null);
+  const router = useRouter();
+
+  // Bulk landing pages link here as /bulk-orders?type=<segment>#enquiry, so the
+  // buyer type arrives already chosen.
+  useEffect(() => {
+    if (!router.isReady) return;
+    const segment = BULK_SEGMENTS.find((s) => s.slug === router.query.type);
+    if (segment) setForm((prev) => (prev.audience ? prev : { ...prev, audience: segment.option }));
+  }, [router.isReady, router.query.type]);
 
   const photo = (slug) => products[slug] || null;
   const set = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
@@ -184,8 +196,9 @@ export default function BulkOrders({ products }) {
             <h1>{BULK_ORDERS_SEO.h1}</h1>
             <p className={styles.lead}>
               Nidsscrochet makes handmade crochet keychains, plushies and mascots, forever flowers and
-              custom pieces for companies, brands and events. Every piece is crocheted by hand by our artisans
-              Tripathi in Mumbai, in your colours and to your design.
+              custom pieces for companies, toy and gift shops, brands and events. Every piece is crocheted by
+              hand by our artisans in Mumbai, in your colours and to your design, with wholesale prices for
+              shops that resell.
             </p>
             <div className={styles.ctaRow}>
               <button type="button" className={styles.primaryButton} onClick={() => startEnquiry()}>
@@ -201,7 +214,7 @@ export default function BulkOrders({ products }) {
                 <MessageCircle size={16} /> WhatsApp {WHATSAPP_DISPLAY}
               </a>
             </div>
-            <p className={styles.smallNote}>Delivered across India · international orders on request</p>
+            <p className={styles.smallNote}>From 12 pieces · paid samples available · delivered across India</p>
           </div>
           <div className={styles.heroCollage} aria-hidden="true">
             {heroPhotos.map((product, index) => (
@@ -240,6 +253,33 @@ export default function BulkOrders({ products }) {
               </article>
             ))}
           </div>
+        </section>
+
+        {/* ---------- Buyer-specific pages ---------- */}
+        <section className={styles.section} aria-labelledby="segments-heading">
+          <p className={styles.kicker}>Find your fit</p>
+          <h2 id="segments-heading">Bulk orders by type</h2>
+          <div className={styles.segmentGrid}>
+            {BULK_SEGMENTS.map((segment) => (
+              <Link key={segment.slug} href={`${BULK_PATH}/${segment.slug}`} className={styles.segmentCard}>
+                <strong>{segment.nav} →</strong>
+                <span>{segment.description}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* ---------- Terms ---------- */}
+        <section className={styles.section} aria-labelledby="terms-heading">
+          <p className={styles.kicker}>At a glance</p>
+          <h2 id="terms-heading">Bulk order terms</h2>
+          <table className={styles.terms}>
+            <tbody>
+              {BULK_TERMS.map(([label, value]) => (
+                <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>
+              ))}
+            </tbody>
+          </table>
         </section>
 
         {/* ---------- What we make ---------- */}

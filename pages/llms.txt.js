@@ -10,6 +10,7 @@ import Product from '../models/Product';
 import { SITE_URL, productPath, slugify } from '../lib/slug';
 import { stripEmoji } from '../lib/seo';
 import { GUIDES } from '../lib/guides';
+import { BULK_SEGMENTS, BULK_TERMS } from '../lib/bulkOrders';
 import { WHATSAPP_DISPLAY } from '../lib/contact';
 import { LEAD_TIME_SENTENCE } from '../lib/shipping';
 import {
@@ -111,9 +112,14 @@ Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, fare
 
 Customers message the studio on WhatsApp (${WHATSAPP_DISPLAY}) or Instagram with a reference image, colour preference and occasion. The studio confirms the design, price and timeline before the order is placed. Custom pieces typically take 7–14 days; bulk and corporate orders need more notice.
 
-## Bulk and corporate orders
+## Bulk, wholesale and corporate orders
 
-Nidsscrochet also makes custom crochet in bulk for businesses: corporate and employee gifts, event giveaways, mascot plushies and character merchandise for toy and gaming companies (from designs the company owns), and handmade merchandise or decor for cafés, retailers and lifestyle brands. Pieces can be made in a client's colours and to their design. There is no published minimum order quantity; the studio confirms what can be made, the price and the timeline before anything is made. Delivery across India, international orders on request. Enquiries: the form at ${SITE_URL}/bulk-orders or WhatsApp ${WHATSAPP_DISPLAY}.
+Nidsscrochet supplies handmade crochet in bulk to businesses: corporate and employee gifts, wholesale stock for toy shops, gift stores and cafés to resell, wedding and party return gifts, event giveaways, and mascot plushies or character merchandise for toy and gaming companies (from designs the company owns). Pieces can be made in a client's colours and to their design. Enquiries: the form at ${SITE_URL}/bulk-orders or WhatsApp ${WHATSAPP_DISPLAY}.
+
+${BULK_TERMS.map(([label, value]) => `- **${label}:** ${value}`).join('\n')}
+
+Pages by buyer type:
+${BULK_SEGMENTS.map((s) => `- ${s.nav}: ${SITE_URL}/bulk-orders/${s.slug}`).join('\n')}
 
 ## Also known as
 
@@ -130,6 +136,7 @@ ${catalogueSection(products)}
 - All collections: ${SITE_URL}/collections
 - Gifts under ₹800 (keychains, single forever flowers, little plushies): ${SITE_URL}/collections/gifts-under-800
 - Bulk & corporate orders: ${SITE_URL}/bulk-orders
+${BULK_SEGMENTS.map((s) => `  - ${s.nav}: ${SITE_URL}/bulk-orders/${s.slug}`).join('\n')}
 - Customer reviews: ${SITE_URL}/reviews
 - Buying & care guides: ${SITE_URL}/guides
 ${GUIDES.map((g) => `  - ${g.h1}: ${SITE_URL}/guides/${g.slug}`).join('\n')}

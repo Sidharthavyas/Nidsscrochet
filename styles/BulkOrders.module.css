@@ -609,3 +609,105 @@
     width: 100%;
   }
 }
+
+/* ---------- terms table, use cases, segment links (bulk landing pages) ---------- */
+
+.terms {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--soft-line);
+  border-radius: 18px;
+  overflow: hidden;
+  font-size: 0.93rem;
+}
+
+.terms th,
+.terms td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--soft-line);
+  line-height: 1.6;
+}
+
+.terms th {
+  width: 32%;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--blush);
+}
+
+.terms td {
+  color: var(--muted);
+}
+
+.terms tr:last-child th,
+.terms tr:last-child td {
+  border-bottom: none;
+}
+
+.useCases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.6rem 1.5rem;
+}
+
+.useCases li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.useCases svg {
+  color: var(--rose);
+  flex-shrink: 0;
+  margin-top: 0.3rem;
+}
+
+.segmentGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.segmentCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.3rem;
+  border: 1px solid var(--soft-line);
+  border-radius: 18px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.segmentCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(59, 23, 37, 0.08);
+}
+
+.segmentCard strong {
+  font-size: 1.02rem;
+}
+
+.segmentCard span {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .segmentGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .terms th {
+    width: 40%;
+  }
+}

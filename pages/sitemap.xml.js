@@ -3,6 +3,7 @@ import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
 import { slugify } from '../lib/slug';
 import { GUIDES } from '../lib/guides';
+import { BULK_SEGMENTS } from '../lib/bulkOrders';
 
 const SITE_URL = 'https://www.nidsscrochet.in';
 
@@ -15,7 +16,7 @@ const CONTENT_UPDATED = {
   home: '2026-11-18',          // crosia FAQ, studio voice
   collections: '2026-11-18',   // crosia wording + guide links
   product: '2026-11-11',       // product meta descriptions + related links
-  bulkOrders: '2026-11-03',
+  bulkOrders: '2026-11-20',    // terms, wholesale, buyer-type pages
   reviews: '2026-10-26',
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
   terms: '2026-10-26',
@@ -106,8 +107,16 @@ function generateSitemap(products) {
       loc: `${SITE_URL}/bulk-orders`,
       lastmod: laterOf(null, contentDate('bulkOrders')),
       changefreq: 'monthly',
-      priority: '0.6',
+      priority: '0.7',
     }),
+    ...BULK_SEGMENTS.map((segment) =>
+      urlEntry({
+        loc: `${SITE_URL}/bulk-orders/${segment.slug}`,
+        lastmod: laterOf(null, contentDate('bulkOrders')),
+        changefreq: 'monthly',
+        priority: '0.7',
+      })
+    ),
     urlEntry({
       loc: `${SITE_URL}/reviews`,
       lastmod: laterOf(null, contentDate('reviews')),

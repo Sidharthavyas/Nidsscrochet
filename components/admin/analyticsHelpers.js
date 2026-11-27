@@ -147,6 +147,27 @@ export function buildReportTables(data) {
   sources.sort((a, b) => b[2] - a[2]);
   tables.push({ title: 'Traffic sources', columns: ['Group', 'Source', 'Sessions'], rows: sources });
 
+  const quality = data.sourceQuality;
+  if (quality?.rows?.length) {
+    tables.push({
+      title: 'Visit quality by source',
+      columns: ['Source', 'Sessions', 'Pages per visit', 'Avg seconds', 'Engaged %', 'One page no action %', 'Agent-like %', 'WhatsApp sessions', 'Add-to-cart sessions', 'Desktop %'],
+      rows: quality.rows.map((r) => [r.source, r.sessions, r.pagesPerSession, r.avgSeconds, r.engagedPct, r.singlePagePct, r.agentLikePct, r.whatsappSessions, r.cartSessions, r.desktopPct]),
+    });
+  }
+  if (quality?.chatgpt) {
+    tables.push({
+      title: 'ChatGPT sessions by measurement',
+      columns: ['Measured by', 'Sessions', 'Pages per visit', 'Avg seconds', 'Engaged %', 'Agent-like %', 'WhatsApp sessions', 'From ChatGPT link (utm) %'],
+      rows: quality.chatgpt.byMethod.map((r) => [r.method === 'consented' ? 'Accepted analytics' : 'Earlier method', r.sessions, r.pagesPerSession, r.avgSeconds, r.engagedPct, r.agentLikePct, r.whatsappSessions, r.taggedPct]),
+    });
+    tables.push({
+      title: 'ChatGPT landing pages',
+      columns: ['Page', 'Sessions'],
+      rows: quality.chatgpt.landingPages.map((r) => [r.name, r.sessions]),
+    });
+  }
+
   tables.push({
     title: 'Devices',
     columns: ['Device', 'Sessions'],

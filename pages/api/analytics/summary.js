@@ -24,6 +24,7 @@ import Category from '../../../models/Category';
 import { verifyAdmin } from '../../../lib/authMiddleware';
 import { resolveRange } from '../../../lib/analytics';
 import { slugify } from '../../../lib/slug';
+import { buildSourceQuality } from '../../../lib/analyticsSourceQuality';
 
 // The day the consent banner went live: from here until the privacy-first
 // change, visitors without consent were counted once per event.
@@ -129,6 +130,13 @@ export default async function handler(req, res) {
       ...(countryFilter ? { country: countryFilter } : {}),
       ...(productFilter ? { productSlug: productFilter } : {}),
     };
+
+    // Visit quality by source runs alongside the main aggregations below.
+    // A failure here only hides that panel, never the whole dashboard.
+    const sourceQualityPromise = buildSourceQuality(eventWindow).catch((error) => {
+      console.error('[analytics/summary] source quality', error);
+      return null;
+    });
 
     const [
       eventTotals,
@@ -912,6 +920,7 @@ export default async function handler(req, res) {
         whatsapp: whatsappSection,
         money,
         sources: { totals: groupTotals, byGroup },
+        sourceQuality: await sourceQualityPromise,
         devices,
         locations,
         topProducts: topProducts.slice(0, 8),

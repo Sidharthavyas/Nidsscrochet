@@ -53,6 +53,7 @@ import {
   regionName,
 } from './analyticsHelpers';
 import WhatsAppTapsSection, { MeasurementNotice } from './WhatsAppTapsSection';
+import SourceQualitySection from './SourceQualitySection';
 import waStyles from '../../styles/AdminWhatsApp.module.css';
 
 const RANGES = [
@@ -1005,6 +1006,9 @@ export default function AnalyticsOverview() {
               emptyLabel="No referrer data recorded yet."
             />
           </motion.section>
+
+          {/* ---------- Visit quality by source ---------- */}
+          <SourceQualitySection quality={data.sourceQuality} />
 
           {/* ---------- Where visitors are ---------- */}
           <motion.section className={styles.panel} {...cardEntrance(8)} style={{ marginBottom: 18 }}>

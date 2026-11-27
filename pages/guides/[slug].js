@@ -3,6 +3,7 @@
 // reuses the collection page styles so guides match the storefront.
 
 import Head from 'next/head';
+import Image from 'next/image';
 import Link from 'next/link';
 import { MessageCircle } from 'lucide-react';
 import Navbar from '@/components/Navbar';
@@ -12,10 +13,15 @@ import guideStyles from '../../styles/Guide.module.css';
 import { BRAND } from '../../lib/seo';
 import { GUIDES, getGuide } from '../../lib/guides';
 import { safeJsonLd } from '../../lib/jsonLd';
-import { SITE_URL } from '../../lib/slug';
+import { SITE_URL, productPath } from '../../lib/slug';
+import connectDB from '../../lib/mongodb';
+import Product from '../../models/Product';
 import { WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../../lib/contact';
 
 const OG_IMAGE = `${SITE_URL}/brand/nidsscrochet-heart-profile-1080.png`;
+
+const numericPrice = (value) => parseFloat(String(value || '').replace(/[^d.]/g, '')) || 0;
+const formatPrice = (value) => `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 const formatDate = (iso) =>
   new Date(`${iso}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -51,7 +57,7 @@ function Block({ block }) {
   return null;
 }
 
-export default function GuidePage({ guide }) {
+export default function GuidePage({ guide, products = [] }) {
   const url = `${SITE_URL}/guides/${guide.slug}`;
   const others = GUIDES.filter((g) => g.slug !== guide.slug);
 
@@ -143,6 +149,30 @@ export default function GuidePage({ guide }) {
             </section>
           ))}
 
+          {products.length > 0 && (
+            <section className={`${styles.copySection} ${guideStyles.section}`}>
+              <h2>Pieces mentioned in this guide</h2>
+              <div className={guideStyles.products}>
+                {products.map((product) => (
+                  <Link key={product.slug} href={product.href} className={styles.card}>
+                    <div className={styles.imageFrame}>
+                      {product.image && (
+                        <Image
+                          src={product.image}
+                          alt={`${product.name}, handmade crochet by ${BRAND}`}
+                          fill
+                          sizes="(max-width: 560px) 50vw, 25vw"
+                        />
+                      )}
+                    </div>
+                    <h3 className={styles.cardName}>{product.name}</h3>
+                    <p className={styles.cardPrice}>{formatPrice(product.price)}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className={`${styles.copySection} ${guideStyles.section}`}>
             <h2>Shop and read next</h2>
             <ul className={guideStyles.linkList}>
@@ -196,8 +226,40 @@ export function getStaticPaths() {
   return { paths: GUIDES.map((g) => ({ params: { slug: g.slug } })), fallback: false };
 }
 
-export function getStaticProps({ params }) {
+const effectivePrice = (doc) => {
+  const regular = numericPrice(doc.price);
+  const sale = numericPrice(doc.salePrice);
+  return sale > 0 && regular > 0 && sale < regular ? sale : regular;
+};
+
+export async function getStaticProps({ params }) {
   const guide = getGuide(params.slug);
   if (!guide) return { notFound: true };
-  return { props: { guide } };
+
+  // The featured products are a bonus: if the database is unreachable the
+  // guide still renders without them and retries a minute later.
+  let products = [];
+  try {
+    if (guide.products?.length) {
+      await connectDB();
+      const docs = await Product.find({ slug: { $in: guide.products }, active: true })
+        .select('_id slug name price salePrice image images')
+        .lean();
+      const bySlug = new Map(docs.map((doc) => [doc.slug, doc]));
+      products = guide.products
+        .map((slug) => bySlug.get(slug))
+        .filter(Boolean)
+        .map((doc) => ({
+          slug: doc.slug,
+          name: doc.name,
+          price: effectivePrice(doc),
+          image: doc.images?.[0] || doc.image || null,
+          href: productPath(doc),
+        }));
+    }
+  } catch (error) {
+    console.error(`guides/${params.slug} products error:`, error.message);
+    return { props: { guide, products: [] }, revalidate: 60 };
+  }
+  return { props: { guide, products }, revalidate: 3600 };
 }

@@ -13,7 +13,7 @@ import guideStyles from '../../styles/Guide.module.css';
 import { BRAND } from '../../lib/seo';
 import { GUIDES, getGuide } from '../../lib/guides';
 import { safeJsonLd } from '../../lib/jsonLd';
-import { SITE_URL, productPath } from '../../lib/slug';
+import { SITE_URL, productPath, slugify } from '../../lib/slug';
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
 import { WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../../lib/contact';
@@ -57,7 +57,7 @@ function Block({ block }) {
   return null;
 }
 
-export default function GuidePage({ guide, products = [] }) {
+export default function GuidePage({ guide, products = [], prices = [] }) {
   const url = `${SITE_URL}/guides/${guide.slug}`;
   const others = GUIDES.filter((g) => g.slug !== guide.slug);
 
@@ -149,6 +149,29 @@ export default function GuidePage({ guide, products = [] }) {
             </section>
           ))}
 
+          {prices.length > 0 && (
+            <section className={`${styles.copySection} ${guideStyles.section}`}>
+              <h2>Current prices</h2>
+              <div className={guideStyles.tableWrap}>
+                <table className={guideStyles.table}>
+                  <thead>
+                    <tr><th scope="col">Category</th><th scope="col">Designs</th><th scope="col">Price range</th></tr>
+                  </thead>
+                  <tbody>
+                    {prices.map((row) => (
+                      <tr key={row.category}>
+                        <th scope="row"><Link href={`/collections/${row.slug}`}>{row.category}</Link></th>
+                        <td>{row.count}</td>
+                        <td>{row.min === row.max ? formatPrice(row.min) : `${formatPrice(row.min)} – ${formatPrice(row.max)}`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p>Prices are taken from the shop and update automatically. Custom pieces are quoted individually.</p>
+            </section>
+          )}
+
           {products.length > 0 && (
             <section className={`${styles.copySection} ${guideStyles.section}`}>
               <h2>Pieces mentioned in this guide</h2>
@@ -239,7 +262,22 @@ export async function getStaticProps({ params }) {
   // The featured products are a bonus: if the database is unreachable the
   // guide still renders without them and retries a minute later.
   let products = [];
+  let prices = [];
   try {
+    // Live price table: designs and price range per category, from the catalogue.
+    if (guide.priceTable?.length) {
+      await connectDB();
+      const docs = await Product.find({ active: true, category: { $in: guide.priceTable } })
+        .select('category price salePrice')
+        .lean();
+      prices = guide.priceTable
+        .map((category) => {
+          const values = docs.filter((d) => d.category === category).map(effectivePrice).filter((v) => v > 0);
+          if (!values.length) return null;
+          return { category, slug: slugify(category), count: values.length, min: Math.min(...values), max: Math.max(...values) };
+        })
+        .filter(Boolean);
+    }
     if (guide.products?.length) {
       await connectDB();
       const docs = await Product.find({ slug: { $in: guide.products }, active: true })
@@ -259,7 +297,7 @@ export async function getStaticProps({ params }) {
     }
   } catch (error) {
     console.error(`guides/${params.slug} products error:`, error.message);
-    return { props: { guide, products: [] }, revalidate: 60 };
+    return { props: { guide, products: [], prices: [] }, revalidate: 60 };
   }
-  return { props: { guide, products }, revalidate: 3600 };
+  return { props: { guide, products, prices }, revalidate: 3600 };
 }

@@ -21,7 +21,7 @@ const CONTENT_UPDATED = {
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
   terms: '2026-10-26',
   privacy: '2026-11-14',
-  guides: '2026-11-18',
+  guides: '2026-12-01',        // 3 new guides + live price table
 };
 
 const contentDate = (key) => `${CONTENT_UPDATED[key]}T00:00:00+05:30`;

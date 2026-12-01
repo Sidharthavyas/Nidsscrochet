@@ -20,7 +20,7 @@ import { WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../../lib/contact';
 
 const OG_IMAGE = `${SITE_URL}/brand/nidsscrochet-heart-profile-1080.png`;
 
-const numericPrice = (value) => parseFloat(String(value || '').replace(/[^d.]/g, '')) || 0;
+const numericPrice = (value) => parseFloat(String(value || '').replace(/[^\d.]/g, '')) || 0;
 const formatPrice = (value) => `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 const formatDate = (iso) =>

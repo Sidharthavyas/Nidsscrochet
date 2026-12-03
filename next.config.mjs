@@ -72,6 +72,23 @@ const nextConfig = {
         destination: '/collections/gifts-under-800',
         permanent: true,
       },
+      // Addresses people and crawlers guess for a shop (Search Console reported
+      // a 404 in Dec 2026). Each goes to the page that answers it.
+      ...[
+        ['/shop', '/collections'],
+        ['/products', '/collections'],
+        ['/product', '/collections'],
+        ['/collections/all', '/collections'],
+        ['/gifts', '/collections/gifts-under-800'],
+        ['/about', '/#story'],
+        ['/contact', '/shipping-and-returns'],
+        ['/blog', '/guides'],
+        ['/index.html', '/'],
+        ['/collections/plushie', '/collections/plushies'],
+        ['/collections/keychain', '/collections/keychains'],
+        ['/collections/forever-flowers', '/collections/flowers'],
+        ['/collections/bouquets', '/collections/bouquet'],
+      ].map(([source, destination]) => ({ source, destination, permanent: true })),
     ];
   },
 

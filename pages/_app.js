@@ -154,6 +154,19 @@ export default function App({ Component, pageProps }) {
     return () => window.removeEventListener(CONSENT_EVENT, onChange);
   }, []);
 
+  // Admin pages are never sent to Google Analytics, even on a browser that was
+  // not excluded: GA's automatic page views follow client-side navigation, so
+  // switch it off before each route change into /admin and back on after.
+  const onAdmin = router.pathname.startsWith('/admin');
+  useEffect(() => {
+    const update = (url) => {
+      window[`ga-disable-${GA_ID}`] = !gaAllowed || String(url || '').startsWith('/admin');
+    };
+    update(router.asPath);
+    router.events.on('routeChangeStart', update);
+    return () => router.events.off('routeChangeStart', update);
+  }, [router, gaAllowed]);
+
   // Global safety: Reset body overflow on every route change
   // This prevents pages from getting "stuck" if a modal/lightbox leaks overflow:hidden
   useEffect(() => {
@@ -198,13 +211,13 @@ export default function App({ Component, pageProps }) {
         <div className={poppins.className}>
           {/* Google Analytics — only after analytics consent. Advertising
               signals stay denied: the site runs no ads. */}
-          {gaAllowed && (
+          {gaAllowed && !onAdmin && (
           <Script
             src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
             strategy="afterInteractive"
           />
           )}
-          {gaAllowed && (
+          {gaAllowed && !onAdmin && (
           <Script id="google-analytics" strategy="afterInteractive">
             {`
               window.dataLayer = window.dataLayer || [];

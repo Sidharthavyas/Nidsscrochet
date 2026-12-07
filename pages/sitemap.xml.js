@@ -14,7 +14,7 @@ const SITE_URL = 'https://www.nidsscrochet.in';
 // showed. Update the date whenever a page's wording changes.
 const CONTENT_UPDATED = {
   home: '2026-11-20',          // brand-name schema fix
-  collections: '2026-11-18',   // crosia wording + guide links
+  collections: '2026-12-07',   // plushies: crochet toys wording
   product: '2026-11-11',       // product meta descriptions + related links
   bulkOrders: '2026-11-20',    // terms, wholesale, buyer-type pages
   reviews: '2026-10-26',

@@ -23,7 +23,7 @@ import TestimonialCard from '@/components/TestimonialCard';
 import { useCart } from '@/context/CartContext';
 import styles from '../styles/HomePremium.module.css';
 import { productPath, slugify, SITE_URL } from '../lib/slug';
-import { PHONE_SCHEMA, WHATSAPP_CUSTOM_ORDER_MESSAGE, WHATSAPP_DISPLAY, whatsappUrl } from '../lib/contact';
+import { BUSINESS_ADDRESS_PARTS, PHONE_SCHEMA, WHATSAPP_CUSTOM_ORDER_MESSAGE, WHATSAPP_DISPLAY, whatsappUrl } from '../lib/contact';
 
 import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
@@ -297,12 +297,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         },
         email: 'business@nidsscrochet.in',
         telephone: PHONE_SCHEMA,
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: 'Mumbai',
-          addressRegion: 'Maharashtra',
-          addressCountry: 'IN',
-        },
+        address: { '@type': 'PostalAddress', ...BUSINESS_ADDRESS_PARTS },
         // Official profiles, as clean URLs (no share-tracking parameters), so
         // search engines and AI assistants can tie them to this business.
         sameAs: [

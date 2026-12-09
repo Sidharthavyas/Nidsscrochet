@@ -16,6 +16,8 @@ import {
   BUSINESS_ADDRESS,
   BUSINESS_EMAIL,
   BUSINESS_OWNER,
+  BUSINESS_TEAM,
+  BUSINESS_UDYAM,
   WHATSAPP_DISPLAY,
 } from '../lib/contact';
 import { safeJsonLd } from '../lib/jsonLd';
@@ -87,7 +89,8 @@ export default function Terms() {
         <section className={styles.copySection}>
           <h2>1. Who we are</h2>
           <p>
-            {BRAND} is a handmade crochet studio owned and run by {BUSINESS_OWNER}, {BUSINESS_ADDRESS}.
+            {BRAND} is a handmade crochet studio run by {BUSINESS_TEAM}. The business is registered as a
+            sole proprietorship of {BUSINESS_OWNER} (Udyam Registration {BUSINESS_UDYAM}), {BUSINESS_ADDRESS}.
             Contact: {BUSINESS_EMAIL} · WhatsApp and phone {WHATSAPP_DISPLAY}.
           </p>
 

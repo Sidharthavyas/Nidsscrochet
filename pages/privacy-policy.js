@@ -5,6 +5,8 @@ import {
   BUSINESS_ADDRESS,
   BUSINESS_EMAIL,
   BUSINESS_OWNER,
+  BUSINESS_TEAM,
+  BUSINESS_UDYAM,
   PHONE_DISPLAY,
   PHONE_HREF,
   WHATSAPP_DISPLAY,
@@ -480,7 +482,7 @@ export default function PrivacyPolicy() {
                 <h2>Overview</h2>
               </div>
               <p>
-                Welcome to <strong>Nidsscrochet</strong> ("we", "our", or "us"), a handmade crochet studio owned and run by <strong>{BUSINESS_OWNER}</strong>, {BUSINESS_ADDRESS}. Our website is <a href="https://www.nidsscrochet.in" style={{color:'#c44070'}}>www.nidsscrochet.in</a>.
+                Welcome to <strong>Nidsscrochet</strong> ("we", "our", or "us"), a handmade crochet studio run by <strong>{BUSINESS_TEAM}</strong>. The business is registered as a sole proprietorship of <strong>{BUSINESS_OWNER}</strong> (Udyam Registration {BUSINESS_UDYAM}), {BUSINESS_ADDRESS}. Our website is <a href="https://www.nidsscrochet.in" style={{color:'#c44070'}}>www.nidsscrochet.in</a>.
               </p>
               <p>
                 This Privacy Policy explains what personal data we collect when you visit our website, order from us or contact us, why we use it, who we share it with and the rights you have. We are the <strong>Data Fiduciary</strong> under India&apos;s <strong>Digital Personal Data Protection Act, 2023</strong> (&quot;DPDP Act&quot;) and the <strong>controller</strong> under the EU and UK <strong>General Data Protection Regulation</strong> (&quot;GDPR&quot;) for visitors and customers in the EU and UK. This policy also follows the <strong>Information Technology Act, 2000</strong>, the <strong>SPDI Rules, 2011</strong> and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>.
@@ -952,10 +954,10 @@ export default function PrivacyPolicy() {
               </p>
 
               <div className="pp-grievance-card">
-                <div className="pp-grievance-avatar">N</div>
+                <div className="pp-grievance-avatar">{BUSINESS_OWNER.charAt(0)}</div>
                 <div>
                   <div className="pp-grievance-name">{BUSINESS_OWNER}</div>
-                  <div className="pp-grievance-role">Grievance Officer &amp; Owner</div>
+                  <div className="pp-grievance-role">Grievance Officer &amp; Proprietor</div>
                   <div className="pp-grievance-details">
                     <div className="pp-grievance-row">
                       <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 4l6 5 6-5M2 4h12v9a1 1 0 01-1 1H3a1 1 0 01-1-1V4z" stroke="#c44070" strokeWidth="1.4"/></svg>

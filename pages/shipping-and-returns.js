@@ -17,6 +17,7 @@ import { SITE_URL } from '../lib/slug';
 import {
   DAMAGE_REPORT_HOURS,
   INTERNATIONAL_ORDER_SENTENCE,
+  INTERNATIONAL_PAYMENT_SENTENCE,
   POLICY_URL,
   SHIPPING_RATES_SENTENCE,
   TRANSIT_DAYS,
@@ -148,7 +149,12 @@ export default function ShippingAndReturns() {
           <p>
             Website checkout currently delivers within India only, but international orders are welcome
             on WhatsApp. Send us the piece you would like and your country, and we will confirm the
-            shipping cost and how to pay before anything is made.
+            courier, the shipping cost and the total before anything is made. {INTERNATIONAL_PAYMENT_SENTENCE}
+          </p>
+          <p>
+            Import duty or taxes, where your country charges them, are paid by the receiver. Full
+            details, the countries we ship to and answers to common questions are on our{' '}
+            <Link href="/international">international orders page</Link>.
           </p>
 
           <div className={styles.ctaRow}>

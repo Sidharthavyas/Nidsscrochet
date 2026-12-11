@@ -13,9 +13,10 @@ import {
   whatsappUrl,
 } from "../lib/contact";
 import { openCookieSettings } from "../lib/consent";
+import { INTERNATIONAL_CARD_LINK_LIVE } from "../lib/policy";
 
-const LAST_UPDATED = "14 November 2026";
-const EFFECTIVE_DATE = "13 November 2026";
+const LAST_UPDATED = "11 December 2026";
+const EFFECTIVE_DATE = "11 December 2026";
 
 const sections = [
   { id: "overview", label: "Overview" },
@@ -27,6 +28,7 @@ const sections = [
   { id: "data-retention", label: "How Long We Keep Data" },
   { id: "security", label: "Data Security" },
   { id: "your-rights", label: "Your Rights" },
+  { id: "outside-india", label: "Customers Outside India" },
   { id: "children", label: "Children's Privacy" },
   { id: "grievance", label: "Grievance Officer" },
   { id: "changes", label: "Policy Changes" },
@@ -48,7 +50,7 @@ export default function PrivacyPolicy() {
         <title>Privacy Policy | Nidsscrochet</title>
         <meta
           name="description"
-          content="How Nidsscrochet collects, uses and protects your personal data under India's DPDP Act 2023 and the GDPR, including cookies, your rights and our Grievance Officer."
+          content="How Nidsscrochet collects, uses and protects your personal data under India's DPDP Act 2023, the EU and UK GDPR and the privacy laws of our customers' countries, including cookies, international orders, your rights and our Grievance Officer."
         />
         <link rel="canonical" href="https://www.nidsscrochet.in/privacy-policy" />
         <meta name="robots" content="index, follow" />
@@ -485,7 +487,7 @@ export default function PrivacyPolicy() {
                 Welcome to <strong>Nidsscrochet</strong> ("we", "our", or "us"), a handmade crochet studio run by <strong>{BUSINESS_TEAM}</strong>. The business is registered as a sole proprietorship of <strong>{BUSINESS_OWNER}</strong> (Udyam Registration {BUSINESS_UDYAM}), {BUSINESS_ADDRESS}. Our website is <a href="https://www.nidsscrochet.in" style={{color:'#c44070'}}>www.nidsscrochet.in</a>.
               </p>
               <p>
-                This Privacy Policy explains what personal data we collect when you visit our website, order from us or contact us, why we use it, who we share it with and the rights you have. We are the <strong>Data Fiduciary</strong> under India&apos;s <strong>Digital Personal Data Protection Act, 2023</strong> (&quot;DPDP Act&quot;) and the <strong>controller</strong> under the EU and UK <strong>General Data Protection Regulation</strong> (&quot;GDPR&quot;) for visitors and customers in the EU and UK. This policy also follows the <strong>Information Technology Act, 2000</strong>, the <strong>SPDI Rules, 2011</strong> and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>.
+                This Privacy Policy explains what personal data we collect when you visit our website, order from us or contact us, why we use it, who we share it with and the rights you have. We are the <strong>Data Fiduciary</strong> under India&apos;s <strong>Digital Personal Data Protection Act, 2023</strong> (&quot;DPDP Act&quot;) and the <strong>controller</strong> under the EU and UK <strong>General Data Protection Regulation</strong> (&quot;GDPR&quot;) for visitors and customers in the EU and UK. This policy also follows the <strong>Information Technology Act, 2000</strong>, the <strong>SPDI Rules, 2011</strong> and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>. Customers in other countries keep the rights their own privacy laws give them; see <a href="#outside-india" style={{color:'#c44070'}}>Customers Outside India</a>.
               </p>
               <div className="pp-highlight">
                 <div className="pp-highlight-title">Plain Language Summary</div>
@@ -518,6 +520,7 @@ export default function PrivacyPolicy() {
               <div className="pp-card">
                 <div className="pp-card-title">C. Payment information</div>
                 <p>Online payments are processed by <strong>Razorpay</strong>. We never receive or store your card number, CVV, UPI ID or banking credentials. We keep only the Razorpay order ID, payment ID and payment status. Cash on Delivery orders involve no payment data.</p>
+                <p><strong>Orders from outside India</strong> are paid by bank transfer through our international payment provider, <strong>Infinity</strong>{INTERNATIONAL_CARD_LINK_LIVE ? <>, or by card through a <strong>Cashfree</strong> payment link</> : null}. We receive the payer&apos;s name, the amount and the payment reference, never your bank login or full card number.</p>
               </div>
 
               <div className="pp-card">
@@ -528,12 +531,14 @@ export default function PrivacyPolicy() {
               <div className="pp-card">
                 <div className="pp-card-title">E. Website usage (only with your consent for cookies)</div>
                 <p><strong>If you accept analytics cookies</strong>, <strong>Google Analytics</strong> and our own visit counter record which pages and products you view, approximate location (country, state and city, worked out by our host from your network connection; your IP address itself is not stored), device type, how you first found us and how you arrived this time (for example from Google or ChatGPT), and actions such as adding to cart, starting checkout, purchases and taps on WhatsApp links. Our counter uses a random analytics ID, not your name. We also keep a record of when you accepted or withdrew, and which version of this notice you saw.</p>
-                <p><strong>If you reject analytics cookies, or never choose</strong>, nothing is stored on your device for analytics and no ID is created. We only add 1 to an anonymous daily count for the page or WhatsApp button and your country, which cannot be linked to you or to your other visits. Withdrawing consent later deletes the analytics records stored under your ID. We also use <strong>Vercel Web Analytics</strong>, which counts page views without cookies. Shopping and messaging us work the same whatever you choose.</p>
+                <p><strong>If you reject analytics cookies, or never choose</strong>, nothing is stored on your device for analytics and no ID is created. We only add 1 to an anonymous daily count for the page or WhatsApp button and your country, which cannot be linked to you or to your other visits. Withdrawing consent later deletes the analytics records stored under your ID. Shopping and messaging us work the same whatever you choose.</p>
+                <p><strong>Browser privacy signals:</strong> if your browser sends <strong>Global Privacy Control</strong> or <strong>Do Not Track</strong> and you have not made a choice, we treat it as &quot;Reject analytics&quot;: no analytics cookies are set and the banner is not shown. You can still change this in Cookie settings.</p>
               </div>
 
               <div className="pp-card">
                 <div className="pp-card-title">F. WhatsApp, Instagram and email messages</div>
                 <p>If you contact us on <strong>WhatsApp ({WHATSAPP_DISPLAY})</strong>, <strong>Instagram (@Nidsscrochet)</strong> or email, we use your messages and contact details to reply, quote and arrange your order, including international orders. WhatsApp and Instagram are run by Meta under their own privacy policies.</p>
+                <p><strong>International orders</strong> are arranged only on WhatsApp, Instagram or email, never through website checkout. To ship abroad we give the courier your name, delivery address and phone number, together with an invoice describing the items and their value, which the courier passes to the customs authority of your country as customs law requires.</p>
               </div>
             </section>
 
@@ -600,6 +605,12 @@ export default function PrivacyPolicy() {
                       <td>Legitimate interests (running a safe shop)</td>
                     </tr>
                     <tr>
+                      <td>International orders: payment, shipping and customs clearance</td>
+                      <td>Name, address, phone, parcel contents and value, payment reference</td>
+                      <td>Purpose you gave the data for; compliance with law (customs, export and foreign-exchange rules)</td>
+                      <td>Contract; legal obligation</td>
+                    </tr>
+                    <tr>
                       <td>Reply to enquiries and custom or international orders</td>
                       <td>Contact details, messages</td>
                       <td>Consent (you contact us)</td>
@@ -642,9 +653,23 @@ export default function PrivacyPolicy() {
                   <p>Sends order confirmation emails using your email address and order details. <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Resend Privacy Policy →</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">Vercel — Hosting &amp; analytics (USA)</div>
-                  <p>Runs the website, keeps short-lived request logs for security, and provides cookieless page-view counts. <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Vercel Privacy Policy →</a></p>
+                  <div className="pp-card-title">Render — Hosting (servers in Singapore; US company)</div>
+                  <p>Runs the website and keeps short-lived request logs for security and debugging. <a href="https://render.com/privacy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Render Privacy Policy →</a></p>
                 </div>
+                <div className="pp-card" style={{marginBottom:0}}>
+                  <div className="pp-card-title">Cloudflare — Network &amp; security (global)</div>
+                  <p>Delivers the website quickly and blocks attacks; it sees your IP address and the pages requested. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Cloudflare Privacy Policy →</a></p>
+                </div>
+                <div className="pp-card" style={{marginBottom:0}}>
+                  <div className="pp-card-title">Infinity — International payments (India)</div>
+                  <p>Receives bank transfers from customers outside India and pays them out to our Indian bank account. It receives the payer&apos;s name, amount and payment reference.</p>
+                </div>
+                {INTERNATIONAL_CARD_LINK_LIVE && (
+                  <div className="pp-card" style={{marginBottom:0}}>
+                    <div className="pp-card-title">Cashfree — International card links (India)</div>
+                    <p>Processes card payments from customers outside India through a payment link; we never receive your card data. <a href="https://www.cashfree.com/privacypolicy/" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Cashfree Privacy Policy →</a></p>
+                  </div>
+                )}
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">MongoDB Atlas — Database</div>
                   <p>Stores orders, profiles, reviews and catalogue data on encrypted cloud servers. <a href="https://www.mongodb.com/legal/privacy/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>MongoDB Privacy Policy →</a></p>
@@ -658,8 +683,8 @@ export default function PrivacyPolicy() {
                   <p>Stores product images and any photo you add to a testimonial. <a href="https://cloudinary.com/privacy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Cloudinary Privacy Policy →</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">Couriers and Meta</div>
-                  <p>Couriers receive your name, phone and address to deliver your order. WhatsApp and Instagram messages are handled by Meta. <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Meta Privacy Policy →</a></p>
+                  <div className="pp-card-title">Couriers, customs and Meta</div>
+                  <p>Couriers and shipping platforms, in India and abroad, receive your name, phone and address to deliver your order; for international parcels the invoice also goes to the customs authority of your country. WhatsApp and Instagram messages are handled by Meta. <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Meta Privacy Policy →</a></p>
                 </div>
               </div>
 
@@ -677,10 +702,13 @@ export default function PrivacyPolicy() {
                 <h2>Data Stored Outside India</h2>
               </div>
               <p>
-                Some of our providers store or process data outside India, mainly in the <strong>United States</strong> (Vercel, Clerk, Resend, Google and possibly MongoDB Atlas). The DPDP Act allows these transfers except to countries the Government of India restricts; we will stop any transfer that becomes restricted.
+                Some of our providers store or process data outside India, mainly in <strong>Singapore</strong> (Render&apos;s servers) and the <strong>United States</strong> (Clerk, Resend, Google and possibly MongoDB Atlas), and through Cloudflare&apos;s global network. The DPDP Act allows these transfers except to countries the Government of India restricts; we will stop any transfer that becomes restricted.
               </p>
               <p>
                 If you are in the EU or UK, your data is processed in India, where we are based, and in the United States. Where our providers offer the European Commission&apos;s Standard Contractual Clauses or the EU–US / UK–US Data Privacy Framework, we rely on those; otherwise the transfer is necessary to carry out the order you asked us for.
+              </p>
+              <p>
+                If you order from outside India, your delivery details necessarily travel with your parcel to the courier and customs authority of your country; that transfer is necessary to deliver what you ordered.
               </p>
             </section>
 
@@ -832,7 +860,7 @@ export default function PrivacyPolicy() {
                     </tr>
                     <tr>
                       <td>Server request logs</td>
-                      <td>Short-term (days to weeks, as set by Vercel)</td>
+                      <td>Short-term (days to weeks, as set by Render and Cloudflare)</td>
                       <td>Security and debugging</td>
                     </tr>
                   </tbody>
@@ -870,7 +898,7 @@ export default function PrivacyPolicy() {
 
               <div className="pp-warning">
                 <p>
-                  <strong>If a breach happens:</strong> no system is 100% secure. If a personal data breach affects you, we will inform you and the Data Protection Board of India, and where GDPR applies the relevant supervisory authority, as the law requires.
+                  <strong>If a breach happens:</strong> no system is 100% secure. If a personal data breach affects you, we will tell you without delay, in plain language, what happened and what you can do. We will report it to the Data Protection Board of India (with full details within 72 hours), and to any other authority whose law applies, such as an EU or UK supervisory authority or Saudi Arabia&apos;s SDAIA, within the time that law sets.
                 </p>
               </div>
             </section>
@@ -924,7 +952,88 @@ export default function PrivacyPolicy() {
                 <strong>EU and UK residents</strong> also have the rights to data portability, to restrict processing and to object to processing based on legitimate interests, and may complain to their local data protection authority (in the UK, the Information Commissioner&apos;s Office).
               </p>
               <p>
-                To use any right, contact our Grievance Officer below. We may need to confirm your identity, and we will respond within <strong>30 days</strong>.
+                To use any right, contact our Grievance Officer below. We may need to confirm your identity, and we will respond within <strong>30 days</strong>. We give these rights to every customer, whichever country you live in.
+              </p>
+              <p>
+                <strong>Which details are required?</strong> Your name, phone, email and delivery address are needed to make and deliver an order, and customs law needs them for parcels sent abroad; without them we cannot complete the order. Everything else, such as reviews, a saved profile or analytics consent, is optional. <strong>No automated decisions:</strong> we do not make decisions about you by automated means alone, and we do not profile you.
+              </p>
+            </section>
+
+            <div className="pp-divider" />
+
+            {/* 9b. OUTSIDE INDIA */}
+            <section className="pp-section" id="outside-india">
+              <div className="pp-section-header">
+                <div className="pp-section-icon">🗺️</div>
+                <h2>Customers Outside India</h2>
+              </div>
+              <p>
+                We are a small studio in India that ships to customers in other countries. Wherever you live, the rights in this policy apply to you, we never sell or rent your data, we do not share it for advertising, and we send no marketing emails or messages without your opt-in. Where the privacy law of your country applies to us, you can also complain to its regulator:
+              </p>
+              <div className="pp-table-wrap">
+                <table className="pp-table">
+                  <thead>
+                    <tr>
+                      <th>Where you live</th>
+                      <th>Main law</th>
+                      <th>Where you can complain</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>European Union</td>
+                      <td>GDPR; ePrivacy rules on cookies</td>
+                      <td>Your national data protection authority (<a href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>list</a>)</td>
+                    </tr>
+                    <tr>
+                      <td>United Kingdom</td>
+                      <td>UK GDPR, Data Protection Act 2018, PECR</td>
+                      <td>Complain to us first (we acknowledge within 30 days), then the <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>ICO</a></td>
+                    </tr>
+                    <tr>
+                      <td>United States</td>
+                      <td>California CalOPPA and state privacy laws; COPPA</td>
+                      <td>Your state Attorney General, or the <a href="https://reportfraud.ftc.gov" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>FTC</a></td>
+                    </tr>
+                    <tr>
+                      <td>Canada</td>
+                      <td>PIPEDA; Quebec Law 25</td>
+                      <td><a href="https://www.priv.gc.ca" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>Office of the Privacy Commissioner</a>; in Quebec, the <a href="https://www.cai.gouv.qc.ca" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>CAI</a></td>
+                    </tr>
+                    <tr>
+                      <td>Australia</td>
+                      <td>Privacy Act 1988</td>
+                      <td><a href="https://www.oaic.gov.au" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>OAIC</a></td>
+                    </tr>
+                    <tr>
+                      <td>United Arab Emirates</td>
+                      <td>Federal Decree-Law 45 of 2021 (PDPL)</td>
+                      <td>The UAE federal data protection authority</td>
+                    </tr>
+                    <tr>
+                      <td>Saudi Arabia</td>
+                      <td>Personal Data Protection Law (PDPL)</td>
+                      <td><a href="https://sdaia.gov.sa" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>SDAIA</a></td>
+                    </tr>
+                    <tr>
+                      <td>Singapore</td>
+                      <td>Personal Data Protection Act 2012</td>
+                      <td><a href="https://www.pdpc.gov.sg" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>PDPC</a></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                <strong>California and the USA:</strong> we do not sell personal information or share it for cross-context behavioural advertising, and we honour Global Privacy Control and Do Not Track signals as described under Cookies. We do not knowingly collect data from children under 13.
+              </p>
+              <p>
+                <strong>Quebec:</strong> the person in charge of the protection of personal information is our Grievance Officer, named below.
+              </p>
+              <p>
+                <strong>Marketing:</strong> we do not send promotional emails, SMS or WhatsApp broadcasts to customers abroad (or in India) unless you have opted in, in line with India&apos;s rules, the EU and UK ePrivacy rules, Canada&apos;s anti-spam law (CASL) and the US CAN-SPAM Act. Every promotional message would include an easy way to stop it.
+              </p>
+              <p>
+                <strong>Consumer rights:</strong> if you live outside India, you keep any consumer rights the law of your country gives you that cannot be taken away by agreement. See our <Link href="/terms" style={{color:'#c44070'}}>Terms of Sale</Link>.
               </p>
             </section>
 
@@ -950,7 +1059,7 @@ export default function PrivacyPolicy() {
                 <h2>Grievance Officer</h2>
               </div>
               <p>
-                Under the <strong>DPDP Act</strong>, <strong>Rule 5(9) of the SPDI Rules</strong> and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>, our Grievance Officer, who also answers questions about your personal data, is:
+                Under the <strong>DPDP Act</strong>, <strong>Rule 5(9) of the SPDI Rules</strong> and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>, our Grievance Officer, who also answers questions about your personal data (and acts as the person in charge of the protection of personal information under Quebec law), is:
               </p>
 
               <div className="pp-grievance-card">
@@ -1045,7 +1154,7 @@ export default function PrivacyPolicy() {
           </div>
           <p>© {new Date().getFullYear()} Nidsscrochet by Nidhi Tripathi. All rights reserved.</p>
           <p style={{marginTop:'6px', fontSize:'12px', opacity:0.7}}>
-            {BUSINESS_ADDRESS} · DPDP Act 2023 · GDPR · IT Act 2000 &amp; SPDI Rules 2011 · Consumer Protection (E-Commerce) Rules 2020
+            {BUSINESS_ADDRESS} · DPDP Act 2023 · EU &amp; UK GDPR · IT Act 2000 &amp; SPDI Rules 2011 · Consumer Protection (E-Commerce) Rules 2020
           </p>
         </div>
       </div>

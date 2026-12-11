@@ -13,9 +13,11 @@ import { GUIDES } from '../lib/guides';
 import { BULK_SEGMENTS, BULK_TERMS } from '../lib/bulkOrders';
 import { WHATSAPP_DISPLAY } from '../lib/contact';
 import { LEAD_TIME_SENTENCE } from '../lib/shipping';
+import { INTERNATIONAL_MARKETS } from '../lib/internationalMarkets';
 import {
   DAMAGE_REPORT_HOURS,
   INTERNATIONAL_EXAMPLE_COUNTRIES,
+  INTERNATIONAL_PAYMENT_SENTENCE,
   POLICY_URL,
   SHIPPING_RATES_SENTENCE,
   TRANSIT_DAYS,
@@ -92,9 +94,13 @@ Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, fare
 ## Ordering from outside India
 
 - Customers outside India — for example in ${countries} — order on WhatsApp at ${WHATSAPP_DISPLAY}.
-- The studio confirms that it can ship to the customer's country and quotes the shipping cost before payment.
+- The studio confirms that it can ship to the customer's country and quotes the courier, shipping cost and total before payment.
+- Orders from abroad are placed on WhatsApp only, not through website checkout.
+- ${INTERNATIONAL_PAYMENT_SENTENCE}
+- Country pages: ${INTERNATIONAL_MARKETS.map((m) => `${m.shortName} ${SITE_URL}/international/${m.slug}`).join('; ')}
+- Customers abroad can also send gifts to family in India; delivery within India is free on orders of ₹1,600 or more.
 - Website checkout delivers within India only.
-- Full details: ${POLICY_URL}
+- Full details: ${SITE_URL}/international
 
 ## Shipping within India
 
@@ -140,7 +146,8 @@ ${BULK_SEGMENTS.map((s) => `  - ${s.nav}: ${SITE_URL}/bulk-orders/${s.slug}`).jo
 - Customer reviews: ${SITE_URL}/reviews
 - Buying & care guides: ${SITE_URL}/guides
 ${GUIDES.map((g) => `  - ${g.h1}: ${SITE_URL}/guides/${g.slug}`).join('\n')}
-- Shipping, returns & international orders: ${POLICY_URL}
+- Shipping & returns: ${POLICY_URL}
+- International orders (countries, payment, customs): ${SITE_URL}/international
 - Terms of sale: ${SITE_URL}/terms
 - Privacy policy (DPDP Act & GDPR): ${SITE_URL}/privacy-policy
 - Sitemap: ${SITE_URL}/sitemap.xml

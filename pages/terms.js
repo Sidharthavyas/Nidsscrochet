@@ -24,7 +24,7 @@ import { safeJsonLd } from '../lib/jsonLd';
 import { SITE_URL } from '../lib/slug';
 import { DAMAGE_REPORT_HOURS, INTERNATIONAL_ORDER_SENTENCE } from '../lib/policy';
 
-const LAST_UPDATED = '26 October 2026';
+const LAST_UPDATED = '11 December 2026';
 const URL = `${SITE_URL}/terms`;
 const TITLE = `Terms of Sale | ${BRAND}`;
 const DESCRIPTION = `The terms for buying handmade crochet from ${BRAND}: orders, payment, made-to-order timelines, delivery, changes, damaged items and how to raise a complaint.`;
@@ -149,6 +149,13 @@ export default function Terms() {
 
           <h2>9. Orders from outside India</h2>
           <p>{INTERNATIONAL_ORDER_SENTENCE}</p>
+          <p>
+            International orders are agreed on WhatsApp, Instagram or email. Import duty and taxes charged
+            by your country are paid by the receiver unless your quote says otherwise. If you live outside
+            India, nothing in these terms takes away any consumer right the law of your country gives you
+            that cannot be excluded by agreement. How we handle your data for international orders is set
+            out in our <Link href="/privacy-policy#outside-india">Privacy Policy</Link>.
+          </p>
 
           <h2>10. Reviews you submit</h2>
           <p>

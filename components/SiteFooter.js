@@ -28,6 +28,7 @@ export default function SiteFooter({ onHome = false }) {
           <a href={anchor('custom')}>Custom orders</a>
           <Link href="/bulk-orders">Bulk &amp; corporate orders</Link>
           <Link href="/bulk-orders/wholesale">Wholesale for shops</Link>
+          <Link href="/international">International orders</Link>
           <a href={anchor('story')}>Our story</a>
           <Link href="/reviews">Customer reviews</Link>
           <Link href="/guides">Buying &amp; care guides</Link>

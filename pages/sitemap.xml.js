@@ -4,6 +4,7 @@ import Product from '../models/Product';
 import { slugify } from '../lib/slug';
 import { GUIDES } from '../lib/guides';
 import { BULK_SEGMENTS } from '../lib/bulkOrders';
+import { INTERNATIONAL_MARKETS } from '../lib/internationalMarkets';
 
 const SITE_URL = 'https://www.nidsscrochet.in';
 
@@ -19,9 +20,10 @@ const CONTENT_UPDATED = {
   bulkOrders: '2026-11-20',    // terms, wholesale, buyer-type pages
   reviews: '2026-10-26',
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
-  terms: '2026-10-26',
-  privacy: '2026-11-14',
+  terms: '2026-12-11',
+  privacy: '2026-12-11',
   guides: '2026-12-01',        // 3 new guides + live price table
+  international: '2026-12-11',  // international page + country pages
 };
 
 const contentDate = (key) => `${CONTENT_UPDATED[key]}T00:00:00+05:30`;
@@ -133,6 +135,20 @@ function generateSitemap(products) {
       urlEntry({
         loc: `${SITE_URL}/guides/${guide.slug}`,
         lastmod: laterOf(null, `${guide.updated}T00:00:00+05:30`),
+        changefreq: 'monthly',
+        priority: '0.6',
+      })
+    ),
+    urlEntry({
+      loc: `${SITE_URL}/international`,
+      lastmod: laterOf(null, contentDate('international')),
+      changefreq: 'monthly',
+      priority: '0.7',
+    }),
+    ...INTERNATIONAL_MARKETS.map((m) =>
+      urlEntry({
+        loc: `${SITE_URL}/international/${m.slug}`,
+        lastmod: laterOf(null, contentDate('international')),
         changefreq: 'monthly',
         priority: '0.6',
       })

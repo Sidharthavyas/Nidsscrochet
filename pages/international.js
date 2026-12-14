@@ -34,7 +34,7 @@ const MARKET_BY_CODE = Object.fromEntries(INTERNATIONAL_MARKETS.map((m) => [m.co
 
 const PAGE_URL = `${SITE_URL}${INTERNATIONAL_PATH}`;
 const TITLE = `Handmade Crochet Gifts from India, Shipped Worldwide | ${BRAND}`;
-const DESCRIPTION = `Order handmade crochet bouquets, plushies and keychains from ${CITY}, India, and get them shipped to the UAE, USA, UK, Canada, Australia, Saudi Arabia, Singapore and more. Pay in your own currency; shipping is quoted before you pay.`;
+const DESCRIPTION = `Order handmade crochet bouquets, plushies and keychains from ${CITY}, India, and get them shipped to the UAE, USA, Canada, Australia, Saudi Arabia, Singapore and more. Pay in your own currency; shipping is quoted before you pay.`;
 const ORDER_MESSAGE = "Hi Nidsscrochet! I'm outside India and would love to order. My country and city: ";
 
 const STEPS = [

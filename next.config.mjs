@@ -66,6 +66,8 @@ const nextConfig = {
   // Retired URLs. permanent: true sends a 308, which passes ranking signals on.
   async redirects() {
     return [
+      // UK country page withdrawn (no EU/UK targeting without a GDPR representative).
+      { source: '/international/uk', destination: '/international', permanent: false },
       {
         // The price collection moved from ₹500 to ₹800 in Oct 2026.
         source: '/collections/gifts-under-500',

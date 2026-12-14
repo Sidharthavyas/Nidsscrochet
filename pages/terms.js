@@ -24,7 +24,7 @@ import { safeJsonLd } from '../lib/jsonLd';
 import { SITE_URL } from '../lib/slug';
 import { DAMAGE_REPORT_HOURS, INTERNATIONAL_ORDER_SENTENCE } from '../lib/policy';
 
-const LAST_UPDATED = '11 December 2026';
+const LAST_UPDATED = '14 December 2026';
 const URL = `${SITE_URL}/terms`;
 const TITLE = `Terms of Sale | ${BRAND}`;
 const DESCRIPTION = `The terms for buying handmade crochet from ${BRAND}: orders, payment, made-to-order timelines, delivery, changes, damaged items and how to raise a complaint.`;
@@ -145,6 +145,14 @@ export default function Terms() {
           <p>
             Custom pieces are agreed with you on WhatsApp or Instagram. The design, price and timeline
             are confirmed before work begins, and an advance payment confirms the order.
+          </p>
+          <p>
+            Custom pieces are made to your own design, colours or name, specially for you. Because they
+            are personalised, a custom order cannot be cancelled or returned once we start making it,
+            unless it arrives damaged (see section 7). We tell you this in writing before you pay. This
+            applies to customers in every country, including where local consumer law gives a right to
+            cancel online purchases, because that right does not cover goods made to the buyer&apos;s
+            specifications or clearly personalised.
           </p>
 
           <h2>9. Orders from outside India</h2>

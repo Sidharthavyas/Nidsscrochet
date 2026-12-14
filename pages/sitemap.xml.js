@@ -20,7 +20,7 @@ const CONTENT_UPDATED = {
   bulkOrders: '2026-11-20',    // terms, wholesale, buyer-type pages
   reviews: '2026-10-26',
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
-  terms: '2026-12-11',
+  terms: '2026-12-14',
   privacy: '2026-12-11',
   guides: '2026-12-01',        // 3 new guides + live price table
   international: '2026-12-11',  // international page + country pages

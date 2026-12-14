@@ -216,7 +216,20 @@ export default function International() {
             Living abroad and want to surprise someone at home? Choose a piece, send us the Indian
             delivery address on WhatsApp, and pay from abroad. We deliver anywhere
             in India, and delivery is free on orders of ₹{FREE_SHIPPING_FROM.toLocaleString('en-IN')} or more.
+            See <Link href="/send-gifts-to-india">sending a gift to India from abroad</Link>.
           </p>
+        </section>
+
+        <section className={`${styles.copySection} ${guideStyles.section}`}>
+          <h2>Why you can order from us with confidence</h2>
+          <ul className={guideStyles.list}>
+            <li><strong>A real, registered studio.</strong> {BRAND} is a Udyam-registered small business in {CITY}, India, and holds an Import Export Code for shipping abroad.</li>
+            <li><strong>See your piece before it ships.</strong> Ask, and we send photos or a short video of your finished piece before dispatch.</li>
+            <li><strong>Everything in writing first.</strong> Price, shipping, expected delivery and any import charges are in your quote before you pay.</li>
+            <li><strong>Safe payment.</strong> We never ask for card numbers, passwords or one-time codes on WhatsApp.</li>
+            <li><strong>Tracked delivery and damage cover.</strong> You get tracking once it ships, and transit damage is covered under our <Link href="/shipping-and-returns">shipping and returns policy</Link>.</li>
+            <li><strong>Read what customers say</strong> on our <Link href="/reviews">reviews page</Link>, and our <Link href="/guides/buying-handmade-crochet-from-india-abroad">guide for buyers abroad</Link>.</li>
+          </ul>
         </section>
 
         <section className={`${styles.copySection} ${guideStyles.section}`}>

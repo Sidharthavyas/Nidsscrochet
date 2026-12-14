@@ -98,7 +98,8 @@ Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, fare
 - Orders from abroad are placed on WhatsApp only, not through website checkout.
 - ${INTERNATIONAL_PAYMENT_SENTENCE}
 - Country pages: ${INTERNATIONAL_MARKETS.map((m) => `${m.shortName} ${SITE_URL}/international/${m.slug}`).join('; ')}
-- Customers abroad can also send gifts to family in India; delivery within India is free on orders of ₹1,600 or more.
+- Customers abroad can also send gifts to family in India; delivery within India is free on orders of ₹1,600 or more. Details: ${SITE_URL}/send-gifts-to-india
+- Guide for overseas buyers (delivery times, customs, safe payment): ${SITE_URL}/guides/buying-handmade-crochet-from-india-abroad
 - Website checkout delivers within India only.
 - Full details: ${SITE_URL}/international
 

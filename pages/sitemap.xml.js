@@ -22,8 +22,8 @@ const CONTENT_UPDATED = {
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
   terms: '2026-12-14',
   privacy: '2026-12-11',
-  guides: '2026-12-01',        // 3 new guides + live price table
-  international: '2026-12-11',  // international page + country pages
+  guides: '2026-12-14',        // guide for buyers abroad
+  international: '2026-12-14',  // trust section, Saudi + Singapore pages, gifts to India
 };
 
 const contentDate = (key) => `${CONTENT_UPDATED[key]}T00:00:00+05:30`;
@@ -153,6 +153,12 @@ function generateSitemap(products) {
         priority: '0.6',
       })
     ),
+    urlEntry({
+      loc: `${SITE_URL}/send-gifts-to-india`,
+      lastmod: laterOf(null, contentDate('international')),
+      changefreq: 'monthly',
+      priority: '0.6',
+    }),
     urlEntry({
       loc: `${SITE_URL}/shipping-and-returns`,
       lastmod: laterOf(null, contentDate('shipping')),

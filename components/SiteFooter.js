@@ -29,6 +29,7 @@ export default function SiteFooter({ onHome = false }) {
           <Link href="/bulk-orders">Bulk &amp; corporate orders</Link>
           <Link href="/bulk-orders/wholesale">Wholesale for shops</Link>
           <Link href="/international">International orders</Link>
+          <Link href="/send-gifts-to-india">Send gifts to India</Link>
           <a href={anchor('story')}>Our story</a>
           <Link href="/reviews">Customer reviews</Link>
           <Link href="/guides">Buying &amp; care guides</Link>

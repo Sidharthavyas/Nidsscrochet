@@ -456,13 +456,15 @@ export default async function handler(req, res) {
       const wantsInactive = String(includeInactive || '') === 'true';
       const isAdmin = wantsInactive ? verifyAdmin(req).valid : false;
       const activeFilter = isAdmin ? {} : { active: true };
+      // Storage ids are only needed by the admin dashboard (to delete images).
+      const publicProjection = isAdmin ? null : '-cloudinaryIds -cloudinaryId -__v';
 
       if (id) {
         if (!mongoose.Types.ObjectId.isValid(String(id))) {
           return res.status(400).json({ success: false, message: 'Invalid product ID' });
         }
 
-        const product = await Product.findOne({ _id: id, ...activeFilter });
+        const product = await Product.findOne({ _id: id, ...activeFilter }, publicProjection);
         if (!product) {
           return res.status(404).json({ success: false, message: 'Product not found' });
         }
@@ -475,7 +477,7 @@ export default async function handler(req, res) {
       if (featured === 'true') queryFilter.featured = true;
       if (search) queryFilter.$text = { $search: String(search).slice(0, 100) };
 
-      let queryBuilder = Product.find(queryFilter);
+      let queryBuilder = Product.find(queryFilter, publicProjection);
       if (sort === 'price-asc') {
         queryBuilder = queryBuilder.sort({ price: 1 }).collation({ locale: 'en', numericOrdering: true });
       } else if (sort === 'price-desc') {

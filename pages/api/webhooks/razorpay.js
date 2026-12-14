@@ -123,7 +123,7 @@ async function handlePaymentSuccess(payment) {
     outcome = await finalizePaidOrder({ orderId, paymentId, eventKey: `webhook:${paymentId}` });
   } catch (error) {
     if (error instanceof OrderBusinessError) {
-      if (['OUT_OF_STOCK', 'COUPON_UNAVAILABLE', 'COUPON_ALREADY_USED'].includes(error.code)) {
+      if (['OUT_OF_STOCK', 'COUPON_UNAVAILABLE', 'COUPON_ALREADY_USED', 'ORDER_CLOSED'].includes(error.code)) {
         await refundUnfulfillablePayment(order, paymentId, error.code.toLowerCase());
         console.error(`[webhook] Order ${orderId} could not be fulfilled (${error.code}); full refund initiated`);
         return 'refunded';

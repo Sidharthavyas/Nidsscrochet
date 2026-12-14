@@ -61,6 +61,14 @@ function str(value, max) {
   return out || null;
 }
 
+// Product and collection slugs are lowercase words joined by hyphens. Anything
+// else (random strings, spaces, symbols) is dropped instead of stored.
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+function slugOrNull(value) {
+  const out = str(value, 120);
+  return out && SLUG.test(out) ? out : null;
+}
+
 function cleanCta(value) {
   const cta = String(value || '').trim().toLowerCase();
   return CTA_RE.test(cta) ? cta : null;
@@ -106,12 +114,12 @@ export default async function handler(req, res) {
           day: istDayKey(),
           metric: type,
           path,
-          productSlug: str(body.productSlug, 120),
-          categorySlug: str(body.categorySlug, 120),
+          productSlug: slugOrNull(body.productSlug),
+          categorySlug: slugOrNull(body.categorySlug),
           cta,
           country: detectCountry(req),
         },
-        { $inc: { count: 1 } },
+        { $inc: { count: 1 }, $setOnInsert: { createdAt: new Date() } },
         { upsert: true }
       );
       return res.status(204).end();
@@ -130,9 +138,9 @@ export default async function handler(req, res) {
       consented: true,
       path,
       productId: str(body.productId, 64),
-      productSlug: str(body.productSlug, 120),
+      productSlug: slugOrNull(body.productSlug),
       productName: str(body.productName, 120),
-      categorySlug: str(body.categorySlug, 120),
+      categorySlug: slugOrNull(body.categorySlug),
       cta,
       sourceGroup: identity.source.group,
       source: str(identity.source.name, 60) || 'Direct',

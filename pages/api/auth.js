@@ -60,6 +60,17 @@ export default async function handler(req, res) {
     });
     if (!allowed) return;
 
+    // Backstop across all IPs: there is one admin account, so even an
+    // attacker with many addresses gets at most 30 guesses an hour.
+    const allowedGlobally = await enforceRateLimit(req, res, {
+      keyPrefix: 'admin_login_all',
+      points: 30,
+      duration: 60 * 60,
+      key: 'all',
+      message: 'Too many login attempts. Please try again later.',
+    });
+    if (!allowedGlobally) return;
+
     const { username, password } = req.body || {};
     if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
       return res.status(400).json({ success: false, message: 'Username and password are required' });
@@ -103,3 +114,6 @@ export default async function handler(req, res) {
   res.setHeader('Allow', ['GET', 'POST', 'DELETE']);
   return res.status(405).json({ success: false, message: `Method ${method} not allowed` });
 }
+
+// Small JSON bodies only: caps memory and CPU spent on oversized requests.
+export const config = { api: { bodyParser: { sizeLimit: '64kb' } } };

@@ -35,6 +35,9 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true, message: 'Cart merged successfully', items: cart.items });
   } catch (error) {
     console.error('[cart-merge] Error:', error?.message || error);
-    return res.status(400).json({ error: error.message || 'Invalid cart data' });
+    return res.status(400).json({ error: 'Invalid cart data' });
   }
 }
+
+// Small JSON bodies only: caps memory and CPU spent on oversized requests.
+export const config = { api: { bodyParser: { sizeLimit: '64kb' } } };

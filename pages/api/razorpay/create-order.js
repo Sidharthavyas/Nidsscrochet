@@ -225,3 +225,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Failed to create order' });
   }
 }
+
+// Small JSON bodies only: caps memory and CPU spent on oversized requests.
+export const config = { api: { bodyParser: { sizeLimit: '64kb' } } };

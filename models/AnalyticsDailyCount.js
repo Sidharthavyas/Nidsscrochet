@@ -31,6 +31,8 @@ const AnalyticsDailyCountSchema = new mongoose.Schema(
     cta: { type: String, default: null, maxlength: 40 },
     country: { type: String, default: null, maxlength: 2 },
     count: { type: Number, default: 0, min: 0 },
+    // Set once when the counter is created; drives the expiry index below.
+    createdAt: { type: Date, default: null },
   },
   { versionKey: false }
 );
@@ -40,6 +42,9 @@ AnalyticsDailyCountSchema.index(
   { unique: true }
 );
 AnalyticsDailyCountSchema.index({ metric: 1, day: 1 });
+// Counters older than about 13 months are deleted automatically, so junk rows
+// sent by a script cannot pile up forever (same horizon as AnalyticsEvent).
+AnalyticsDailyCountSchema.index({ createdAt: 1 }, { expireAfterSeconds: 400 * 24 * 60 * 60 });
 
 export default mongoose.models.AnalyticsDailyCount ||
   mongoose.model('AnalyticsDailyCount', AnalyticsDailyCountSchema);

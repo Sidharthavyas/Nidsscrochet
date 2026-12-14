@@ -11,8 +11,12 @@ import { enforceRateLimit } from '../../../lib/rateLimit';
 import { resolveCheckoutAccess } from '../../../lib/orderAccess';
 import { createCodOrderTransaction, OrderBusinessError, sendOrderConfirmationOnce } from '../../../lib/orderService';
 
-const MAX_LINE_ITEMS = 30;
-const MAX_QTY_PER_ITEM = 20;
+// COD orders take stock the moment they are placed, before anyone has paid or
+// confirmed the phone number, so they are kept small: a fake COD order can only
+// hold a little stock, and each phone number can place a few per day.
+const MAX_LINE_ITEMS = 10;
+const MAX_QTY_PER_ITEM = 5;
+const MAX_TOTAL_UNITS = 15;
 
 const money = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 
@@ -88,6 +92,24 @@ export default async function handler(req, res) {
     if (sanitizedCustomer.phone.replace(/\D/g, '').length < 10) return res.status(400).json({ success: false, message: 'A valid phone number is required' });
     if (!sanitizedCustomer.address) return res.status(400).json({ success: false, message: 'Delivery address is required' });
 
+    const phoneDigits = sanitizedCustomer.phone.replace(/\D/g, '').slice(-10);
+    const phoneAllowed = await enforceRateLimit(req, res, {
+      keyPrefix: 'cod_phone',
+      points: 3,
+      duration: 24 * 60 * 60,
+      key: phoneDigits,
+      message: 'Too many Cash on Delivery orders for this phone number today. Please message us on WhatsApp.',
+    });
+    if (!phoneAllowed) return;
+    const globalAllowed = await enforceRateLimit(req, res, {
+      keyPrefix: 'cod_all',
+      points: 30,
+      duration: 60 * 60,
+      key: 'all',
+      message: 'Cash on Delivery is busy right now. Please try again later or message us on WhatsApp.',
+    });
+    if (!globalAllowed) return;
+
     const requested = new Map();
     for (const item of items) {
       const id = String(item?.productId || item?.id || '');
@@ -98,6 +120,10 @@ export default async function handler(req, res) {
       }
       requested.set(id, (requested.get(id) || 0) + quantity);
       if (requested.get(id) > MAX_QTY_PER_ITEM) return res.status(400).json({ success: false, message: `Maximum quantity per product is ${MAX_QTY_PER_ITEM}` });
+    }
+    const totalUnits = [...requested.values()].reduce((sum, qty) => sum + qty, 0);
+    if (totalUnits > MAX_TOTAL_UNITS) {
+      return res.status(400).json({ success: false, message: `Cash on Delivery orders can have up to ${MAX_TOTAL_UNITS} pieces. For bigger orders, pay online or message us on WhatsApp.` });
     }
 
     const productIds = [...requested.keys()];
@@ -213,3 +239,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ success: false, message: 'Failed to create COD order' });
   }
 }
+
+// Small JSON bodies only: caps memory and CPU spent on oversized requests.
+export const config = { api: { bodyParser: { sizeLimit: '64kb' } } };

@@ -121,7 +121,7 @@ export default async function handler(req, res) {
         eventKey: `callback:${razorpay_payment_id}`,
       });
     } catch (error) {
-      if (error instanceof OrderBusinessError && ['OUT_OF_STOCK', 'COUPON_UNAVAILABLE', 'COUPON_ALREADY_USED'].includes(error.code)) {
+      if (error instanceof OrderBusinessError && ['OUT_OF_STOCK', 'COUPON_UNAVAILABLE', 'COUPON_ALREADY_USED', 'ORDER_CLOSED'].includes(error.code)) {
         try {
           const refund = await refundCapturedPayment(order, razorpay_payment_id, error.code.toLowerCase());
           return res.status(409).json({
@@ -170,3 +170,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Payment verification failed' });
   }
 }
+
+// Small JSON bodies only: caps memory and CPU spent on oversized requests.
+export const config = { api: { bodyParser: { sizeLimit: '64kb' } } };

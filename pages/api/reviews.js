@@ -111,3 +111,6 @@ export default async function handler(req, res) {
   res.setHeader('Allow', ['GET', 'POST', 'DELETE']);
   return res.status(405).json({ success: false, message: 'Method not allowed' });
 }
+
+// Small JSON bodies only: caps memory and CPU spent on oversized requests.
+export const config = { api: { bodyParser: { sizeLimit: '64kb' } } };

@@ -140,7 +140,7 @@ export default async function handler(req, res) {
         const updated = await Order.findOneAndUpdate(
           { _id: currentOrder._id, paymentStatus: currentOrder.paymentStatus },
           { $set: paymentUpdate },
-          { new: true, runValidators: true }
+          { returnDocument: 'after', runValidators: true }
         ).lean();
         if (!updated) {
           return res.status(409).json({ success: false, message: 'Order changed concurrently. Refresh and try again.' });
@@ -251,7 +251,7 @@ export default async function handler(req, res) {
       const order = await Order.findOneAndUpdate(
         { _id: currentOrder._id, status: currentOrder.status },
         { $set: statusUpdate },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       ).lean();
       if (!order) return res.status(409).json({ success: false, message: 'Order changed concurrently. Refresh and try again.' });
 

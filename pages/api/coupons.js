@@ -82,7 +82,7 @@ export default async function handler(req, res) {
       try { updates = parseCouponInput(req.body || {}, true, existing.discountType); }
       catch (error) { return res.status(400).json({ success: false, message: error.message }); }
       delete updates.code; // code identity is immutable after creation
-      const coupon = await Coupon.findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true });
+      const coupon = await Coupon.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after', runValidators: true });
       if (!coupon) return res.status(404).json({ success: false, message: 'Coupon not found' });
       return res.status(200).json({ success: true, message: 'Coupon updated successfully', data: coupon });
     }

@@ -42,7 +42,7 @@ export default async function handler(req, res) {
       const cart = await Cart.findOneAndUpdate(
         { userId },
         { $set: { items }, $setOnInsert: { userId } },
-        { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+        { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
       );
 
       return res.status(200).json({ success: true, message: 'Cart saved successfully', items: cart.items });
@@ -51,7 +51,7 @@ export default async function handler(req, res) {
     await Cart.findOneAndUpdate(
       { userId },
       { $set: { items: [] }, $setOnInsert: { userId } },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     );
     return res.status(200).json({ success: true, message: 'Cart cleared successfully', items: [] });
   } catch (error) {

@@ -88,7 +88,7 @@ export default async function handler(req, res) {
           updates.active = req.body.active;
         }
 
-        const category = await Category.findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true });
+        const category = await Category.findByIdAndUpdate(id, { $set: updates }, { returnDocument: 'after', runValidators: true });
         if (!category) return res.status(404).json({ success: false, message: 'Category not found' });
         await revalidateCategoryPages(res, [existing.name, category.name]);
         return res.status(200).json({ success: true, message: 'Category updated successfully', data: category });

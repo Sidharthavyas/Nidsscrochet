@@ -45,7 +45,7 @@ export default async function handler(req, res) {
     const updatedProduct = await Product.findByIdAndUpdate(
       id,
       { $set: { stock: stockNum } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!updatedProduct) return res.status(404).json({ success: false, message: 'Product not found' });
 

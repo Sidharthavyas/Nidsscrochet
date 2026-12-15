@@ -14,11 +14,12 @@ const CouponSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-CouponSchema.pre('validate', function validatePercentage(next) {
+// Mongoose 9 removed next() from pre middleware: hooks are plain or async
+// functions, and throwing an error fails the operation.
+CouponSchema.pre('validate', function validatePercentage() {
   if (this.discountType === 'percentage' && this.discountValue > 100) {
     this.invalidate('discountValue', 'Percentage discount cannot exceed 100');
   }
-  next();
 });
 
 export default mongoose.models.Coupon || mongoose.model('Coupon', CouponSchema);

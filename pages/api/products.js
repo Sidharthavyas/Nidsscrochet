@@ -755,7 +755,7 @@ export default async function handler(req, res) {
       const deactivatedProduct = await Product.findByIdAndUpdate(
         id,
         { $set: { active: false } },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       );
       await revalidateStorefront(res, { product: deactivatedProduct, categories: [category] });
       return res.status(200).json({ success: true, message: 'Product deactivated', data: deactivatedProduct });

@@ -18,7 +18,7 @@ export default withAdmin(['POST'], async (req, res, { actor }) => {
   const order = await Order.findOneAndUpdate(
     { orderId },
     { $set: { isTest, testMarkedAt: new Date(), testMarkedBy: actor } },
-    { new: true, projection: { orderId: 1, isTest: 1, testMarkedAt: 1, testMarkedBy: 1 } }
+    { returnDocument: 'after', projection: { orderId: 1, isTest: 1, testMarkedAt: 1, testMarkedBy: 1 } }
   ).lean();
   if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 

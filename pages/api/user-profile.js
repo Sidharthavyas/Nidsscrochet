@@ -55,7 +55,7 @@ export default async function handler(req, res) {
     const profile = await UserProfile.findOneAndUpdate(
       { clerkUserId: userId },
       { $set: update, $setOnInsert: { clerkUserId: userId } },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     );
     return res.status(200).json({ success: true, profile });
   } catch (error) {

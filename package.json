@@ -20,7 +20,7 @@
     "framer-motion": "^12.23.24",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.574.0",
-    "mongoose": "^8.24.13",
+    "mongoose": "^9.13.5",
     "next": "15.5.29",
     "rate-limiter-flexible": "^9.1.1",
     "razorpay": "^2.9.6",

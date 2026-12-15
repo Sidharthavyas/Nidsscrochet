@@ -99,62 +99,55 @@ const ProductSchema = new mongoose.Schema(
 // product is renamed. Changing a live URL throws away the ranking it has built up
 // and creates a 404 unless you add a redirect. If you really want a new URL, clear
 // the slug field on the document and save — it will be regenerated from the name.
-ProductSchema.pre('validate', async function ensureSlug(next) {
-  try {
-    if (this.slug) return next();
+// Async hooks without next() (required by Mongoose 9, fine on 8): an error
+// thrown here fails the save or update, as next(error) used to.
+ProductSchema.pre('validate', async function ensureSlug() {
+  if (this.slug) return;
 
-    const base = slugify(this.name) || 'product';
-    let candidate = base;
-    let suffix = 2;
+  const base = slugify(this.name) || 'product';
+  let candidate = base;
+  let suffix = 2;
 
-    // eslint-disable-next-line no-await-in-loop
-    while (await this.constructor.exists({ slug: candidate, _id: { $ne: this._id } })) {
-      candidate = `${base}-${suffix}`;
-      suffix += 1;
-      if (suffix > 100) {
-        candidate = `${base}-${Date.now().toString(36)}`;
-        break;
-      }
+  // eslint-disable-next-line no-await-in-loop
+  while (await this.constructor.exists({ slug: candidate, _id: { $ne: this._id } })) {
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+    if (suffix > 100) {
+      candidate = `${base}-${Date.now().toString(36)}`;
+      break;
     }
-
-    this.slug = candidate;
-    return next();
-  } catch (error) {
-    return next(error);
   }
+
+  this.slug = candidate;
 });
 
 // findByIdAndUpdate / findOneAndUpdate bypass document middleware, so the admin
 // update route needs its own hook or renamed products would never get a slug.
-ProductSchema.pre('findOneAndUpdate', async function ensureSlugOnUpdate(next) {
-  try {
-    const update = this.getUpdate() || {};
-    const set = update.$set || update;
-    if (set.slug) return next();
+ProductSchema.pre('findOneAndUpdate', async function ensureSlugOnUpdate() {
+  const update = this.getUpdate() || {};
+  const set = update.$set || update;
+  if (set.slug) return;
 
-    const existing = await this.model.findOne(this.getQuery()).select('slug name').lean();
-    if (existing?.slug) return next();
+  const existing = await this.model.findOne(this.getQuery()).select('slug name').lean();
+  if (existing?.slug) return;
 
-    const base = slugify(set.name || existing?.name) || 'product';
-    let candidate = base;
-    let suffix = 2;
-    // eslint-disable-next-line no-await-in-loop
-    while (await this.model.exists({ slug: candidate, _id: { $ne: existing?._id } })) {
-      candidate = `${base}-${suffix}`;
-      suffix += 1;
-      if (suffix > 100) {
-        candidate = `${base}-${Date.now().toString(36)}`;
-        break;
-      }
+  const base = slugify(set.name || existing?.name) || 'product';
+  let candidate = base;
+  let suffix = 2;
+  // eslint-disable-next-line no-await-in-loop
+  while (await this.model.exists({ slug: candidate, _id: { $ne: existing?._id } })) {
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+    if (suffix > 100) {
+      candidate = `${base}-${Date.now().toString(36)}`;
+      break;
     }
-
-    if (update.$set) update.$set.slug = candidate;
-    else update.slug = candidate;
-    this.setUpdate(update);
-    return next();
-  } catch (error) {
-    return next(error);
   }
+
+  if (update.$set) update.$set.slug = candidate;
+  else update.slug = candidate;
+  this.setUpdate(update);
+  return;
 });
 
 // sparse so legacy docs without a slug don't collide on null

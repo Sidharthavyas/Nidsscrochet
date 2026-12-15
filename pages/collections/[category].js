@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import styles from '../../styles/Collection.module.css';
+import guideStyles from '../../styles/Guide.module.css';
 
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
@@ -219,6 +220,45 @@ export default function CollectionPage({
           <div className={styles.emptyState}>
             Nothing in this collection right now — more pieces are being made.
           </div>
+        )}
+
+        {/* Price answer (Dec 2026 Search Console): most near-miss searches for
+            these pages are price questions ('crochet rose bouquet price',
+            'spiderman crochet keychain price', 'crochet plushies price') ranking
+            5-15 with almost no clicks. The question is a visible heading with a
+            direct two-sentence answer and the live price of every piece. */}
+        {count > 0 && priceRange.min > 0 && (
+          <section className={`${styles.copySection} ${guideStyles.section}`}>
+            <h2>How much do {crochetPhrase(lowerPlural)} cost?</h2>
+            <p>
+              {BRAND} {crochetPhrase(lowerPlural)} cost{' '}
+              {priceRange.min === priceRange.max
+                ? formatPrice(priceRange.min)
+                : `${formatPrice(priceRange.min)} to ${formatPrice(priceRange.max)}`}{' '}
+              each, depending on size, yarn and how many hours the piece takes to crochet by hand.{' '}
+              {SHIPPING_RATES_SENTENCE}
+            </p>
+            <div className={guideStyles.tableWrap}>
+              <table className={guideStyles.table}>
+                <thead>
+                  <tr><th scope="col">{seo.singular.charAt(0).toUpperCase() + seo.singular.slice(1)}</th><th scope="col">Price</th></tr>
+                </thead>
+                <tbody>
+                  {[...products]
+                    .sort((a, b) => numericPrice(effectivePrice(a)) - numericPrice(effectivePrice(b)))
+                    .map((product) => (
+                      <tr key={product._id}>
+                        <th scope="row"><Link href={productPath(product)}>{stripEmoji(product.name)}</Link></th>
+                        <td>
+                          {formatPrice(effectivePrice(product))}
+                          {product.stock <= 0 ? ' (sold out)' : ''}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
 
         {/* Category-specific copy: gives the page something real to rank for and

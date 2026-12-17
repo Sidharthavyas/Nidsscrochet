@@ -32,6 +32,7 @@ import {
 } from '../../lib/contact';
 import { safeJsonLd } from '../../lib/jsonLd';
 import { guidesForCollection } from '../../lib/guides';
+import { excludedFromCollection, extraMembersFilter } from '../../lib/collectionMembership';
 import { INTERNATIONAL_ORDER_SENTENCE } from '../../lib/policy';
 import { SHIPPING_RATES_SENTENCE } from '../../lib/shipping';
 
@@ -374,10 +375,21 @@ export async function getStaticProps({ params }) {
 
     if (!match) return { notFound: true, revalidate: 300 };
 
-    const productsRaw = await Product.find({ active: true, category: match })
-      .select('_id slug name price salePrice image images stock featured category')
-      .sort({ featured: -1, createdAt: -1 })
-      .lean();
+    // Own category plus matching pieces filed under other categories (see
+    // lib/collectionMembership.js), minus anything that does not belong here.
+    const slug = slugify(match);
+    const extraFilter = extraMembersFilter(slug);
+    const productsRaw = (
+      await Product.find({
+        active: true,
+        ...(extraFilter ? { $or: [{ category: match }, extraFilter] } : { category: match }),
+      })
+        .select('_id slug name price salePrice image images stock featured category')
+        .sort({ featured: -1, createdAt: -1 })
+        .lean()
+    ).filter(
+      (product) => !excludedFromCollection(slug, product, product.category === match)
+    );
 
     const prices = productsRaw
       .map((product) => numericPrice(effectivePrice(product)))

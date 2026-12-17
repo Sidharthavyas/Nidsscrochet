@@ -41,6 +41,7 @@ import {
   productSeoTitle,
 } from '../../lib/seo';
 import { safeJsonLd } from '../../lib/jsonLd';
+import { extraCollectionsFor } from '../../lib/collectionMembership';
 import { INTERNATIONAL_ORDER_SENTENCE, merchantReturnPolicySchema } from '../../lib/policy';
 
 const moneyNumber = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
@@ -655,6 +656,9 @@ const handleBuyNow = useCallback(() => {
   })();
   const categorySlug = slugify(product.category);
   const categoryUrl = `${SITE_URL}/collections/${categorySlug}`;
+  // Other collections this piece belongs to (a plushie filed under "Custom"
+  // still belongs on /collections/plushies) — see lib/collectionMembership.js.
+  const alsoInCollections = extraCollectionsFor(product, categorySlug);
   const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
@@ -1337,6 +1341,12 @@ const handleBuyNow = useCallback(() => {
                   <Link href={`/collections/${categorySlug}`}>
                     {crochetPluralTitle} in {CITY}
                   </Link>
+                  {alsoInCollections.map((slug) => (
+                    <span key={slug}>
+                      {' · '}
+                      <Link href={`/collections/${slug}`}>{getCollectionSeo(slug).anchor}</Link>
+                    </span>
+                  ))}
                 </td>
               </tr>
               <tr>

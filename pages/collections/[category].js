@@ -129,7 +129,11 @@ export default function CollectionPage({
   return (
     <>
       <Head>
-        <title>{seo.title}</title>
+        <title>
+          {priceRange.min > 0
+            ? seo.title.replace('{min}', formatPrice(priceRange.min))
+            : seo.title.replace(' (From {min})', '')}
+        </title>
         <meta name="description" content={metaDescription} />
         <link rel="canonical" href={canonical} />
         <meta name="robots" content="index, follow, max-image-preview:large" />

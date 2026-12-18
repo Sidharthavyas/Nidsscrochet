@@ -13,6 +13,8 @@ import CookieConsent from '@/components/CookieConsent';
 import { CONSENT_EVENT, hasAnalyticsConsent } from '@/lib/consent';
 import { isInternalBrowser } from '@/lib/analyticsClient';
 
+const PRIVATE_ROUTE = /^\/(admin|cart|checkout|orders|order-success|login|signup)(\/|$)/;
+
 const GA_ID = 'G-09GH5HGWGX';
 
 const poppins = Poppins({
@@ -207,6 +209,11 @@ export default function App({ Component, pageProps }) {
           {/* Preconnect to Cloudinary — crossOrigin enables full TCP+TLS reuse */}
           <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
           <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+          {/* Private and transactional pages must never be indexed (robots.txt
+              only stops crawling, not indexing of linked URLs). */}
+          {PRIVATE_ROUTE.test(router.pathname) && (
+            <meta name="robots" content="noindex, nofollow" key="robots" />
+          )}
         </Head>
         <div className={poppins.className}>
           {/* Google Analytics — only after analytics consent. Advertising

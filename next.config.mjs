@@ -63,6 +63,12 @@ const nextConfig = {
   // PoweredByHeader disabled for security
   poweredByHeader: false,
 
+  // Alias: the Merchant Center feed is also served at /feed/google-merchant.xml
+  // (same content as /merchant-feed.xml; either URL can be submitted).
+  async rewrites() {
+    return [{ source: '/feed/google-merchant.xml', destination: '/merchant-feed.xml' }];
+  },
+
   // Retired URLs. permanent: true sends a 308, which passes ranking signals on.
   async redirects() {
     return [

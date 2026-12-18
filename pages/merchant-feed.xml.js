@@ -25,6 +25,18 @@ const hasValidSale = (product) => {
   return sale > 0 && regular > 0 && sale < regular;
 };
 const effectivePrice = (product) => (hasValidSale(product) ? product.salePrice : product?.price);
+// Google product taxonomy (full path text is accepted). Decided from the name
+// first, since several plushies and keychains are filed under "Custom".
+function googleCategory(product) {
+  const text = `${product.name || ''} ${product.category || ''}`;
+  if (/keychain|key ring|keyring/i.test(text)) return 'Apparel & Accessories > Handbag & Wallet Accessories > Keychains';
+  if (/plush|amigurumi|teddy|\bdolls?\b|soft toy/i.test(text) && !/bouquet|cover|hanging/i.test(text)) {
+    return 'Toys & Games > Toys > Dolls, Playsets & Toy Figures > Stuffed Animals';
+  }
+  if (/bouquet|flower|rose|tulip|daisy|sunflower|carnation/i.test(text)) return 'Home & Garden > Decor > Artificial Flora';
+  return 'Arts & Entertainment > Hobbies & Creative Arts > Arts & Crafts';
+}
+
 const inr = (value) => `${moneyNumber(value).toFixed(2)} INR`;
 
 function escapeXml(value = '') {
@@ -52,7 +64,7 @@ function itemXml(product) {
     <item>${tag('id', String(product._id))}${tag('title', title)}${tag('description', description)}${tag('link', `${SITE_URL}${productPath(product)}`)}${tag('image_link', images[0])}${images
       .slice(1, 11)
       .map((url) => tag('additional_image_link', url))
-      .join('')}${tag('availability', product.stock > 0 ? 'in_stock' : 'out_of_stock')}${tag('price', inr(product.price))}${hasValidSale(product) ? tag('sale_price', inr(product.salePrice)) : ''}${tag('brand', BRAND)}${tag('condition', 'new')}${tag('identifier_exists', 'no')}${tag('product_type', `Handmade crochet > ${product.category || 'Gifts'}`)}${tag('material', product.material)}${tag('min_handling_time', lead.min)}${tag('max_handling_time', lead.max)}
+      .join('')}${tag('availability', product.stock > 0 ? 'in_stock' : 'out_of_stock')}${tag('price', inr(product.price))}${hasValidSale(product) ? tag('sale_price', inr(product.salePrice)) : ''}${tag('brand', BRAND)}${tag('condition', 'new')}${tag('identifier_exists', 'no')}${tag('google_product_category', googleCategory(product))}${tag('product_type', `Handmade crochet > ${product.category || 'Gifts'}`)}${tag('material', product.material)}${tag('min_handling_time', lead.min)}${tag('max_handling_time', lead.max)}
       <g:shipping>
         <g:country>IN</g:country>
         <g:service>Standard</g:service>

@@ -630,7 +630,7 @@ const handleBuyNow = useCallback(() => {
     // fixed tail (price, where it is made, delivery) so that part is never cut
     // at ~158 characters. "International orders on request" invites leads
     // without promising every country.
-    const tail = `${formatMoney(effectivePrice(product))} · Handmade in ${CITY} · India delivery, international orders on request.`;
+    const tail = `${formatMoney(effectivePrice(product))} · Handmade gift · Pan-India delivery from ${CITY}; international orders on request.`;
     const room = 158 - tail.length - 1;
     let blurb = shortDescription.replace(/…$/, '');
     if (blurb.length > room) {
@@ -1298,6 +1298,23 @@ const handleBuyNow = useCallback(() => {
                   <MessageCircle size={16} />
                   <span><strong>Need it sooner or by a date?</strong> Each piece is handmade and takes {lead.text} to make. Message us before ordering and we&apos;ll tell you what&apos;s possible.</span>
                 </a>
+
+                {/* Next click for shoppers who want a different size or colour
+                    (Dec 2026: most product visits ended on one page). */}
+                <p className={styles.customHelpLink} style={{ display: 'block' }}>
+                  Looking for more sizes or custom colours?{' '}
+                  <Link href={`/collections/${categorySlug}`} data-cta="product_collection_link">
+                    Explore all {collectionSeo.anchor} →
+                  </Link>
+                  {alsoInCollections.map((slug) => (
+                    <span key={slug}>
+                      {' · '}
+                      <Link href={`/collections/${slug}`} data-cta="product_also_in_link">
+                        {getCollectionSeo(slug).anchor} →
+                      </Link>
+                    </span>
+                  ))}
+                </p>
               </div>
 
               {/* Secondary product actions */}

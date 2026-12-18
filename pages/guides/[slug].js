@@ -57,7 +57,7 @@ function Block({ block }) {
   return null;
 }
 
-export default function GuidePage({ guide, products = [], prices = [] }) {
+export default function GuidePage({ guide, products = [], prices = [], shopCards = [] }) {
   const url = `${SITE_URL}/guides/${guide.slug}`;
   const others = GUIDES.filter((g) => g.slug !== guide.slug);
 
@@ -141,6 +141,25 @@ export default function GuidePage({ guide, products = [], prices = [] }) {
               <time dateTime={guide.updated}>{formatDate(guide.updated)}</time>
             </p>
           </header>
+
+          {/* Guide-to-shop strip (Dec 2026: most guide visits ended on the guide). */}
+          {shopCards.length > 0 && (
+            <section className={`${styles.copySection} ${guideStyles.section}`} aria-label="Shop handmade crochet">
+              <div className={guideStyles.products}>
+                {shopCards.map((card) => (
+                  <Link key={card.slug} href={`/collections/${card.slug}`} className={styles.card} data-cta={`guide_shop_${card.slug}`}>
+                    <div className={styles.imageFrame}>
+                      {card.image && (
+                        <Image src={card.image} alt={`${card.label}, handmade by ${BRAND}`} fill sizes="(max-width: 560px) 50vw, 25vw" />
+                      )}
+                    </div>
+                    <h3 className={styles.cardName}>{card.label}</h3>
+                    <p className={styles.cardPrice}>From {formatPrice(card.min)} →</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           {guide.sections.map((section) => (
             <section key={section.h2} className={`${styles.copySection} ${guideStyles.section}`}>
@@ -263,7 +282,26 @@ export async function getStaticProps({ params }) {
   // guide still renders without them and retries a minute later.
   let products = [];
   let prices = [];
+  let shopCards = [];
   try {
+    // Shop strip: starting price and a photo for the three main collections.
+    await connectDB();
+    const SHOP = [
+      { slug: 'bouquet', label: 'Crochet flower bouquets' },
+      { slug: 'plushies', label: 'Crochet plushies' },
+      { slug: 'keychains', label: 'Crochet keychains' },
+    ];
+    const shopDocs = await Product.find({ active: true })
+      .select('category price salePrice image images featured')
+      .sort({ featured: -1, createdAt: -1 })
+      .lean();
+    shopCards = SHOP.map((card) => {
+      const docs = shopDocs.filter((d) => slugify(d.category) === card.slug);
+      const values = docs.map(effectivePrice).filter((v) => v > 0);
+      if (!values.length) return null;
+      return { ...card, min: Math.min(...values), image: docs[0].images?.[0] || docs[0].image || null };
+    }).filter(Boolean);
+
     // Live price table: designs and price range per category, from the catalogue.
     if (guide.priceTable?.length) {
       await connectDB();
@@ -297,7 +335,7 @@ export async function getStaticProps({ params }) {
     }
   } catch (error) {
     console.error(`guides/${params.slug} products error:`, error.message);
-    return { props: { guide, products: [], prices: [] }, revalidate: 60 };
+    return { props: { guide, products: [], prices: [], shopCards: [] }, revalidate: 60 };
   }
-  return { props: { guide, products, prices }, revalidate: 3600 };
+  return { props: { guide, products, prices, shopCards }, revalidate: 3600 };
 }

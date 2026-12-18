@@ -209,6 +209,9 @@ function AdminDashboard() {
     featured: false,
     shipping_charges: '',
     madeToOrderDays: '',
+    dimensions: '',
+    material: '',
+    careInstructions: '',
     cod_available: false,
     active: true,
   });
@@ -608,6 +611,9 @@ function AdminDashboard() {
         ? ''
         : String(product.shipping_charges),
       madeToOrderDays: product.madeToOrderDays ? String(product.madeToOrderDays) : '',
+      dimensions: product.dimensions || '',
+      material: product.material || '',
+      careInstructions: product.careInstructions || '',
       cod_available: !!product.cod_available,
       active: product.active !== false,
     });
@@ -646,6 +652,9 @@ function AdminDashboard() {
       featured: false,
       shipping_charges: '',
       madeToOrderDays: '',
+      dimensions: '',
+      material: '',
+      careInstructions: '',
       cod_available: false,
       active: true,
     });
@@ -709,6 +718,9 @@ function AdminDashboard() {
       );
       formDataToSend.append('cod_available', formData.cod_available);
       formDataToSend.append('madeToOrderDays', formData.madeToOrderDays ?? '');
+      formDataToSend.append('dimensions', formData.dimensions ?? '');
+      formDataToSend.append('material', formData.material ?? '');
+      formDataToSend.append('careInstructions', formData.careInstructions ?? '');
 
       // Compress in parallel, then check the combined size before sending so an
       // oversized payload fails here with a clear message rather than as an
@@ -1420,6 +1432,28 @@ function AdminDashboard() {
                             ))}
                           </select>
                           <small>How long this piece takes before it is dispatched. Shown on the product page and sent to Google.</small>
+                        </div>
+                      </div>
+
+                      {/* Real product facts. Shown on the product page, in its
+                          structured data and in the Merchant feed; leave blank
+                          rather than guess. */}
+                      <div className={styles.formRow}>
+                        <div className={styles.formGroup}>
+                          <label>Approximate size</label>
+                          <input type="text" name="dimensions" value={formData.dimensions ?? ''} onChange={handleInputChange} maxLength={120} placeholder="e.g. 18 cm tall, 12 cm wide" />
+                        </div>
+                        <div className={styles.formGroup}>
+                          <label>Material</label>
+                          <input type="text" name="material" value={formData.material ?? ''} onChange={handleInputChange} maxLength={160} placeholder="e.g. Milk cotton yarn, polyester fibre filling" />
+                        </div>
+                      </div>
+
+                      <div className={styles.formRow}>
+                        <div className={styles.formGroup}>
+                          <label>Care instructions</label>
+                          <input type="text" name="careInstructions" value={formData.careInstructions ?? ''} onChange={handleInputChange} maxLength={300} placeholder="e.g. Dust gently with a soft brush; keep away from water and direct sun" />
+                          <small>Leave any of these blank if you are not sure. They appear on the product page and are sent to Google.</small>
                         </div>
                       </div>
 

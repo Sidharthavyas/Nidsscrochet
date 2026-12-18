@@ -42,6 +42,7 @@ import {
 } from '../../lib/seo';
 import { safeJsonLd } from '../../lib/jsonLd';
 import { extraCollectionsFor } from '../../lib/collectionMembership';
+import { trackViewItem } from '../../lib/analyticsClient';
 import { INTERNATIONAL_ORDER_SENTENCE, merchantReturnPolicySchema } from '../../lib/policy';
 
 const moneyNumber = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
@@ -498,6 +499,20 @@ const handleBuyNow = useCallback(() => {
 }, [addToCart, product, productImages, quantity, router]);
 
 
+  // GA4 view_item with the catalogue ID (same item_id as add_to_cart/purchase).
+  const viewedProductId = product?._id ? String(product._id) : '';
+  useEffect(() => {
+    if (!viewedProductId || !product) return;
+    trackViewItem({
+      productId: viewedProductId,
+      productName: product.name,
+      category: product.category,
+      price: effectivePrice(product),
+    });
+    // Once per product page, not on every re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewedProductId]);
+
   // Unlock scrolling on mount + route changes/unload
   useEffect(() => {
     unlockScroll();
@@ -659,9 +674,8 @@ const handleBuyNow = useCallback(() => {
   // Other collections this piece belongs to (a plushie filed under "Custom"
   // still belongs on /collections/plushies) — see lib/collectionMembership.js.
   const alsoInCollections = extraCollectionsFor(product, categorySlug);
-  const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
+  // No priceValidUntil/validFrom: prices have no real expiry, and Google treats
+  // invented offer dates as inaccurate data (C10, Dec 2026).
 
   // Product-specific Q&A. Written as literal questions people type into Google
   // and ask ChatGPT — this is what gets pulled into AI answers and "People also ask".
@@ -840,7 +854,8 @@ const handleBuyNow = useCallback(() => {
                     url: 'https://www.nidsscrochet.in',
                   },
                   category: crochetPluralTitle,
-                  material: product.material || 'Premium cotton and acrylic yarn',
+                  // Only a material actually recorded for this piece.
+                  ...(product.material ? { material: product.material } : {}),
                   ...(product.dimensions ? { size: product.dimensions } : {}),
                   countryOfOrigin: 'IN',
                   isHandmadeOrHandcrafted: true,
@@ -850,10 +865,6 @@ const handleBuyNow = useCallback(() => {
                     priceCurrency: 'INR',
                     price:
                       String(moneyNumber(effectivePrice(product))),
-                    ...(product.updatedAt || product.createdAt
-                      ? { validFrom: new Date(product.updatedAt || product.createdAt).toISOString() }
-                      : {}),
-                    priceValidUntil,
                     availability:
                       product.stock > 0
                         ? 'https://schema.org/InStock'
@@ -1377,7 +1388,7 @@ const handleBuyNow = useCallback(() => {
               </tr>
               <tr>
                 <th scope="row">Material</th>
-                <td>{product.material || 'Premium cotton and acrylic yarn'}</td>
+                <td>{product.material || 'Cotton or acrylic yarn (message us for the exact yarn used in this piece)'}</td>
               </tr>
               {product.dimensions && (
                 <tr>
@@ -1870,7 +1881,8 @@ export async function getStaticProps({ params }) {
     }
 
     const [reviewsRaw, relatedRaw, storeReviewsRaw] = await Promise.all([
-      Review.find({ productId: product._id }).sort({ createdAt: -1 }).lean(),
+      // Public fields only: the reviewer's account ID must never reach page props.
+      Review.find({ productId: product._id }).select('-clerkUserId').sort({ createdAt: -1 }).lean(),
       Product.find({
         active: true,
         category: product.category,

@@ -571,6 +571,9 @@ export default async function handler(req, res) {
           shipping_charges: shippingCharges,
           cod_available: getFieldValue(fields.cod_available) === 'true',
           madeToOrderDays: normalizeMakingDays(getFieldValue(fields.madeToOrderDays)),
+          dimensions: cleanPlainText(getFieldValue(fields.dimensions), 120),
+          material: cleanPlainText(getFieldValue(fields.material), 160),
+          careInstructions: cleanPlainText(getFieldValue(fields.careInstructions), 300),
           active: true,
         });
 
@@ -637,6 +640,9 @@ export default async function handler(req, res) {
         if (hasField(fields, 'shipping_charges')) updates.shipping_charges = normalizeShipping(getFieldValue(fields.shipping_charges));
         if (hasField(fields, 'cod_available')) updates.cod_available = getFieldValue(fields.cod_available) === 'true';
         if (hasField(fields, 'madeToOrderDays')) updates.madeToOrderDays = normalizeMakingDays(getFieldValue(fields.madeToOrderDays));
+        if (hasField(fields, 'dimensions')) updates.dimensions = cleanPlainText(getFieldValue(fields.dimensions), 120);
+        if (hasField(fields, 'material')) updates.material = cleanPlainText(getFieldValue(fields.material), 160);
+        if (hasField(fields, 'careInstructions')) updates.careInstructions = cleanPlainText(getFieldValue(fields.careInstructions), 300);
         if (hasField(fields, 'active')) updates.active = getFieldValue(fields.active) === 'true';
 
         // Canonicalize legacy money values on every edit. This is what allows an

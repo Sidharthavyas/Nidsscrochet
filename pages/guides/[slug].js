@@ -142,7 +142,15 @@ export default function GuidePage({ guide, products = [], prices = [], shopCards
             </p>
           </header>
 
-          {/* Guide-to-shop strip (Dec 2026: most guide visits ended on the guide). */}
+          {guide.sections.slice(0, 1).map((section) => (
+            <section key={section.h2} className={`${styles.copySection} ${guideStyles.section}`}>
+              <h2>{section.h2}</h2>
+              {section.blocks.map((block, i) => <Block key={i} block={block} />)}
+            </section>
+          ))}
+
+          {/* Answer first, then the shop strip (Dec 2026: most guide visits ended on the
+              guide), then the rest of the article. */}
           {shopCards.length > 0 && (
             <section className={`${styles.copySection} ${guideStyles.section}`} aria-label="Shop handmade crochet">
               <div className={guideStyles.products}>
@@ -161,7 +169,7 @@ export default function GuidePage({ guide, products = [], prices = [], shopCards
             </section>
           )}
 
-          {guide.sections.map((section) => (
+          {guide.sections.slice(1).map((section) => (
             <section key={section.h2} className={`${styles.copySection} ${guideStyles.section}`}>
               <h2>{section.h2}</h2>
               {section.blocks.map((block, i) => <Block key={i} block={block} />)}

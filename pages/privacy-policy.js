@@ -671,8 +671,8 @@ export default function PrivacyPolicy() {
                   </div>
                 )}
                 <div className="pp-card" style={{marginBottom:0}}>
-                  <div className="pp-card-title">MongoDB Atlas — Database</div>
-                  <p>Stores orders, profiles, reviews and catalogue data on encrypted cloud servers. <a href="https://www.mongodb.com/legal/privacy/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>MongoDB Privacy Policy →</a></p>
+                  <div className="pp-card-title">MongoDB Atlas — Database (servers in Mumbai, India; US company)</div>
+                  <p>Stores orders, profiles, reviews, analytics and catalogue data on encrypted cloud servers in AWS Mumbai (ap-south-1). <a href="https://www.mongodb.com/legal/privacy/privacy-policy" target="_blank" rel="noopener noreferrer" style={{color:'#c44070'}}>MongoDB Privacy Policy →</a></p>
                 </div>
                 <div className="pp-card" style={{marginBottom:0}}>
                   <div className="pp-card-title">Google Analytics — only with consent (USA)</div>
@@ -702,7 +702,7 @@ export default function PrivacyPolicy() {
                 <h2>Data Stored Outside India</h2>
               </div>
               <p>
-                Some of our providers store or process data outside India, mainly in <strong>Singapore</strong> (Render&apos;s servers) and the <strong>United States</strong> (Clerk, Resend, Google and possibly MongoDB Atlas), and through Cloudflare&apos;s global network. The DPDP Act allows these transfers except to countries the Government of India restricts; we will stop any transfer that becomes restricted.
+                Some of our providers store or process data outside India, mainly in <strong>Singapore</strong> (Render&apos;s servers) and the <strong>United States</strong> (Clerk, Resend and Google), and through Cloudflare&apos;s global network. Our main database (MongoDB Atlas) is stored in <strong>Mumbai, India</strong>; MongoDB, a US company, may access it from abroad only to operate and support the service. The DPDP Act allows these transfers except to countries the Government of India restricts; we will stop any transfer that becomes restricted.
               </p>
               <p>
                 If you are in the EU or UK, your data is processed in India, where we are based, and in the United States. Where our providers offer the European Commission&apos;s Standard Contractual Clauses or the EU–US / UK–US Data Privacy Framework, we rely on those; otherwise the transfer is necessary to carry out the order you asked us for.

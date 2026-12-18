@@ -18,12 +18,15 @@ import AnalyticsEvent, { EVENT_TYPES } from '../../../models/AnalyticsEvent';
 import AnalyticsDailyCount, { AGGREGATE_METRICS } from '../../../models/AnalyticsDailyCount';
 import Order from '../../../models/Order';
 import {
+  appendSetCookie,
   detectCountry,
   detectRegionAndCity,
   detectDevice,
+  eraseCookieHeader,
   expireAnalyticsCookies,
   istDayKey,
   normaliseSource,
+  readAnalyticsId,
   readCookie,
   resolveAnonymousIdentity,
   SESSION_COOKIE,
@@ -100,12 +103,21 @@ export default async function handler(req, res) {
     });
     if (!allowed) return undefined; // enforceRateLimit already responded
 
-    const consented = body.consent === true;
+    // An analytics id is only ever created by /api/analytics/consent, which
+    // first saves the ConsentRecord (privacy audit P06). Without that cookie
+    // the event is counted anonymously, like a no-consent visit.
+    const consented = body.consent === true && Boolean(readCookie(req, VISITOR_COOKIE));
     const cta = cleanCta(body.cta);
 
     // ---- No consent: anonymous aggregate counter only ---------------------
     if (!consented) {
-      if (readCookie(req, VISITOR_COOKIE) || readCookie(req, SESSION_COOKIE)) expireAnalyticsCookies(res);
+      if (readCookie(req, VISITOR_COOKIE) || readCookie(req, SESSION_COOKIE)) {
+        expireAnalyticsCookies(res);
+        // Keep the id only for the pending erasure (privacy audit P05), so a
+        // withdrawal whose deletion failed can still be completed later.
+        const leftoverId = readAnalyticsId(req);
+        if (leftoverId) appendSetCookie(res, eraseCookieHeader(leftoverId));
+      }
       if (!AGGREGATE_METRICS.includes(type)) return res.status(204).end();
 
       await connectDB();

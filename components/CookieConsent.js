@@ -20,6 +20,8 @@ export default function CookieConsent() {
 
   useEffect(() => {
     if (readConsent() !== null) setOpen(false);
+    // Expired "yes" (lib/consent.js GRANT_MAX_AGE_DAYS): make sure it shows.
+    else document.documentElement.removeAttribute('data-consent');
     const show = () => {
       document.documentElement.removeAttribute('data-consent');
       setOpen(true);

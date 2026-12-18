@@ -15,7 +15,7 @@ import {
 import { openCookieSettings } from "../lib/consent";
 import { INTERNATIONAL_CARD_LINK_LIVE } from "../lib/policy";
 
-const LAST_UPDATED = "11 December 2026";
+const LAST_UPDATED = "18 December 2026";
 const EFFECTIVE_DATE = "11 December 2026";
 
 const sections = [
@@ -532,7 +532,7 @@ export default function PrivacyPolicy() {
                 <div className="pp-card-title">E. Website usage (only with your consent for cookies)</div>
                 <p><strong>If you accept analytics cookies</strong>, <strong>Google Analytics</strong> and our own visit counter record which pages and products you view, approximate location (country, state and city, worked out by our host from your network connection; your IP address itself is not stored), device type, how you first found us and how you arrived this time (for example from Google or ChatGPT), and actions such as adding to cart, starting checkout, purchases and taps on WhatsApp links. Our counter uses a random analytics ID, not your name. We also keep a record of when you accepted or withdrew, and which version of this notice you saw.</p>
                 <p><strong>If you reject analytics cookies, or never choose</strong>, nothing is stored on your device for analytics and no ID is created. We only add 1 to an anonymous daily count for the page or WhatsApp button and your country, which cannot be linked to you or to your other visits. Withdrawing consent later deletes the analytics records stored under your ID. Shopping and messaging us work the same whatever you choose.</p>
-                <p><strong>Browser privacy signals:</strong> if your browser sends <strong>Global Privacy Control</strong> or <strong>Do Not Track</strong> and you have not made a choice, we treat it as &quot;Reject analytics&quot;: no analytics cookies are set and the banner is not shown. You can still change this in Cookie settings.</p>
+                <p><strong>Browser privacy signals:</strong> if your browser sends <strong>Global Privacy Control</strong> or <strong>Do Not Track</strong> and you have not made a choice, we treat it as &quot;Reject analytics&quot;: no analytics cookies are set and the banner is not shown. If you turn on Global Privacy Control after accepting analytics, the newer signal wins and analytics stops. You can still change this in Cookie settings.</p>
               </div>
 
               <div className="pp-card">
@@ -754,16 +754,28 @@ export default function PrivacyPolicy() {
                       <td>Until cleared or checkout completes</td>
                     </tr>
                     <tr>
-                      <td><strong>orderAccess</strong>, <strong>nidss:*</strong> (session storage)</td>
+                      <td><strong>orderAccess</strong> (session storage)</td>
                       <td>Necessary</td>
-                      <td>Let a guest see their own order confirmation; avoid double-counting an order</td>
+                      <td>Let a guest see their own order confirmation</td>
                       <td>Until the tab is closed</td>
                     </tr>
                     <tr>
                       <td><strong>nidss_consent</strong> (local storage)</td>
                       <td>Necessary</td>
-                      <td>Remember your cookie choice</td>
+                      <td>Remember your cookie choice (a &quot;yes&quot; is asked again after 180 days)</td>
                       <td>Until cleared or the policy changes</td>
+                    </tr>
+                    <tr>
+                      <td><strong>nidss_erase_pending</strong> (local storage), <strong>nidss_erase</strong> (cookie)</td>
+                      <td>Necessary</td>
+                      <td>Only if deleting your analytics data after you withdrew consent did not finish: lets us retry the deletion. Used for nothing else</td>
+                      <td>Until the deletion completes (cookie: at most 30 days)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>nidss:ck</strong>, <strong>nidss:oc:*</strong>, <strong>nidss:ga-purchase:*</strong> (session storage)</td>
+                      <td>Analytics — only with consent</td>
+                      <td>Avoid counting the same checkout or order twice</td>
+                      <td>Until the tab is closed</td>
                     </tr>
                     <tr>
                       <td><strong>_ga</strong>, <strong>_ga_*</strong></td>
@@ -835,7 +847,7 @@ export default function PrivacyPolicy() {
                     </tr>
                     <tr>
                       <td>Our own analytics events (with consent)</td>
-                      <td>Deleted automatically after 400 days, or straight away if you withdraw consent</td>
+                      <td>Deleted automatically after 400 days, or straight away if you withdraw consent (retried automatically if that deletion fails)</td>
                       <td>Comparing seasons year on year</td>
                     </tr>
                     <tr>

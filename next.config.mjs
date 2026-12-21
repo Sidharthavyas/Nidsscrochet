@@ -74,12 +74,10 @@ const nextConfig = {
     return [
       // UK country page withdrawn (no EU/UK targeting without a GDPR representative).
       { source: '/international/uk', destination: '/international', permanent: false },
-      {
-        // The price collection moved from ₹500 to ₹800 in Oct 2026.
-        source: '/collections/gifts-under-500',
-        destination: '/collections/gifts-under-800',
-        permanent: true,
-      },
+      // Price-led gift pages retired in Dec 2026 (premium positioning): both
+      // old addresses go to the premium gift hub.
+      { source: '/collections/gifts-under-500', destination: '/gifts', permanent: true },
+      { source: '/collections/gifts-under-800', destination: '/gifts', permanent: true },
       // Addresses people and crawlers guess for a shop (Search Console reported
       // a 404 in Dec 2026). Each goes to the page that answers it.
       ...[
@@ -87,7 +85,8 @@ const nextConfig = {
         ['/products', '/collections'],
         ['/product', '/collections'],
         ['/collections/all', '/collections'],
-        ['/gifts', '/collections/gifts-under-800'],
+        ['/collections/gifts', '/gifts'],
+        ['/gift', '/gifts'],
         ['/about', '/#story'],
         ['/contact', '/shipping-and-returns'],
         ['/blog', '/guides'],

@@ -118,6 +118,7 @@ export default function Navbar() {
         <nav className={styles.nav} aria-label="Main navigation">
           <div className={styles.desktopLinks}>
             <a href={router.pathname === '/' ? '#shop' : '/#shop'}>Shop</a>
+            <Link href="/gifts">Gifts</Link>
             <a href={router.pathname === '/' ? '#custom' : '/#custom'}>Custom orders</a>
             <a href={router.pathname === '/' ? '#story' : '/#story'}>Our story</a>
           </div>
@@ -234,6 +235,7 @@ export default function Navbar() {
               transition={{ duration: 0.2 }}
             >
               <a href={router.pathname === '/' ? '#shop' : '/#shop'} onClick={closeMobileMenu}>Shop</a>
+              <Link href="/gifts" onClick={closeMobileMenu}>Gifts</Link>
               <a href={router.pathname === '/' ? '#custom' : '/#custom'} onClick={closeMobileMenu}>Custom orders</a>
               <a href={router.pathname === '/' ? '#story' : '/#story'} onClick={closeMobileMenu}>Our story</a>
               <Link href="/reviews" onClick={closeMobileMenu}>Customer love</Link>

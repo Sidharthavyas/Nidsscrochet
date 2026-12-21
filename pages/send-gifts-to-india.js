@@ -188,7 +188,7 @@ export default function SendGiftsToIndia() {
             <Link href="/collections/plushies">Crochet plushies</Link>
             <Link href="/collections/keychains">Keychains</Link>
             <Link href="/collections/custom">Custom gifts</Link>
-            <Link href="/collections/gifts-under-800">Gifts under ₹800</Link>
+            <Link href="/gifts">Gifts by person &amp; occasion</Link>
           </div>
         </section>
 

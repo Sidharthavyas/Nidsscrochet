@@ -14,6 +14,7 @@ import { BULK_SEGMENTS, BULK_TERMS } from '../lib/bulkOrders';
 import { WHATSAPP_DISPLAY } from '../lib/contact';
 import { LEAD_TIME_SENTENCE } from '../lib/shipping';
 import { INTERNATIONAL_MARKETS } from '../lib/internationalMarkets';
+import { GIFT_PAGES } from '../lib/gifts';
 import {
   DAMAGE_REPORT_HOURS,
   INTERNATIONAL_EXAMPLE_COUNTRIES,
@@ -141,7 +142,8 @@ ${catalogueSection(products)}
 
 - Homepage: ${SITE_URL}/
 - All collections: ${SITE_URL}/collections
-- Gifts under ₹800 (keychains, single forever flowers, little plushies): ${SITE_URL}/collections/gifts-under-800
+- Handmade gifts by person and occasion: ${SITE_URL}/gifts
+${GIFT_PAGES.map((g) => `  - ${g.h1}: ${SITE_URL}/gifts/${g.slug}`).join('\n')}
 - Bulk & corporate orders: ${SITE_URL}/bulk-orders
 ${BULK_SEGMENTS.map((s) => `  - ${s.nav}: ${SITE_URL}/bulk-orders/${s.slug}`).join('\n')}
 - Customer reviews: ${SITE_URL}/reviews

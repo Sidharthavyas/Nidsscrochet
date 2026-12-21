@@ -3,6 +3,7 @@ import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
 import { slugify } from '../lib/slug';
 import { GUIDES } from '../lib/guides';
+import { GIFT_PAGES } from '../lib/gifts';
 import { BULK_SEGMENTS } from '../lib/bulkOrders';
 import { INTERNATIONAL_MARKETS } from '../lib/internationalMarkets';
 
@@ -22,6 +23,7 @@ const CONTENT_UPDATED = {
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
   terms: '2026-12-14',
   privacy: '2026-12-11',
+  gifts: '2026-12-19',         // premium gift hub + person/occasion pages
   guides: '2026-12-15',        // crosia guide: what is crosia, crosia needle
   international: '2026-12-14',  // trust section, Saudi + Singapore pages, gifts to India
 };
@@ -100,11 +102,19 @@ function generateSitemap(products) {
       priority: '0.9',
     }),
     urlEntry({
-      loc: `${SITE_URL}/collections/gifts-under-800`,
-      lastmod: laterOf(latestProductUpdate, contentDate('collections')),
+      loc: `${SITE_URL}/gifts`,
+      lastmod: laterOf(latestProductUpdate, contentDate('gifts')),
       changefreq: 'weekly',
-      priority: '0.8',
+      priority: '0.9',
     }),
+    ...GIFT_PAGES.map((page) =>
+      urlEntry({
+        loc: `${SITE_URL}/gifts/${page.slug}`,
+        lastmod: laterOf(latestProductUpdate, contentDate('gifts')),
+        changefreq: 'weekly',
+        priority: '0.8',
+      })
+    ),
     urlEntry({
       loc: `${SITE_URL}/bulk-orders`,
       lastmod: laterOf(null, contentDate('bulkOrders')),

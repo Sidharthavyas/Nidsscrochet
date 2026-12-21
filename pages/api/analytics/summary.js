@@ -681,8 +681,8 @@ export default async function handler(req, res) {
     // Top collections: map slug back to a display name
     // Price-based collections are pages, not categories, so name them here.
     const nameBySlug = new Map([
-      ['gifts-under-800', 'Gifts under ₹800'],
-      ['gifts-under-500', 'Gifts under ₹500 (old link)'],
+      ['gifts-under-800', 'Gifts under ₹800 (retired)'],
+      ['gifts-under-500', 'Gifts under ₹500 (retired)'],
     ]);
     for (const name of distinctCategories || []) nameBySlug.set(slugify(name), name);
     for (const cat of categories || []) {

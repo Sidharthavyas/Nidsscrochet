@@ -172,16 +172,10 @@ export default function Home({ initialProducts, initialCategories, initialBanner
       && products.some((product) => product.category === category.name));
   }, [categories, products, realCategories]);
 
-  const under800 = useMemo(() => products.filter((product) => {
-    const price = numericPrice(effectivePrice(product));
-    return price > 0 && price <= 800;
-  }), [products]);
-
   const catalogueProducts = useMemo(() => {
     if (activeCategory === 'all') return products;
-    if (activeCategory === 'under-800') return under800;
     return products.filter((product) => product.category === activeCategory);
-  }, [activeCategory, products, under800]);
+  }, [activeCategory, products]);
 
   // "All pieces": instant search over the catalogue already on the page (same
   // matching as the navbar search: synonyms, prefixes, one-letter typos) plus a
@@ -373,8 +367,8 @@ export default function Home({ initialProducts, initialCategories, initialBanner
   return (
     <>
       <Head>
-        <title>Nidsscrochet | Handmade Crochet Flowers, Plushies & Custom Gifts</title>
-        <meta name="description" content="Shop handmade crochet bouquets, forever flowers, plushies and custom gifts from our Mumbai studio. Delivered across India; international orders on request." />
+        <title>Nidsscrochet | Premium Handmade Crochet Gifts, Forever Flowers & Plushies</title>
+        <meta name="description" content="Premium handmade crochet gifts from our Mumbai studio: forever flower bouquets, plushies and custom pieces for every person and occasion. Delivered across India." />
         <meta name="keywords" content="Nidsscrochet, crochet shop Mumbai, handmade crochet India, crochet bouquet, forever flowers, crochet plushies, custom crochet gifts" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
         <link rel="canonical" href="https://www.nidsscrochet.in/" />
@@ -466,11 +460,11 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               />
             ))}
             <CategoryTile
-              title="Gifts under ₹800"
-              eyebrow="Tiny treasures"
-              image={productImage(under800[0]) || productImage(products[3])}
+              title="Gifts for someone special"
+              eyebrow="By person & occasion"
+              image={productImage(products[3]) || productImage(products[0])}
               className={styles.categoryAccentTile}
-              href="/collections/gifts-under-800"
+              href="/gifts"
             />
           </div>
           {moreCategories.length > 0 && (
@@ -561,7 +555,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           <div className={styles.sectionHeadingRow}>
             <div>
               <p className={styles.sectionKicker}>The whole little world</p>
-              <h2>{activeCategory === 'all' ? 'All pieces.' : activeCategory === 'under-800' ? 'Gifts under ₹800.' : `${cleanCategoryName(activeCategory)}.`}</h2>
+              <h2>{activeCategory === 'all' ? 'All pieces.' : `${cleanCategoryName(activeCategory)}.`}</h2>
             </div>
             {activeCategory !== 'all' && <button type="button" className={styles.textLink} onClick={() => setActiveCategory('all')}>View everything <ArrowRight size={15} /></button>}
           </div>
@@ -599,9 +593,6 @@ export default function Home({ initialProducts, initialCategories, initialBanner
                     {cleanCategoryName(category.name)}
                   </button>
                 ))}
-              {under800.length > 0 && (
-                <button type="button" className={styles.catalogueChip} data-active={activeCategory === 'under-800'} onClick={() => setActiveCategory('under-800')}>Under ₹800</button>
-              )}
             </div>
           </div>
 

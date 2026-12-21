@@ -42,6 +42,7 @@ import {
 } from '../../lib/seo';
 import { safeJsonLd } from '../../lib/jsonLd';
 import { extraCollectionsFor } from '../../lib/collectionMembership';
+import { giftPagesForProduct } from '../../lib/gifts';
 import { trackViewItem } from '../../lib/analyticsClient';
 import { INTERNATIONAL_ORDER_SENTENCE, merchantReturnPolicySchema } from '../../lib/policy';
 
@@ -645,7 +646,7 @@ const handleBuyNow = useCallback(() => {
     // fixed tail (price, where it is made, delivery) so that part is never cut
     // at ~158 characters. "International orders on request" invites leads
     // without promising every country.
-    const tail = `${formatMoney(effectivePrice(product))} · Handmade gift · Pan-India delivery from ${CITY}; international orders on request.`;
+    const tail = `${formatMoney(effectivePrice(product))} · Premium handmade gift · Pan-India delivery from ${CITY}; international orders on request.`;
     const room = 158 - tail.length - 1;
     let blurb = shortDescription.replace(/…$/, '');
     if (blurb.length > room) {
@@ -674,6 +675,9 @@ const handleBuyNow = useCallback(() => {
   // Other collections this piece belongs to (a plushie filed under "Custom"
   // still belongs on /collections/plushies) — see lib/collectionMembership.js.
   const alsoInCollections = extraCollectionsFor(product, categorySlug);
+  // Gift pages this piece is listed on (lib/gifts.js), for the "Perfect gift
+  // for" line: links product pages into the premium gift pages.
+  const giftPages = giftPagesForProduct(product);
   // No priceValidUntil/validFrom: prices have no real expiry, and Google treats
   // invented offer dates as inaccurate data (C10, Dec 2026).
 
@@ -1326,6 +1330,19 @@ const handleBuyNow = useCallback(() => {
                     </span>
                   ))}
                 </p>
+                {giftPages.length > 0 && (
+                  <p className={styles.customHelpLink} style={{ display: 'block' }}>
+                    Perfect gift for:{' '}
+                    {giftPages.map((page, index) => (
+                      <span key={page.slug}>
+                        {index > 0 && ' · '}
+                        <Link href={`/gifts/${page.slug}`} data-cta="product_gift_link">
+                          {page.nav.replace(/^for your /i, '').replace(/^./, (c) => c.toUpperCase())}
+                        </Link>
+                      </span>
+                    ))}
+                  </p>
+                )}
               </div>
 
               {/* Secondary product actions */}

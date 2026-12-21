@@ -553,3 +553,23 @@
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 0.01ms; }
 }
+
+.ageConfirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 16px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink, inherit);
+  cursor: pointer;
+}
+
+.ageConfirm input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--rose-deep);
+  cursor: pointer;
+}

@@ -1058,7 +1058,7 @@ export default function PrivacyPolicy() {
                 <h2>Children&apos;s Privacy</h2>
               </div>
               <p>
-                Our website is not directed at anyone under <strong>18</strong>. We do not knowingly collect personal data from children; orders for a child must be placed by a parent or guardian. If you believe a child has given us personal data, contact our Grievance Officer and we will delete it.
+                Our website is not directed at anyone under <strong>18</strong>. We do not knowingly collect personal data from children; orders for a child must be placed by a parent or guardian. Every order requires the buyer to confirm they are 18 or older, and we keep a record of that confirmation with the order. If you believe a child has given us personal data, contact our Grievance Officer and we will delete it.
               </p>
             </section>
 

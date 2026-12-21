@@ -61,6 +61,9 @@ export default async function handler(req, res) {
   try {
     await connectDB();
     const { items, customer, couponCode } = req.body || {};
+    if (req.body?.ageConfirmed !== true) {
+      return res.status(400).json({ error: 'Please confirm you are 18 or older to place an order.' });
+    }
     const access = resolveCheckoutAccess(req);
 
     if (access.checkoutHash) {
@@ -186,6 +189,7 @@ export default async function handler(req, res) {
       paymentStatus: 'pending',
       paymentMethod: 'online',
       paymentVerified: false,
+      ageConfirmed: true,
       isGuest,
       expiresAt: new Date(Date.now() + 30 * 60 * 1000),
       shippingCharges: serverShipping,

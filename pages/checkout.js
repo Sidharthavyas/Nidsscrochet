@@ -47,6 +47,7 @@ export default function Checkout() {
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('online');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   // Guest-specific fields (used when not signed in)
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
@@ -159,6 +160,7 @@ export default function Checkout() {
           items,
           couponCode: appliedCoupon?.code || null,
           customer: getCustomerDetails(),
+          ageConfirmed,
         }),
       });
 
@@ -200,6 +202,7 @@ export default function Checkout() {
           items,
           couponCode: appliedCoupon?.code || null,
           customer: getCustomerDetails(),
+          ageConfirmed,
         }),
       });
 
@@ -334,6 +337,10 @@ export default function Checkout() {
     }
     if (!phone.trim() || phone.replace(/\D/g, '').length < 10) {
       setError('Please enter a valid 10-digit phone number');
+      return;
+    }
+    if (!ageConfirmed) {
+      setError('Please confirm you are 18 or older. If the gift is for a child, a parent or guardian can place the order.');
       return;
     }
 
@@ -601,6 +608,17 @@ export default function Checkout() {
 
                 <div className={styles.summaryDivider} />
                 <div className={styles.totalRow}><span>Total payable</span><strong>₹{grandTotal.toFixed(2)}</strong></div>
+
+                {/* Age declaration (DPDP Act s.9: no personal data from under-18s
+                    without parental consent). Enforced again by the order APIs. */}
+                <label className={styles.ageConfirm}>
+                  <input
+                    type="checkbox"
+                    checked={ageConfirmed}
+                    onChange={(e) => setAgeConfirmed(e.target.checked)}
+                  />
+                  <span>I confirm I am 18 or older. Ordering for a child? A parent or guardian should place the order.</span>
+                </label>
 
                 {/* Privacy notice shown before the order is placed (DPDP / GDPR
                     notice; Consumer Protection E-Commerce Rules terms). */}

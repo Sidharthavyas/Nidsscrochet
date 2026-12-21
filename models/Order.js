@@ -103,6 +103,8 @@ const OrderSchema = new mongoose.Schema({
   // Explicitly marked by the admin (never inferred from the amount). Test
   // orders stay in the ledger but are excluded from revenue, order counts and
   // conversion. Every toggle is written to the AuditLog.
+  // Buyer ticked "I confirm I am 18 or older" at checkout (DPDP Act s.9).
+  ageConfirmed: { type: Boolean, default: false },
   isTest: { type: Boolean, default: false, index: true },
   testMarkedAt: { type: Date, default: null },
   testMarkedBy: { type: String, default: null, maxlength: 128 },

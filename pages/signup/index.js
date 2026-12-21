@@ -197,6 +197,10 @@ export default function Signup() {
               fallbackRedirectUrl={redirectPath}
               forceRedirectUrl={redirectPath === '/checkout' ? '/checkout' : undefined}
             />
+            {/* Age declaration (DPDP Act s.9). Orders also need the 18+ tick at checkout. */}
+            <p style={{ color: 'var(--text-gray)', fontSize: '0.78rem', lineHeight: 1.5, textAlign: 'center', marginTop: '0.9rem' }}>
+              By creating an account you confirm you are 18 or older. Under 18? Ask a parent or guardian to order for you.
+            </p>
           </div>
         </main>
       </div>

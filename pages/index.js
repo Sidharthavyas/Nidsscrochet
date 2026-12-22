@@ -439,7 +439,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             <p className={styles.heroDescription}>
               Tell us who it is for. You talk directly to the studio, we design the piece with you, and an artist makes it by hand.
             </p>
-            <div className={styles.heroActions}>
+            <div className={styles.heroActions} data-hero-actions>
               <Link href={COMMISSION_PATH} className={styles.primaryButton} data-cta="homepage_hero_commission">Commission a piece</Link>
               <Link href="/gifts" className={styles.secondaryButton} data-cta="homepage_hero_gifts">Find a gift</Link>
             </div>

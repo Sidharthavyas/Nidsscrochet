@@ -35,6 +35,22 @@ export default function WhatsAppFloat() {
   const router = useRouter();
   const path = router.asPath.split('?')[0].split('#')[0];
   const [productName, setProductName] = useState('');
+  // On phones it would sit on top of the homepage's own buttons, so there it
+  // appears once they have scrolled away (CSS: data-waiting).
+  const [waiting, setWaiting] = useState(path === '/');
+
+  useEffect(() => {
+    const actions = path === '/' ? document.querySelector('[data-hero-actions]') : null;
+    if (!actions || !('IntersectionObserver' in window)) {
+      setWaiting(false);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setWaiting(entry.isIntersecting || entry.boundingClientRect.top > 0);
+    });
+    observer.observe(actions);
+    return () => observer.disconnect();
+  }, [path]);
 
   // On product pages, mention the piece being viewed so we know what the
   // enquiry is about without asking.
@@ -66,6 +82,7 @@ export default function WhatsAppFloat() {
       rel="noopener noreferrer"
       className={styles.float}
       // Product pages have their own order bar on phones.
+      data-waiting={waiting || undefined}
       data-product={path.startsWith('/product/') || undefined}
       aria-label="Message the studio on WhatsApp"
     >

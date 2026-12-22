@@ -265,12 +265,14 @@
 }
 
 @media (max-width: 800px) {
-  .hero { width:min(100% - 34px,660px); grid-template-columns:1fr; padding:0 0 50px; gap:26px; }
-  /* Phones: the work itself is the first thing on screen. */
+  /* Phones: the headline, then the piece framed like a picture on the crochet, then the details. */
+  .hero { display:flex; flex-direction:column; align-items:stretch; width:min(100% - 34px,660px); padding:28px 0 48px; gap:0; }
+  .heroCopy { display:contents; }
+  .heroDescription, .heroActions { order:2; }
   .heroBand::before { background: linear-gradient(rgba(243,226,221,.66), rgba(243,226,221,.66)), url('/brand/crochet-texture-small.webp') center top / 620px; }
-  .heroVisual { order:-1; min-height:0; aspect-ratio:1/.86; margin:0 -17px; }
-  .heroImageWrap { border-radius:0; }
-  .heroCopy { text-align:left; }
+  .heroVisual { order:1; min-height:0; aspect-ratio:1/.72; margin-top:24px; }
+  .heroImageWrap { border-radius:14px; box-shadow:0 14px 30px rgba(59,23,37,.14); }
+  .heroCaption { left:12px; bottom:12px; padding:7px 12px; font-size:.75rem; }
   .hero h1 { font-size:clamp(2.1rem,8.6vw,3.2rem); }
   .section { width:calc(100% - 34px); padding:58px 0; }
   .sectionHeadingRow { align-items:flex-start; flex-direction:column; gap:18px; }
@@ -296,12 +298,11 @@
   .emptyState { padding:34px 20px; }
   .saleBanner { width:calc(100% - 24px); font-size:.66rem; }
   .hero { width:calc(100% - 28px); }
-  .heroVisual { margin:0 -14px; }
   .eyebrow { margin-bottom:10px; }
-  .heroDescription { margin-top:14px; font-size:.96rem; line-height:1.6; }
-  .heroActions { margin-top:20px; }
-  .heroActions { align-items:stretch; flex-direction:column; }
+  .heroDescription { margin-top:20px; text-wrap:pretty; font-size:.96rem; line-height:1.6; }
   .primaryButton,.secondaryButton { width:100%; }
+  .heroActions { margin-top:18px; gap:10px; }
+  .heroActions > a { flex:1 1 auto; width:auto; padding:0 16px; white-space:nowrap; }
   .section { width:calc(100% - 28px); padding:50px 0; }
   .giftSection { padding-top:0; gap:28px; }
   .giftLinks { display:grid; grid-template-columns:1fr 1fr; column-gap:16px; }

@@ -23,7 +23,8 @@
 .label { white-space: nowrap; }
 
 @media (max-width: 760px) {
-  .float[data-product] { display: none; }
+  .float[data-product],
+  .float[data-waiting] { display: none; }
 }
 @media (max-width: 480px) {
   /* Icon only: the full label covered page buttons on small screens. */

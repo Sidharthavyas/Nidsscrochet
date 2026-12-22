@@ -106,3 +106,23 @@ test('works at 200% zoom size (640px) and on a small 320px phone', async ({ page
     }
   }
 });
+
+test('phone homepage: headline first, framed photo, nothing over the buttons', async ({ page }) => {
+  test.skip(!isPhone(page), 'phones only');
+  await page.goto('/');
+  await rejectCookies(page);
+  const box = (locator) => locator.boundingBox();
+  const main = page.locator('main');
+  const heading = await box(main.locator('h1'));
+  const photo = await box(main.locator('section').first().locator('img'));
+  const commission = await box(main.getByRole('link', { name: 'Commission a piece' }).first());
+  const gift = await box(main.getByRole('link', { name: 'Find a gift' }).first());
+  expect(heading.y).toBeLessThan(photo.y);
+  expect(photo.x).toBeGreaterThan(8);
+  expect(photo.y).toBeLessThan(commission.y);
+  expect(Math.abs(commission.y - gift.y)).toBeLessThan(2); // one row
+  const float = page.locator('[data-cta="floating_button"]');
+  await expect(float).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await expect(float).toBeVisible();
+});

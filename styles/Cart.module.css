@@ -131,7 +131,7 @@
 .itemImageWrap:hover img { transform: scale(1.035); }
 
 .itemInfo { min-width: 0; }
-.itemEyebrow { display: block; margin-bottom: 6px; color: var(--rose); font-size: 0.58rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.itemEyebrow { display: block; margin-bottom: 6px; color: var(--rose); font-size: 0.66rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
 .itemName {
   display: block;
   overflow: hidden;
@@ -160,7 +160,7 @@
 .qtyValue { text-align: center; font-size: 0.74rem; font-weight: 800; }
 
 .itemSubtotal { min-width: 82px; text-align: right; }
-.itemSubtotal span { display: block; margin-bottom: 3px; color: var(--muted); font-size: 0.57rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.itemSubtotal span { display: block; margin-bottom: 3px; color: var(--muted); font-size: 0.66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .itemSubtotal strong { font-size: 0.84rem; }
 
 .removeBtn {
@@ -264,7 +264,7 @@
 .summaryPerks > div { display: flex; align-items: center; gap: 10px; color: var(--rose-deep); }
 .summaryPerks > div > span { display: flex; flex-direction: column; }
 .summaryPerks strong { color: var(--ink); font-size: .68rem; }
-.summaryPerks small { color: var(--muted); font-size: .59rem; }
+.summaryPerks small { color: var(--muted); font-size: .7rem; }
 .summaryPerks small a { color: var(--rose-deep); font-weight: 600; text-decoration: underline; }
 
 .emptyCart {

@@ -19,6 +19,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import styles from '../styles/Checkout.module.css';
+import { INDIAN_STATES, formatIndianAddress, isValidPincode, splitIndianAddress } from '../lib/address';
+import { whatsappUrl } from '../lib/contact';
 
 // Helper: wait for the Razorpay SDK, which is loaded only on this page (see the
 // <Script> below) so the rest of the site doesn't download it.
@@ -41,11 +43,25 @@ export default function Checkout() {
   const { isLoaded, isSignedIn, user } = useUser();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [address, setAddress] = useState('');
+  const [addressLine, setAddressLine] = useState('');
+  const [city, setCity] = useState('');
+  const [stateName, setStateName] = useState('');
+  const [pincode, setPincode] = useState('');
+  const address = formatIndianAddress({ addressLine, city, state: stateName, pincode });
   const [countryCode, setCountryCode] = useState('+91');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState('');
+  const [error, setErrorMessage] = useState('');
+  // Which field the message is about ('' = the order itself, shown by the button).
+  const [errorField, setErrorField] = useState('');
+  const setError = (message, field = '') => {
+    setErrorMessage(message);
+    setErrorField(field);
+    if (!field) return;
+    const input = document.getElementById(field);
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: 'center' });
+  };
   const [paymentMethod, setPaymentMethod] = useState('online');
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   // Guest-specific fields (used when not signed in)
@@ -81,7 +97,13 @@ export default function Checkout() {
             const digits = p.phone.replace(/^\+\d+\s*/, '');
             setPhone(digits);
           }
-          if (p.address && !address) setAddress(p.address);
+          if (p.address && !addressLine) {
+            const saved = splitIndianAddress(p.address);
+            setAddressLine(saved.addressLine);
+            setCity(saved.city);
+            setStateName(saved.state);
+            setPincode(saved.pincode);
+          }
         }
       })
       .catch(() => {/* silently fail */})
@@ -127,7 +149,11 @@ export default function Checkout() {
       ? (user?.emailAddresses?.[0]?.emailAddress || guestEmail.trim())
       : guestEmail.trim(),
     phone: `${countryCode} ${phone.trim()}`,
-    address: address.trim(),
+    address,
+    addressLine1: addressLine.trim(),
+    city: city.trim(),
+    state: stateName,
+    pincode,
     notes: notes.trim(),
   });
 
@@ -266,7 +292,7 @@ export default function Checkout() {
           contact: phone.trim(),
         },
         notes: {
-          shipping_address: address.trim(),
+          shipping_address: address,
           order_notes: notes.trim(),
         },
         theme: { color: '#b93561' },
@@ -326,17 +352,17 @@ export default function Checkout() {
     if (submissionInFlightRef.current) return;
 
     if (!isSignedIn) {
-      if (!guestName.trim()) { setError('Please enter your name'); return; }
+      if (!guestName.trim()) { setError('Please enter your name', 'guestName'); return; }
       if (!guestEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
-        setError('Please enter a valid email address'); return;
+        setError('Please enter a valid email address', 'guestEmail'); return;
       }
     }
-    if (!address.trim()) {
-      setError('Please enter your delivery address');
-      return;
-    }
+    if (!addressLine.trim()) { setError('Please enter your house, building and street', 'deliveryAddress'); return; }
+    if (!isValidPincode(pincode)) { setError('Please enter a valid 6-digit PIN code', 'pincode'); return; }
+    if (!city.trim()) { setError('Please enter your city', 'city'); return; }
+    if (!stateName) { setError('Please choose your state', 'state'); return; }
     if (!phone.trim() || phone.replace(/\D/g, '').length < 10) {
-      setError('Please enter a valid 10-digit phone number');
+      setError('Please enter a valid 10-digit phone number', 'phone');
       return;
     }
     if (!ageConfirmed) {
@@ -349,6 +375,12 @@ export default function Checkout() {
     if (paymentMethod === 'cod') await handleCODOrder();
     else await handleOnlinePayment();
   };
+
+  const invalid = (field) => (error && errorField === field
+    ? { 'aria-invalid': true, 'aria-describedby': `${field}-error` }
+    : {});
+  const fieldError = (field) => error && errorField === field
+    && <p id={`${field}-error`} className={styles.fieldError} role="alert">{error}</p>;
 
   // Loading state only
 
@@ -407,8 +439,6 @@ export default function Checkout() {
             </p>
           </div>
 
-          {error && <div className={styles.errorBanner} role="alert">{error}</div>}
-
           <div className={styles.checkoutGrid}>
             <div className={styles.mainColumn}>
               <section className={styles.card}>
@@ -436,6 +466,7 @@ export default function Checkout() {
                         <label htmlFor="guestName">Full name *</label>
                         <input
                           id="guestName"
+                          {...invalid('guestName')}
                           type="text"
                           placeholder="Your full name"
                           value={guestName}
@@ -443,11 +474,13 @@ export default function Checkout() {
                           maxLength={200}
                           autoComplete="name"
                         />
+                    {fieldError('guestName')}
                       </div>
                       <div className={styles.field}>
                         <label htmlFor="guestEmail">Email address *</label>
                         <input
                           id="guestEmail"
+                          {...invalid('guestEmail')}
                           type="email"
                           placeholder="you@example.com"
                           value={guestEmail}
@@ -455,6 +488,7 @@ export default function Checkout() {
                           maxLength={320}
                           autoComplete="email"
                         />
+                    {fieldError('guestEmail')}
                         <p className={styles.fieldHint}>Your confirmation and Order ID will be sent here.</p>
                       </div>
                     </div>
@@ -504,15 +538,57 @@ export default function Checkout() {
 
                 <div className={styles.fieldGrid}>
                   <div className={styles.fieldFull}>
-                    <label htmlFor="deliveryAddress">Delivery address *</label>
+                    <label htmlFor="deliveryAddress">House, building, street and landmark *</label>
                     <textarea
                       id="deliveryAddress"
-                      rows={4}
-                      placeholder="House or flat, street, landmark, city, state and PIN code"
-                      value={address}
-                      onChange={(event) => setAddress(event.target.value)}
+                      {...invalid('deliveryAddress')}
+                      rows={3}
+                      placeholder="Flat 12, Rose Apartments, MG Road, near the park"
+                      value={addressLine}
+                      onChange={(event) => setAddressLine(event.target.value)}
+                      maxLength={500}
                       autoComplete="street-address"
                     />
+                    {fieldError('deliveryAddress')}
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="pincode">PIN code *</label>
+                    <input
+                      id="pincode"
+                      {...invalid('pincode')}
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="400001"
+                      value={pincode}
+                      onChange={(event) => setPincode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                      autoComplete="postal-code"
+                    />
+                    {fieldError('pincode')}
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="city">City *</label>
+                    <input
+                      id="city"
+                      {...invalid('city')}
+                      type="text"
+                      value={city}
+                      onChange={(event) => setCity(event.target.value)}
+                      maxLength={100}
+                      autoComplete="address-level2"
+                    />
+                    {fieldError('city')}
+                  </div>
+                  <div className={styles.fieldFull}>
+                    <label htmlFor="state">State *</label>
+                    <select id="state" {...invalid('state')} value={stateName} onChange={(event) => setStateName(event.target.value)} autoComplete="address-level1">
+                      <option value="">Choose your state</option>
+                      {INDIAN_STATES.map((name) => <option key={name}>{name}</option>)}
+                    </select>
+                    {fieldError('state')}
+                    <p className={styles.fieldHint}>
+                      Online orders are delivered within India. Sending it abroad?{' '}
+                      <a href={whatsappUrl("Hi Nidsscrochet! I'd like a piece delivered outside India.")} data-cta="checkout_abroad" target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
+                    </p>
                   </div>
                   <div className={styles.fieldFull}>
                     <label htmlFor="phone">Phone number *</label>
@@ -527,6 +603,7 @@ export default function Checkout() {
                       </select>
                       <input
                         id="phone"
+                        {...invalid('phone')}
                         type="tel"
                         placeholder="Mobile number"
                         value={phone}
@@ -535,6 +612,7 @@ export default function Checkout() {
                         autoComplete="tel"
                       />
                     </div>
+                    {fieldError('phone')}
                   </div>
                   <div className={styles.fieldFull}>
                     <label htmlFor="notes">Order notes <span>(optional)</span></label>
@@ -630,6 +708,8 @@ export default function Checkout() {
                   read our <Link href="/privacy-policy">Privacy Policy</Link>.
                 </p>
 
+                {error && !errorField && <div className={styles.errorBanner} role="alert">{error}</div>}
+
                 <button type="button" onClick={handleProceedToPayment} disabled={loading} className={styles.primaryButton}>
                   {loading ? (
                     <><span className={styles.spinner} /> Processing order…</>
@@ -639,6 +719,10 @@ export default function Checkout() {
                     <><Lock size={17} /> Pay securely · ₹{grandTotal.toFixed(2)}</>
                   )}
                 </button>
+                <p className={styles.helpLine}>
+                  Questions before you pay?{' '}
+                  <a href={whatsappUrl("Hi Nidsscrochet! I'm at checkout and have a question.")} data-cta="checkout_help" target="_blank" rel="noopener noreferrer">Message the studio</a>
+                </p>
 
                 <p className={styles.secureNote}>
                   <ShieldCheck size={14} /> {paymentMethod === 'cod' ? 'You pay only when the order arrives.' : 'Payment details are handled securely by Razorpay.'}

@@ -193,6 +193,8 @@
 
 .page .smallNote a {
   color: var(--rose);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---------- sections ---------- */

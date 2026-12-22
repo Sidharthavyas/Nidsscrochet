@@ -76,11 +76,19 @@ const cartReducer = (state, action) => {
         items: []
       };
 
-    case 'LOAD_CART':
-      return {
-        ...state,
-        items: (action.payload || []).map(normalizeItem)
-      };
+    case 'LOAD_CART': {
+      const loaded = (action.payload || []).map(normalizeItem);
+      if (!action.keepAdded) return { ...state, items: loaded };
+      // Pieces added while the saved bag was still loading: add them to it
+      // instead of letting the saved bag wipe them out.
+      const merged = [...loaded];
+      state.items.forEach((added) => {
+        const at = merged.findIndex((item) => item.id === added.id);
+        if (at === -1) merged.push(added);
+        else merged[at] = { ...merged[at], quantity: Math.min(merged[at].quantity + added.quantity, 99) };
+      });
+      return { ...state, items: merged };
+    }
 
     // Refresh prices/shipping from fresh API data without triggering a "user mutation"
     case 'REFRESH_ITEMS':
@@ -115,6 +123,7 @@ export const CartProvider = ({ children }) => {
   const [state, dispatch] = useReducer(cartReducer, { items: [] });
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [isHydrated, setIsHydrated] = useState(false);
+  const hydratedOnceRef = useRef(false);
   const { isSignedIn, userId, isLoaded } = useAuth();
   
   // Use ref to track latest state for backend sync
@@ -266,7 +275,8 @@ export const CartProvider = ({ children }) => {
 
         const refreshedItems = await refreshItemsFromAPI(loadedItems);
         if (cancelled) return;
-        dispatch({ type: 'LOAD_CART', payload: refreshedItems });
+        dispatch({ type: 'LOAD_CART', payload: refreshedItems, keepAdded: !hydratedOnceRef.current });
+        hydratedOnceRef.current = true;
 
         // Persist refreshed product-controlled fields for signed-in users so the
         // next session also starts with current prices/shipping.

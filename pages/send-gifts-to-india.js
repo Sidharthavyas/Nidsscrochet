@@ -167,7 +167,7 @@ export default function SendGiftsToIndia() {
             <li><strong>Message us on WhatsApp</strong> with the piece, the delivery address in India and the date you have in mind.</li>
             <li><strong>Get your quote.</strong> We confirm the price, delivery charge and dates before you pay.</li>
             <li><strong>Pay from abroad.</strong> {INTERNATIONAL_PAYMENT_SENTENCE}</li>
-            <li><strong>We make and deliver it.</strong> Your gift is crocheted by hand in {CITY}, packed and sent by courier, and we share the tracking with you.</li>
+            <li><strong>We make and deliver it.</strong> Your gift is crocheted by hand in India, packed and sent by courier, and we share the tracking with you.</li>
           </ol>
         </section>
 

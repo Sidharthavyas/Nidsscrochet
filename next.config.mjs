@@ -78,6 +78,9 @@ const nextConfig = {
       // old addresses go to the premium gift hub.
       { source: '/collections/gifts-under-500', destination: '/gifts', permanent: true },
       { source: '/collections/gifts-under-800', destination: '/gifts', permanent: true },
+      // Same bouquet as the other listing, hidden Dec 2026. Temporary (not 308) in
+      // case it is shown again; remove this line if it is.
+      { source: '/product/handmade-crochet-daisy-bouquet-5-flowers', destination: '/product/handmade-crochet-daisy-forever-flower', permanent: false },
       // Addresses people and crawlers guess for a shop (Search Console reported
       // a 404 in Dec 2026). Each goes to the page that answers it.
       ...[

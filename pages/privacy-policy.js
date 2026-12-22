@@ -15,7 +15,7 @@ import {
 import { openCookieSettings } from "../lib/consent";
 import { INTERNATIONAL_CARD_LINK_LIVE } from "../lib/policy";
 
-const LAST_UPDATED = "18 December 2026";
+const LAST_UPDATED = "22 December 2026";
 const EFFECTIVE_DATE = "11 December 2026";
 
 const sections = [
@@ -273,7 +273,7 @@ export default function PrivacyPolicy() {
         }
         .pp-section p:last-child { margin-bottom: 0; }
         .pp-section strong { color: var(--pp-ink); }
-        .pp-section a { color: var(--pp-rose); }
+        .pp-section a { color: var(--pp-rose); text-decoration: underline; text-underline-offset: 3px; }
 
         /* ── CARDS ── */
         .pp-card {
@@ -531,7 +531,7 @@ export default function PrivacyPolicy() {
               <div className="pp-card">
                 <div className="pp-card-title">E. Website usage (only with your consent for cookies)</div>
                 <p><strong>If you accept analytics cookies</strong>, <strong>Google Analytics</strong> and our own visit counter record which pages and products you view, approximate location (country, state and city, worked out by our host from your network connection; your IP address itself is not stored), device type, how you first found us and how you arrived this time (for example from Google or ChatGPT), and actions such as adding to cart, starting checkout, purchases and taps on WhatsApp links. Our counter uses a random analytics ID, not your name. We also keep a record of when you accepted or withdrew, and which version of this notice you saw.</p>
-                <p><strong>If you reject analytics cookies, or never choose</strong>, nothing is stored on your device for analytics and no ID is created. We only add 1 to an anonymous daily count for the page or WhatsApp button and your country, which cannot be linked to you or to your other visits. Withdrawing consent later deletes the analytics records stored under your ID. Shopping and messaging us work the same whatever you choose.</p>
+                <p><strong>If you reject analytics cookies, or never choose</strong>, nothing is stored on your device for analytics and no ID is created. We only add 1 to an anonymous daily count for the page, contact button or shopping step (adding to bag, starting checkout) and your country, which cannot be linked to you or to your other visits. Withdrawing consent later deletes the analytics records stored under your ID. Shopping and messaging us work the same whatever you choose.</p>
                 <p><strong>Browser privacy signals:</strong> if your browser sends <strong>Global Privacy Control</strong> or <strong>Do Not Track</strong> and you have not made a choice, we treat it as &quot;Reject analytics&quot;: no analytics cookies are set and the banner is not shown. If you turn on Global Privacy Control after accepting analytics, the newer signal wins and analytics stops. You can still change this in Cookie settings.</p>
               </div>
 
@@ -551,7 +551,7 @@ export default function PrivacyPolicy() {
                 <h2>How We Use Your Information</h2>
               </div>
 
-              <div className="pp-table-wrap">
+              <div className="pp-table-wrap" role="region" aria-label="Table" tabIndex={0}>
                 <table className="pp-table">
                   <thead>
                     <tr>
@@ -730,7 +730,7 @@ export default function PrivacyPolicy() {
                 </button>
               </p>
 
-              <div className="pp-table-wrap">
+              <div className="pp-table-wrap" role="region" aria-label="Table" tabIndex={0}>
                 <table className="pp-table">
                   <thead>
                     <tr>
@@ -820,7 +820,7 @@ export default function PrivacyPolicy() {
                 <h2>How Long We Keep Data</h2>
               </div>
 
-              <div className="pp-table-wrap">
+              <div className="pp-table-wrap" role="region" aria-label="Table" tabIndex={0}>
                 <table className="pp-table">
                   <thead>
                     <tr>
@@ -851,7 +851,7 @@ export default function PrivacyPolicy() {
                       <td>Comparing seasons year on year</td>
                     </tr>
                     <tr>
-                      <td>Anonymous daily page and button counts</td>
+                      <td>Anonymous daily page, button and shopping-step counts</td>
                       <td>Kept; they contain no personal data</td>
                       <td>Long-term trends</td>
                     </tr>
@@ -982,7 +982,7 @@ export default function PrivacyPolicy() {
               <p>
                 We are a small studio in India that ships to customers in other countries. Wherever you live, the rights in this policy apply to you, we never sell or rent your data, we do not share it for advertising, and we send no marketing emails or messages without your opt-in. Where the privacy law of your country applies to us, you can also complain to its regulator:
               </p>
-              <div className="pp-table-wrap">
+              <div className="pp-table-wrap" role="region" aria-label="Table" tabIndex={0}>
                 <table className="pp-table">
                   <thead>
                     <tr>

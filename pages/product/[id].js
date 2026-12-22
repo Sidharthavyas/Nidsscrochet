@@ -12,15 +12,8 @@ import { useToast } from '@/components/Toast';
 import { useAuth, useUser, SignedIn, SignedOut, SignInButton } from '@clerk/nextjs';
 import Navbar from '@/components/Navbar';
 import {
-  ShoppingCart,
   Plus,
   Minus,
-  Truck,
-  CreditCard,
-  ArrowRight,
-  Scissors,
-  Star,
-  Gift,
   MessageCircle,
 } from 'lucide-react';
 
@@ -32,7 +25,8 @@ import TestimonialCard from '@/components/TestimonialCard';
 import { toPublicTestimonial } from '../../lib/testimonials';
 import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
 import { PHONE_HREF, WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
-import { leadTimeFor, SHIPPING_RATES_SENTENCE, tierShippingFor } from '../../lib/shipping';
+import { leadTimeFor, shippingForProduct, SHIPPING_RATES_SENTENCE, tierShippingFor } from '../../lib/shipping';
+import { commissionPathFor } from '../../lib/commission';
 import {
   CITY,
   crochetPhrase,
@@ -443,6 +437,19 @@ export default function ProductPage({
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const reviewSectionRef = useRef(null);
 
+  const orderActionsRef = useRef(null);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  useEffect(() => {
+    const node = orderActionsRef.current;
+    if (!node) return undefined;
+    // Only after the buttons have scrolled off the top, not before they appear.
+    const observer = new IntersectionObserver(([entry]) => {
+      setShowStickyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [product?._id]);
+
   const productImages = useMemo(() => {
     if (!product) return [];
     return product.images && product.images.length > 0
@@ -687,7 +694,7 @@ const handleBuyNow = useCallback(() => {
   const productFaqs = [
     {
       q: `Is the ${product.name} handmade?`,
-      a: `Yes. Every ${product.name} is crocheted by hand by our artisans in Mumbai, India. No machines and no mass production are involved, so small variations between pieces are normal and part of the character.`,
+      a: `Yes. Every ${product.name} is crocheted by hand by our artists in Mumbai and across India. No machines and no mass production are involved, so small variations between pieces are normal and part of the character.`,
     },
     {
       q: `How much does the ${product.name} cost?`,
@@ -723,7 +730,12 @@ const handleBuyNow = useCallback(() => {
         }]
       : []),
   ];
-  const whatsappCustomUrl = whatsappUrl(`Hi Nidsscrochet! I'm interested in customizing ${product.name}. Can we discuss colours or a variation?`);
+  const available = product.stock > 0;
+  const shippingCharge = shippingForProduct(product, moneyNumber(effectivePrice(product)));
+  // The link lets the studio see exactly which piece the message is about.
+  const whatsappCommissionUrl = whatsappUrl(
+    `Hi Nidsscrochet! I'd like to order "${product.name}" (${formatMoney(effectivePrice(product))}).\n${productUrl}`
+  );
   const whatsappUrgentUrl = whatsappUrl(`Hi Nidsscrochet! I'd like the ${product.name}, but I need it by a specific date. Is that possible?`);
 
   const handleShare = async () => {
@@ -753,15 +765,6 @@ const handleBuyNow = useCallback(() => {
   const handleImageClick = (index) => {
     setLightboxIndex(index);
     setLightboxOpen(true);
-  };
-
-  const getSalePercent = () => {
-    const regular = moneyNumber(product.price);
-    const sale = moneyNumber(product.salePrice);
-    if (regular > 0 && sale > 0 && sale < regular) {
-      return Math.round(((regular - sale) / regular) * 100);
-    }
-    return 0;
   };
 
   return (
@@ -1137,6 +1140,72 @@ const handleBuyNow = useCallback(() => {
                 {product.category}
               </span>
               <h1>{product.name}</h1>
+              {/* Price, promise and both ways to order come first: on a phone
+                  they used to sit two screens down (Dec 2026 audit). */}
+              <div className={styles.priceSaleRow}>
+                <span className={styles.modalPrice}>{formatMoney(effectivePrice(product))}</span>
+                {hasValidSale(product) && <span className={styles.oldPrice}>{formatMoney(product.price)}</span>}
+                <span className={styles.shippingNote}>
+                  {shippingCharge === 0 ? 'Free delivery in India' : `+ ₹${shippingCharge} delivery in India`}
+                </span>
+              </div>
+              <p className={styles.promise}>
+                {available
+                  ? <>Made by hand after you order, in {lead.text}.</>
+                  : <>Not open for online orders right now. We can still make it for you by commission.</>}
+              </p>
+
+              <div className={styles.orderActions} ref={orderActionsRef}>
+                <a
+                  href={whatsappCommissionUrl}
+                  data-cta="product_commission_button"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${styles.modalBtn} ${styles.modalBtnPrimary}`}
+                >
+                  <MessageCircle size={18} /> Order on WhatsApp
+                </a>
+                {available && (
+                  <div className={styles.bagRow}>
+                    <div className={styles.quantityControls} role="group" aria-label="Quantity">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                        className={styles.quantityButton}
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus size={15} />
+                      </button>
+                      <span className={styles.quantityValue} aria-live="polite">{quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity(Math.min(quantity + 1, product.stock))}
+                        className={styles.quantityButton}
+                        aria-label="Increase quantity"
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
+                      className={`${styles.buyNowBtn} ${addedToCart ? styles.addedButton : ''}`}
+                      disabled={addedToCart}
+                    >
+                      {addedToCart ? 'Added to bag' : 'Add to bag'}
+                    </button>
+                  </div>
+                )}
+                <div className={styles.quietLinks}>
+                  {available && (
+                    <button type="button" onClick={handleBuyNow} id="buy-now-btn">Buy now</button>
+                  )}
+                  <Link href={commissionPathFor(product.name)} data-cta="product_personalise_link">
+                    Change the colours, size or design
+                  </Link>
+                </div>
+              </div>
+
               {reviewStats.reviewCount > 0 ? (
                 <button
                   type="button"
@@ -1153,14 +1222,11 @@ const handleBuyNow = useCallback(() => {
               ) : (
                 // No reviews for this exact piece yet: an empty grey star row reads
                 // as "nobody has bought this". Point at the shop's real reviews instead.
-                <Link
-                  href="/reviews"
-                  className={styles.ratingLink}
-                  style={{ textDecoration: 'none' }}
-                >
-                  See what customers say about Nidsscrochet →
+                <Link href="/reviews" className={styles.ratingLink}>
+                  Read what customers say
                 </Link>
               )}
+
               <p className={styles.modalDescription}>
                 {shortDescription}
               </p>
@@ -1171,202 +1237,58 @@ const handleBuyNow = useCallback(() => {
                 </details>
               )}
 
-              {/* Price */}
-              <div className={styles.modalPriceSection}>
-                <div className={styles.priceWrapper}>
-                  <span className={styles.priceLabel}>Price</span>
-                  {hasValidSale(product) ? (
-                    <div className={styles.priceSaleRow}>
-                      <span className={styles.modalPrice}>{formatMoney(product.salePrice)}</span>
-                      <span className={styles.oldPrice}>{formatMoney(product.price)}</span>
-                      {getSalePercent() > 0 && <span className={styles.saleBadge}>{getSalePercent()}% off</span>}
-                    </div>
-                  ) : (
-                    <span className={styles.modalPrice}>
-                      {formatMoney(product.price)}
-                    </span>
-                  )}
-                </div>
-                <span className={styles.modalStock}>
-                  {product.stock > 0 ? (
-                    <>
-                      <span className={styles.stockDot}>●</span>
-                      {product.stock} in stock
-                    </>
-                  ) : (
-                    <>
-                      <span className={styles.stockDotOut}>●</span>
-                      Out of stock
-                    </>
-                  )}
-                </span>
-              </div>
+              <ul className={styles.promiseList}>
+                <li>Crocheted by hand by our artists</li>
+                {product.dimensions && <li>Size: {product.dimensions}</li>}
+                <li>Reaches most of India 3 to 7 days after it is made</li>
+                {product.cod_available && <li>Cash on delivery available</li>}
+                <li>
+                  Need it by a date?{' '}
+                  <a href={whatsappUrgentUrl} data-cta="product_urgent_button" target="_blank" rel="noopener noreferrer">
+                    Ask before you order
+                  </a>
+                </li>
+              </ul>
 
-              {/* Features */}
-              <div className={styles.productFeatures}>
-                <div className={styles.feature}>
-                  <span className={styles.featureIcon}><Scissors size={16} /></span>
-                  <span>Handcrafted</span>
-                </div>
-                <div className={styles.feature}>
-                  <span className={styles.featureIcon}><Star size={16} /></span>
-                  <span>Premium Quality</span>
-                </div>
-                <div className={styles.feature}>
-                  <span className={styles.featureIcon}><Gift size={16} /></span>
-                  <span>Gift Ready</span>
-                </div>
-              </div>
-
-              {/* Shipping & COD */}
-              <div className={styles.shippingInfoMain}>
-                <div
-                  className={`${styles.shippingBadgeMain} ${product.shipping_charges > 0
-                    ? ''
-                    : styles.freeShipping
-                    }`}
-                >
-                  <Truck size={18} />
-                  <span>
-                    {product.shipping_charges === 0
-                      ? 'Free shipping'
-                      : product.shipping_charges > 0
-                        ? `₹${product.shipping_charges} shipping`
-                        : 'Shipping calculated in bag'}
-                  </span>
-                </div>
-                {product.cod_available && (
-                  <div className={styles.codBadgeMain}>
-                    <CreditCard size={18} />
-                    <span>Cash on Delivery Available</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Cart */}
-              <div className={styles.cartSection}>
-                <div className={styles.quantityRow}>
-                  <span className={styles.quantityLabel}>Quantity</span>
-                  <div className={styles.quantityControls}>
-                    <button
-                      type="button"
-                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className={styles.quantityButton}
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus size={15} />
-                    </button>
-                    <span className={styles.quantityValue}>{quantity}</span>
-                    <button
-                      type="button"
-                      onClick={() => setQuantity(Math.min(quantity + 1, product.stock))}
-                      className={styles.quantityButton}
-                      aria-label="Increase quantity"
-                    >
-                      <Plus size={15} />
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  className={`${styles.modalBtn} ${styles.modalBtnPrimary} ${addedToCart ? styles.addedButton : ''}`}
-                  disabled={product.stock <= 0 || addedToCart}
-                  aria-label={addedToCart ? 'Added to cart' : 'Add to cart'}
-                >
-                  <ShoppingCart size={18} />
-                  {addedToCart ? 'Added to bag' : product.stock <= 0 ? 'Out of stock' : 'Add to bag'}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleBuyNow}
-                  className={styles.buyNowBtn}
-                  disabled={product.stock <= 0}
-                  aria-label="Buy now — go directly to checkout"
-                  id="buy-now-btn"
-                >
-                  Buy now <ArrowRight size={17} />
-                </button>
-
-                <a
-                  href={whatsappCustomUrl}
-                  data-cta="product_customise_button"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.customHelpLink}
-                >
-                  <MessageCircle size={16} />
-                  <span><strong>Want custom colours or a variation?</strong> Ask us on WhatsApp</span>
-                </a>
-
-                {/* Every piece is handmade to order, so set expectations here and
-                    route rush requests to a person rather than promising them. */}
-                <a
-                  href={whatsappUrgentUrl}
-                  data-cta="product_urgent_button"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles.customHelpLink}
-                >
-                  <MessageCircle size={16} />
-                  <span><strong>Need it sooner or by a date?</strong> Each piece is handmade and takes {lead.text} to make. Message us before ordering and we&apos;ll tell you what&apos;s possible.</span>
-                </a>
-
-                {/* Next click for shoppers who want a different size or colour
-                    (Dec 2026: most product visits ended on one page). */}
-                <p className={styles.customHelpLink} style={{ display: 'block' }}>
-                  Looking for more sizes or custom colours?{' '}
-                  <Link href={`/collections/${categorySlug}`} data-cta="product_collection_link">
-                    Explore all {collectionSeo.anchor} →
+              <p className={styles.moreLinks}>
+                <Link href={`/collections/${categorySlug}`} data-cta="product_collection_link">
+                  All {collectionSeo.anchor}
+                </Link>
+                {alsoInCollections.map((slug) => (
+                  <Link key={slug} href={`/collections/${slug}`} data-cta="product_also_in_link">
+                    {getCollectionSeo(slug).anchor}
                   </Link>
-                  {alsoInCollections.map((slug) => (
-                    <span key={slug}>
-                      {' · '}
-                      <Link href={`/collections/${slug}`} data-cta="product_also_in_link">
-                        {getCollectionSeo(slug).anchor} →
-                      </Link>
-                    </span>
-                  ))}
-                </p>
-                {giftPages.length > 0 && (
-                  <p className={styles.customHelpLink} style={{ display: 'block' }}>
-                    Perfect gift for:{' '}
-                    {giftPages.map((page, index) => (
-                      <span key={page.slug}>
-                        {index > 0 && ' · '}
-                        <Link href={`/gifts/${page.slug}`} data-cta="product_gift_link">
-                          {page.nav.replace(/^for your /i, '').replace(/^./, (c) => c.toUpperCase())}
-                        </Link>
-                      </span>
-                    ))}
-                  </p>
-                )}
-              </div>
-
-              {/* Secondary product actions */}
-              <div className={styles.modalActions}>
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  className={`${styles.modalBtn} ${styles.modalBtnShare}`}
-                >
-                  <span className={styles.btnIcon}>🔗</span>
-                  Share this Product
-                </button>
-
-                <a
-                  href={PHONE_HREF}
-                  data-cta="product_call_button"
-                  className={`${styles.modalBtn} ${styles.modalBtnSecondary}`}
-                >
-                  <span className={styles.btnIcon}>📞</span>
-                  Call Us
-                </a>
-              </div>
+                ))}
+                {giftPages.map((page) => (
+                  <Link key={page.slug} href={`/gifts/${page.slug}`} data-cta="product_gift_link">
+                    Gifts: {page.nav.replace(/^for your /i, '')}
+                  </Link>
+                ))}
+                <button type="button" onClick={handleShare}>Share this piece</button>
+                <a href={PHONE_HREF} data-cta="product_call_button">Call the studio</a>
+              </p>
             </div>
           </div>
+        </div>
+
+        {/* Phones only: keeps both ways to order in reach once the main
+            buttons have scrolled away. */}
+        <div className={styles.stickyBar} data-visible={showStickyBar} inert={!showStickyBar}>
+          <span className={styles.stickyPrice}>{formatMoney(effectivePrice(product))}</span>
+          {available && (
+            <button type="button" onClick={handleAddToCart} className={styles.stickyBag} disabled={addedToCart}>
+              {addedToCart ? 'Added' : 'Add to bag'}
+            </button>
+          )}
+          <a
+            href={whatsappCommissionUrl}
+            data-cta="product_sticky_whatsapp"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.stickyWhatsapp}
+          >
+            Order on WhatsApp
+          </a>
         </div>
 
         {/* ============ PRODUCT DETAILS TABLE (SEO / AEO) ============ */}
@@ -1415,7 +1337,7 @@ const handleBuyNow = useCallback(() => {
               )}
               <tr>
                 <th scope="row">Made by</th>
-                <td>Nidsscrochet artisans, by hand in Mumbai, India</td>
+                <td>Nidsscrochet artists, by hand in India</td>
               </tr>
               <tr>
                 <th scope="row">Dispatch time</th>
@@ -1434,7 +1356,7 @@ const handleBuyNow = useCallback(() => {
               </tr>
               <tr>
                 <th scope="row">Availability</th>
-                <td>{product.stock > 0 ? `In stock (${product.stock} available)` : 'Currently sold out — made to order on request'}</td>
+                <td>{available ? 'Made to order, open for orders' : 'By commission on WhatsApp'}</td>
               </tr>
             </tbody>
           </table>
@@ -1486,7 +1408,7 @@ const handleBuyNow = useCallback(() => {
             </div>
             <p style={{ marginTop: '1.25rem', fontWeight: 600 }}>
               <Link href={`/collections/${categorySlug}`}>
-                See all {collectionSeo.anchor} handmade in {CITY} →
+                See all {collectionSeo.anchor} from our {CITY} studio →
               </Link>
             </p>
             {collectionSeo.related?.length > 0 && (

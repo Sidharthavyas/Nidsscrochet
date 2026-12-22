@@ -1,7 +1,7 @@
 {
   "name": "Nidsscrochet - Handmade Crochet from Mumbai",
   "short_name": "Nidsscrochet",
-  "description": "Premium handcrafted crochet creations in Mumbai, India. Shop luxury amigurumi, forever flowers, crochet bouquets, bag charms & personalized gifts.",
+  "description": "Premium handcrafted crochet creations from Mumbai, India. Shop luxury amigurumi, forever flowers, crochet bouquets, bag charms & personalized gifts.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",

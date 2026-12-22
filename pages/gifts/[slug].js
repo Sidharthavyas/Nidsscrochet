@@ -6,7 +6,8 @@
 import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
+import CommissionCard from '@/components/CommissionCard';
 import Navbar from '@/components/Navbar';
 import styles from '../../styles/Collection.module.css';
 
@@ -16,6 +17,7 @@ import { SITE_URL, productPath } from '../../lib/slug';
 import { BRAND, CITY, productImageAlt } from '../../lib/seo';
 import { WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
 import { safeJsonLd } from '../../lib/jsonLd';
+import { COMMISSION_PATH } from '../../lib/commission';
 import { GIFT_PAGES, getGiftPage, selectGiftProducts } from '../../lib/gifts';
 
 const numericPrice = (value) => parseFloat(String(value || '').replace(/[^\d.]/g, '')) || 0;
@@ -118,20 +120,14 @@ export default function GiftPage({ slug, products = [] }) {
         </nav>
 
         <header className={styles.header}>
-          <p className={styles.kicker}>{page.kicker}</p>
           <h1>{page.h1}</h1>
-          <p className={styles.intro}>{page.intro}</p>
-          {page.orderBy && (
-            <p className={styles.intro}>
-              <strong>{page.orderBy}</strong>
-            </p>
-          )}
-          <div className={styles.metaRow}>
-            <span>Handmade in {CITY}</span>
-            <span>Personalised on request</span>
-            <span>Delivered across India</span>
-            <span>Lasts for years</span>
-          </div>
+          {/* Short, so the pieces start on the first phone screen. The full
+              introduction follows the grid. */}
+          <p className={styles.intro}>
+            {page.orderByShort
+              ? <strong>{page.orderByShort}</strong>
+              : <>Made to order by hand in India. Delivered across India.</>}
+          </p>
         </header>
 
         {products.length > 0 ? (
@@ -154,7 +150,7 @@ export default function GiftPage({ slug, products = [] }) {
                         sizes="(max-width: 560px) 50vw, (max-width: 1024px) 33vw, 25vw"
                       />
                     )}
-                    {product.stock <= 0 && <span className={styles.soldBadge}>Made to order</span>}
+                    {product.stock <= 0 && <span className={styles.soldBadge}>By commission</span>}
                   </div>
                   <h2 className={styles.cardName}>{product.name}</h2>
                   <p className={styles.cardPrice}>
@@ -166,12 +162,15 @@ export default function GiftPage({ slug, products = [] }) {
                 </Link>
               );
             })}
+            <CommissionCard cta="gift_grid_commission" fillRow />
           </div>
         ) : (
           <div className={styles.emptyState}>New pieces for this are being made. Message us and we will make one for you.</div>
         )}
 
         <section className={styles.copySection}>
+          <p>{page.intro}</p>
+          {page.orderBy && <p><strong>{page.orderBy}</strong></p>}
           {page.sections.map((block, index) =>
             index === 0 ? (
               <div key={block.h}>
@@ -207,8 +206,8 @@ export default function GiftPage({ slug, products = [] }) {
             >
               Help me choose a gift <MessageCircle size={16} />
             </a>
-            <Link href="/collections/custom" className={styles.secondaryButton}>
-              Make it custom <ArrowRight size={15} />
+            <Link href={COMMISSION_PATH} className={styles.secondaryButton} data-cta="gift_page_commission">
+              Commission a piece
             </Link>
           </div>
 

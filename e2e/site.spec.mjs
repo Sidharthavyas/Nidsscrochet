@@ -1,0 +1,95 @@
+// Every address in the sitemap, and every internal link on those pages.
+import { test, expect } from './fixtures.mjs';
+
+const LIVE = 'https://www.nidsscrochet.in';
+
+async function pool(items, size, work) {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: size }, async () => { while (queue.length) await work(queue.shift()); }));
+}
+
+const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"');
+
+test('sitemap pages, search details and internal links', async ({ request }) => {
+  test.setTimeout(180_000);
+  const xml = await (await request.get('/sitemap.xml')).text();
+  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decode(m[1]).replace(LIVE, '') || '/');
+  expect(paths.length).toBeGreaterThan(80);
+  expect(new Set(paths).size, 'no address listed twice').toBe(paths.length);
+
+  const problems = [];
+  const titles = new Map();
+  const descriptions = new Map();
+  const linkedFrom = new Map();
+  const ids = new Map();
+
+  await pool(paths, 6, async (path) => {
+    const res = await request.get(path, { maxRedirects: 0 });
+    if (res.status() !== 200) { problems.push(`${path}: ${res.status()}`); return; }
+    const html = await res.text();
+    const title = decode(html.match(/<title[^>]*>([^<]*)/)?.[1] || '');
+    const description = decode(html.match(/<meta name="description" content="([^"]*)"/)?.[1] || '');
+    const canonical = decode(html.match(/<link rel="canonical" href="([^"]*)"/)?.[1] || '');
+    if (!title) problems.push(`${path}: no title`);
+    if (!description) problems.push(`${path}: no description`);
+    if (canonical.replace(/\/$/, '') !== `${LIVE}${path}`.replace(/\/$/, '')) problems.push(`${path}: canonical is ${canonical}`);
+    if (/<meta name="robots" content="[^"]*noindex/.test(html)) problems.push(`${path}: noindex but in the sitemap`);
+    if ((html.match(/<h1[\s>]/g) || []).length !== 1) problems.push(`${path}: not exactly one h1`);
+    if (titles.has(title)) problems.push(`${path}: same title as ${titles.get(title)}`);
+    if (descriptions.has(description)) problems.push(`${path}: same description as ${descriptions.get(description)}`);
+    titles.set(title, path);
+    descriptions.set(description, path);
+    for (const [, block] of html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+      try { JSON.parse(block); } catch { problems.push(`${path}: broken JSON-LD`); }
+    }
+    ids.set(path, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
+    for (const [, href] of html.matchAll(/<a [^>]*?href="(\/[^"]*|#[^"]*)"/g)) {
+      const link = decode(href.startsWith('#') ? path + href : href);
+      if (!linkedFrom.has(link)) linkedFrom.set(link, path);
+    }
+  });
+
+  // The "page not found" page is not in the sitemap, but its links matter most.
+  const lost = await (await request.get('/no-such-page')).text();
+  for (const [, href] of lost.matchAll(/<a [^>]*?href="(\/[^"]*)"/g)) if (!linkedFrom.has(href)) linkedFrom.set(href, '404 page');
+
+  await pool([...new Set([...linkedFrom.keys()].map((l) => l.split('#')[0]))], 6, async (link) => {
+    const res = await request.get(link, { maxRedirects: 0 });
+    const from = [...linkedFrom].find(([l]) => l.split('#')[0] === link)[1];
+    if (res.status() !== 200) problems.push(`link ${link} on ${from}: ${res.status()}`);
+  });
+  for (const [link, from] of linkedFrom) {
+    const [path, id] = link.split('#');
+    if (id && ids.has(path) && !ids.get(path).has(id)) problems.push(`link ${link} on ${from}: nothing has id "${id}"`);
+  }
+
+  console.log(`checked ${paths.length} pages and ${linkedFrom.size} links`);
+  expect(problems).toEqual([]);
+});
+
+test('old and guessed addresses still lead somewhere', async ({ request }) => {
+  for (const path of ['/shop', '/gift', '/collections/gifts', '/collections/gifts-under-800', '/about', '/blog', '/collections/bouquets']) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+  expect((await request.get('/no-such-page')).status()).toBe(404);
+  expect((await request.get('/product/no-such-piece')).status()).toBe(404);
+  expect((await request.get('/collections/no-such-collection')).status()).toBe(404);
+});
+
+test('nobody promises a client\'s design is never repeated', async ({ request }) => {
+  // The studio does remake designs (owner, Dec 2026).
+  for (const path of ['/', '/commission', '/gifts', '/guides/crochet-gifts-vs-other-gifts', '/llms.txt']) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).not.toMatch(/never (be )?(repeat|remad|made again)|only one in the world|no one else/i);
+  }
+});
+
+test('pages do not say every piece is made in Mumbai', async ({ request }) => {
+  // The studio is in Mumbai; its 30+ artists are there and across India (owner, Dec 2026).
+  for (const path of ['/', '/commission', '/gifts', '/gifts/for-girlfriend', '/collections', '/bulk-orders', '/international', '/reviews', '/terms', '/shipping-and-returns', '/llms.txt']) {
+    const text = (await (await request.get(path)).text())
+      .replace(/<script id="__NEXT_DATA__"[\s\S]*?<\/script>/, '') // product descriptions from the database
+      .replace(/<!-- -->/g, '');
+    expect(text, path).not.toMatch(/artists in Mumbai(?! and across India)|HANDMADE IN MUMBAI|(made|crocheted) by hand in Mumbai/);
+  }
+});

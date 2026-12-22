@@ -108,18 +108,17 @@ export default function Navbar() {
   return (
     <>
       <div className={styles.announcement} aria-label="Store highlights">
-        <span className={styles.announcementItem}>HANDMADE IN MUMBAI</span>
+        <span className={styles.announcementItem}>HANDMADE IN INDIA</span>
         <span className={styles.announcementDivider} aria-hidden="true">•</span>
-        <span className={styles.announcementItem}>PAN-INDIA DELIVERY</span>
+        <span className={styles.announcementItem}>MADE TO ORDER</span>
         <span className={`${styles.announcementDivider} ${styles.announcementOptionalDivider}`} aria-hidden="true">•</span>
-        <span className={`${styles.announcementItem} ${styles.announcementOptional}`}>CUSTOM ORDERS OPEN</span>
+        <span className={`${styles.announcementItem} ${styles.announcementOptional}`}>COMMISSIONS OPEN</span>
       </div>
       <header className={styles.header}>
         <nav className={styles.nav} aria-label="Main navigation">
           <div className={styles.desktopLinks}>
             <a href={router.pathname === '/' ? '#shop' : '/#shop'}>Shop</a>
             <Link href="/gifts">Gifts</Link>
-            <a href={router.pathname === '/' ? '#custom' : '/#custom'}>Custom orders</a>
             <a href={router.pathname === '/' ? '#story' : '/#story'}>Our story</a>
           </div>
 
@@ -128,6 +127,7 @@ export default function Navbar() {
           </Link>
 
           <div className={styles.actions}>
+            <Link href="/commission" className={styles.commissionLink}>Commission a piece</Link>
             <div className={styles.searchWrap} ref={searchRef} onMouseEnter={prepareSearch}>
               <button type="button" className={styles.iconButton} onClick={toggleSearch} aria-label="Search products" aria-expanded={searchOpen}>
                 {searchOpen ? <X size={18} /> : <Search size={18} />}
@@ -179,7 +179,7 @@ export default function Navbar() {
                                 </span>
                                 <span className={styles.resultCopy}>
                                   <strong>{item.name}</strong>
-                                  <small>{item.category}{item.inStock ? '' : ' · Made to order'}</small>
+                                  <small>{item.category}{item.inStock ? '' : ' · By commission'}</small>
                                 </span>
                                 <span className={styles.resultPrice}>{formatPrice(item.price)}</span>
                               </Link>
@@ -236,7 +236,7 @@ export default function Navbar() {
             >
               <a href={router.pathname === '/' ? '#shop' : '/#shop'} onClick={closeMobileMenu}>Shop</a>
               <Link href="/gifts" onClick={closeMobileMenu}>Gifts</Link>
-              <a href={router.pathname === '/' ? '#custom' : '/#custom'} onClick={closeMobileMenu}>Custom orders</a>
+              <Link href="/commission" onClick={closeMobileMenu}>Commission a piece</Link>
               <a href={router.pathname === '/' ? '#story' : '/#story'} onClick={closeMobileMenu}>Our story</a>
               <Link href="/reviews" onClick={closeMobileMenu}>Customer love</Link>
               <SignedIn><Link href="/orders">My orders</Link></SignedIn>

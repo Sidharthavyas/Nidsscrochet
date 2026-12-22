@@ -140,6 +140,8 @@
 .progressStepActive strong { background: var(--ink); color: #fffaf3; border-color: var(--ink); }
 .progressLine { width: 30px; height: 1px; background: var(--line-strong); }
 
+.fieldError { margin: 7px 0 0; color: #9d233d; font-size: 0.82rem; font-weight: 600; line-height: 1.45; }
+
 .errorBanner {
   margin-bottom: 18px;
   padding: 13px 15px;
@@ -359,7 +361,7 @@
 .paymentOption:focus-within { outline:2px solid var(--rose); outline-offset:3px; }
 .paymentHeadingRow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .paymentOption .paymentHeadingRow h3 { margin:0; }
-.paymentRecommended { display:inline-flex; align-items:center; min-height:20px; padding:0 7px; border-radius:999px; background:var(--blush); color:var(--rose-deep); font-size:.54rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+.paymentRecommended { display:inline-flex; align-items:center; min-height:20px; padding:0 7px; border-radius:999px; background:var(--blush); color:var(--rose-deep); font-size:.64rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
 
 .paymentOption input {
   position: absolute;
@@ -386,7 +388,7 @@
   border-radius: 999px;
   background: var(--ink);
   color: #fff;
-  font-size: 0.57rem;
+  font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -573,3 +575,7 @@
   accent-color: var(--rose-deep);
   cursor: pointer;
 }
+
+.fieldHint a,
+.helpLine a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.helpLine { margin: 14px 0 0; text-align: center; font-size: 0.82rem; line-height: 1.5; }

@@ -15,6 +15,7 @@ import { SITE_URL } from '../../lib/slug';
 import { BRAND } from '../../lib/seo';
 import { WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../../lib/contact';
 import { safeJsonLd } from '../../lib/jsonLd';
+import GiftComparison from '@/components/GiftComparison';
 import { GIFT_HUB, GIFT_PAGES, selectGiftProducts } from '../../lib/gifts';
 
 const productImage = (product) => product?.images?.[0] || product?.image || '';
@@ -129,6 +130,9 @@ export default function GiftsHub({ tiles = [] }) {
               Browse every collection <ArrowRight size={15} />
             </Link>
           </div>
+
+          <h2 style={{ marginTop: '3rem' }}>How crochet compares with other gifts</h2>
+          <GiftComparison />
 
           <h2 style={{ marginTop: '3rem' }}>Frequently asked questions</h2>
           <div className={styles.faqList}>

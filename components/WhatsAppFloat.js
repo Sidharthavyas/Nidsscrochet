@@ -1,6 +1,6 @@
 // components/WhatsAppFloat.js
 // ---------------------------------------------------------------------------
-// Floating "Chat with Us" button, mounted once in _app.js.
+// Floating "Message the studio" button, mounted once in _app.js.
 //
 // Why: most orders are agreed on WhatsApp, but the only WhatsApp link on a
 // product page used to be a small text link under "Buy now" (zero taps from
@@ -26,6 +26,7 @@ const HIDDEN_PREFIXES = [
   '/signup',
   '/order-success',
   '/orders',
+  '/commission',
 ];
 
 const DEFAULT_MESSAGE = "Hi Nidsscrochet! I found you on your website and have a question about a crochet piece.";
@@ -64,10 +65,12 @@ export default function WhatsAppFloat() {
       target="_blank"
       rel="noopener noreferrer"
       className={styles.float}
-      aria-label="Chat with Us on WhatsApp"
+      // Product pages have their own order bar on phones.
+      data-product={path.startsWith('/product/') || undefined}
+      aria-label="Message the studio on WhatsApp"
     >
       <MessageCircle size={20} aria-hidden="true" />
-      <span className={styles.label}>Chat with Us</span>
+      <span className={styles.label}>Message the studio</span>
     </a>
   );
 }

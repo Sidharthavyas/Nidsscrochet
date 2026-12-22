@@ -36,25 +36,11 @@ export default function Custom404() {
           </p>
 
           <div className={styles.errorPageActions}>
-            <Link href="/">
-              <motion.a
-                className={styles.errorPageBtn}
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                style={{ cursor: 'pointer' }}
-              >
-                <Home size={16} strokeWidth={1.5} style={{ display: 'inline', marginRight: '4px' }} /> Back to Home
-              </motion.a>
+            <Link href="/" className={styles.errorPageBtn}>
+              <Home size={16} strokeWidth={1.5} style={{ display: 'inline', marginRight: '4px' }} /> Back to Home
             </Link>
-            <Link href="/#collections">
-              <motion.a
-                className={styles.errorPageBtnOutline}
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                style={{ cursor: 'pointer' }}
-              >
-                <ShoppingBag size={16} strokeWidth={1.5} style={{ display: 'inline', marginRight: '4px' }} /> Browse Collections
-              </motion.a>
+            <Link href="/collections" className={styles.errorPageBtnOutline}>
+              <ShoppingBag size={16} strokeWidth={1.5} style={{ display: 'inline', marginRight: '4px' }} /> Browse Collections
             </Link>
           </div>
 

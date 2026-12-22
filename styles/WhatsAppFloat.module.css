@@ -9,21 +9,26 @@
   min-height: 48px;
   padding: 0 18px 0 15px;
   border-radius: 999px;
-  background: #25d366;
+  background: #3b1725;
   color: #fff;
   font-size: .8rem;
   font-weight: 700;
   line-height: 1;
   text-decoration: none;
-  box-shadow: 0 10px 28px rgba(18, 140, 70, .35), 0 2px 6px rgba(0, 0, 0, .12);
+  box-shadow: 0 6px 18px rgba(59, 23, 37, .22);
   transition: transform .18s ease, box-shadow .18s ease;
 }
-.float:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(18, 140, 70, .42), 0 2px 8px rgba(0, 0, 0, .14); }
-.float:focus-visible { outline: 3px solid #0b5d33; outline-offset: 3px; }
+.float:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(59, 23, 37, .3); }
+.float:focus-visible { outline: 3px solid #c43163; outline-offset: 3px; }
 .label { white-space: nowrap; }
 
+@media (max-width: 760px) {
+  .float[data-product] { display: none; }
+}
 @media (max-width: 480px) {
-  .float { padding: 0 16px 0 13px; font-size: .76rem; }
+  /* Icon only: the full label covered page buttons on small screens. */
+  .float { width: 52px; min-height: 52px; padding: 0; justify-content: center; }
+  .label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .float { transition: none; }

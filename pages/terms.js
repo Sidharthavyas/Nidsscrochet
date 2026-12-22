@@ -96,7 +96,7 @@ export default function Terms() {
 
           <h2>2. Handmade pieces</h2>
           <p>
-            Every piece is crocheted by hand in {CITY}. Small differences in size, colour placement and
+            Every piece is crocheted by hand in India. Small differences in size, colour placement and
             stitch tension between two pieces of the same design are a normal part of handmade work and
             are not defects. Photos show the design; colours can look slightly different on different
             screens.

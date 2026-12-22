@@ -47,7 +47,7 @@ export default function SearchPage({ query, results }) {
               <Link key={item.id} href={item.href} className={styles.card}>
                 <div className={styles.imageFrame}>
                   {item.image && <img src={item.image.replace('w_120,h_120', 'w_600,h_600')} alt={item.name} loading="lazy" />}
-                  {!item.inStock && <span className={styles.soldBadge}>Made to order</span>}
+                  {!item.inStock && <span className={styles.soldBadge}>By commission</span>}
                 </div>
                 <h2 className={styles.cardName}>{item.name}</h2>
                 <p className={styles.cardPrice}>{formatPrice(item.price)}</p>

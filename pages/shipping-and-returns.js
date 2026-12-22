@@ -102,7 +102,7 @@ export default function ShippingAndReturns() {
           <p className={styles.kicker}>Good to know</p>
           <h1>Shipping, Returns &amp; International Orders</h1>
           <p className={styles.intro}>
-            Every {BRAND} piece is crocheted to order by our artisans in {CITY}. Here is how your order
+            Every {BRAND} piece is crocheted to order by our artists in Mumbai and across India. Here is how your order
             reaches you, what happens if something arrives damaged, and how to order from outside India.
           </p>
         </header>

@@ -15,15 +15,16 @@ const SITE_URL = 'https://www.nidsscrochet.in';
 // product did — e.g. the October shipping-rate change, which old snippets still
 // showed. Update the date whenever a page's wording changes.
 const CONTENT_UPDATED = {
-  home: '2026-11-20',          // brand-name schema fix
-  collections: '2026-12-15',   // visible price question + price list
-  product: '2026-11-11',       // product meta descriptions + related links
-  bulkOrders: '2026-11-20',    // terms, wholesale, buyer-type pages
+  home: '2026-12-22',          // commission-first homepage
+  collections: '2026-12-22',   // pieces first, commission invitation
+  product: '2026-12-22',       // delivery promise + order buttons
+  commission: '2026-12-22',
+  bulkOrders: '2026-12-22',    // terms, wholesale, buyer-type pages
   reviews: '2026-10-26',
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
   terms: '2026-12-14',
-  privacy: '2026-12-21',
-  gifts: '2026-12-19',         // premium gift hub + person/occasion pages
+  privacy: '2026-12-22',
+  gifts: '2026-12-22',         // premium gift hub + person/occasion pages
   guides: '2026-12-22',        // outside sources added to five guides
   international: '2026-12-14',  // trust section, Saudi + Singapore pages, gifts to India
 };
@@ -115,6 +116,12 @@ function generateSitemap(products) {
         priority: '0.8',
       })
     ),
+    urlEntry({
+      loc: `${SITE_URL}/commission`,
+      lastmod: laterOf(null, contentDate('commission')),
+      changefreq: 'monthly',
+      priority: '0.9',
+    }),
     urlEntry({
       loc: `${SITE_URL}/bulk-orders`,
       lastmod: laterOf(null, contentDate('bulkOrders')),

@@ -197,7 +197,7 @@ export default function BulkOrders({ products }) {
             <p className={styles.lead}>
               Nidsscrochet makes handmade crochet keychains, plushies and mascots, forever flowers and
               custom pieces for companies, toy and gift shops, brands and events. Every piece is crocheted by
-              hand by our artisans in Mumbai, in your colours and to your design, with wholesale prices for
+              hand by our artists in Mumbai and across India, in your colours and to your design, with wholesale prices for
               shops that resell.
             </p>
             <div className={styles.ctaRow}>

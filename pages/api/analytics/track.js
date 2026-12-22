@@ -8,8 +8,9 @@
 //     id, session id and first/last touch source.
 //   - anything else  → no identifiers at all: the matching anonymous daily
 //     counter (day + page + button + country) is incremented, and any old
-//     analytics cookies are expired. Funnel-only events (cart, checkout,
-//     order) are not recorded for these visitors.
+//     analytics cookies are expired. That includes "added to bag" and
+//     "checkout started" as bare counts; completed orders are not counted
+//     here because the order records already hold them.
 // No IP address, user agent string or customer identity is ever stored.
 // ---------------------------------------------------------------------------
 

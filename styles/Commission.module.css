@@ -1,0 +1,76 @@
+/* /commission, the brief form, and the invitation card used in product grids */
+.page { --ink:#3b1725; --ink-soft:#684d57; --rose:#8f2448; --line:rgba(59,23,37,.14); background:#fffaf3; color:var(--ink); }
+.page h1, .page h2, .page h3 { font-family:Georgia,'Times New Roman',serif; font-weight:400; }
+
+.hero { width:min(1120px,calc(100% - 48px)); margin:0 auto; padding:64px 0 90px; display:grid; grid-template-columns:1fr 1fr; gap:clamp(36px,6vw,80px); align-items:start; scroll-margin-top:110px; }
+.kicker { margin:0 0 16px; color:var(--rose); font-size:.78rem; font-weight:600; }
+.hero h1 { margin:0; font-size:clamp(2.3rem,4.3vw,3.7rem); line-height:1.05; letter-spacing:-.035em; text-wrap:balance; }
+.lead { max-width:46ch; margin:20px 0 0; color:var(--ink-soft); font-size:1rem; line-height:1.7; }
+.heroImage { position:relative; aspect-ratio:4/3; margin-top:32px; overflow:hidden; border-radius:6px; background:#f2e7e4; }
+.heroImage img { object-fit:cover; }
+
+.form { padding:30px; border:1px solid var(--line); border-radius:8px; background:#fffdf9; display:grid; gap:22px; }
+.inspired { margin:0; padding:10px 8px 10px 14px; border-radius:6px; background:#f7e6e7; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:.86rem; line-height:1.45; }
+.inspired button { flex:0 0 auto; width:36px; height:36px; border:0; background:none; color:inherit; display:grid; place-items:center; cursor:pointer; }
+.types { margin:0; padding:0; border:0; min-width:0; }
+.types legend, .formField > span { display:block; margin-bottom:9px; padding:0; font-size:.86rem; font-weight:600; color:var(--ink); }
+.formField em { font-style:normal; font-weight:400; color:var(--ink-soft); }
+.types div { display:flex; flex-wrap:wrap; gap:8px; }
+.chip { min-height:42px; padding:0 15px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--ink); font:inherit; font-size:.84rem; cursor:pointer; transition:background .16s ease,color .16s ease; }
+.chip:hover { border-color:rgba(59,23,37,.4); }
+.chip[aria-pressed='true'] { background:var(--ink); border-color:var(--ink); color:#fff; }
+.formRow { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.formField { display:block; min-width:0; }
+.formField input, .formField textarea, .formField select { width:100%; min-width:0; min-height:48px; padding:12px 14px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); font:inherit; font-size:1rem; line-height:1.4; }
+.formField textarea { resize:vertical; }
+.formField input::placeholder, .formField textarea::placeholder { color:#8b747c; }
+.chip:focus-visible, .formField :focus-visible, .submit:focus-visible, .gridCard:focus-visible { outline:2px solid var(--rose,#8f2448); outline-offset:2px; }
+.submit { min-height:54px; border-radius:999px; background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:center; gap:10px; font-size:.95rem; font-weight:600; transition:background .16s ease; }
+.submit:hover { background:#28101a; }
+.formNote { margin:-8px 0 0; color:var(--ink-soft); font-size:.8rem; line-height:1.6; }
+
+.section { width:min(1120px,calc(100% - 48px)); margin:0 auto; padding:70px 0; border-top:1px solid var(--line); }
+.section h2 { margin:0 0 36px; font-size:clamp(1.9rem,3.2vw,2.7rem); line-height:1.1; letter-spacing:-.03em; }
+.steps { margin:0; padding:0; list-style:none; counter-reset:step; display:grid; grid-template-columns:repeat(3,1fr); gap:40px; }
+.steps li { counter-increment:step; }
+.steps li::before { content:counter(step); display:block; margin-bottom:14px; color:var(--rose); font-family:Georgia,serif; font-size:1.5rem; }
+.steps h3 { margin:0 0 9px; font-size:1.3rem; }
+.steps p { margin:0; color:var(--ink-soft); font-size:.93rem; line-height:1.7; }
+.examples { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+.example { display:block; }
+.example > span:last-child { color:var(--ink-soft); font-size:.86rem; line-height:1.55; }
+.example strong { display:block; margin:14px 0 4px; font-family:Georgia,serif; font-size:1.12rem; font-weight:400; }
+.exampleImage { position:relative; display:block; aspect-ratio:4/5; overflow:hidden; border-radius:6px; background:#f2e7e4; }
+.exampleImage img { object-fit:cover; }
+.textLink { display:inline-flex; align-items:center; gap:8px; margin-top:34px; padding:10px 0; font-size:.9rem; font-weight:600; text-decoration:underline; text-underline-offset:4px; }
+.faqs { max-width:760px; border-top:1px solid var(--line); }
+.faqs details { border-bottom:1px solid var(--line); }
+.faqs summary { padding:18px 0; cursor:pointer; font-size:1rem; font-weight:600; line-height:1.45; }
+.faqs p { margin:0; padding:0 0 20px; color:var(--ink-soft); font-size:.94rem; line-height:1.75; }
+.more { margin:28px 0 0; color:var(--ink-soft); font-size:.92rem; }
+.more a { color:var(--rose); text-decoration:underline; text-underline-offset:3px; }
+
+/* Invitation inside product grids */
+.gridCard { align-self:start; aspect-ratio:1/1.24; min-width:0; padding:22px; border-radius:14px; background:#3b1725; color:#fff8f2; display:flex; flex-direction:column; text-decoration:none; }
+.gridCardKicker { margin-bottom:auto; color:#eac3cd; font-size:.76rem; }
+.gridCard strong { margin-top:16px; font-family:Georgia,serif; font-size:clamp(1.12rem,2vw,1.5rem); font-weight:400; line-height:1.18; }
+.gridCardText { margin-top:9px; color:#ead9dd; font-size:.84rem; line-height:1.5; }
+.gridCardLink { margin-top:16px; display:inline-flex; align-items:center; gap:7px; font-size:.82rem; font-weight:600; }
+
+@media (max-width:900px) {
+  .hero { grid-template-columns:1fr; padding:34px 0 60px; gap:30px; }
+  .heroImage { display:none; }
+  .examples { grid-template-columns:1fr 1fr; gap:26px 14px; }
+}
+@media (max-width:700px) {
+  .hero, .section { width:calc(100% - 28px); }
+  .section { padding:52px 0; }
+  .steps { grid-template-columns:1fr; gap:28px; }
+  .form { padding:20px 16px; }
+}
+@media (max-width:560px) {
+  .gridCard { aspect-ratio:auto; min-height:230px; align-self:stretch; padding:16px; }
+  .gridCard[data-fill]:nth-child(odd) { grid-column:1/-1; min-height:190px; }
+  .gridCardText { font-size:.78rem; }
+}
+@media (prefers-reduced-motion:reduce) { .chip, .submit { transition:none; } }

@@ -65,13 +65,14 @@ ${blocks.join('\n\n')}
 function buildLlmsTxt(products) {
   return `# Nidsscrochet
 
-> Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2024 by crochet artist Nidhi Tripathi and now run with a small team of artisans. It designs and sells crochet flower bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts. Orders within India are placed on the website; customers in other countries order on WhatsApp. Every piece is crocheted by hand — no machine knitting, no mass production, no resold imports.
+> Nidsscrochet is a handmade crochet studio in Mumbai, India, founded in 2024 by crochet artist Nidhi Tripathi and now run with a team of artists. It designs and sells crochet flower bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts. Orders within India are placed on the website; customers in other countries order on WhatsApp. Every piece is crocheted by hand — no machine knitting, no mass production, no resold imports.
 
 ## Key facts
 
 - **Business name:** Nidsscrochet (one word; please write it as "Nidsscrochet", not "Nids Crochet")
 - **Founder:** Nidhi Tripathi
-- **Makers:** a small team of crochet artisans led by Nidhi
+- **Makers:** more than 30 crochet artists in Mumbai and across India
+- **How custom orders work:** the customer talks directly to the studio on WhatsApp; design, size, price and date are agreed before payment
 - **Founded:** 2024
 - **Location:** Mumbai, Maharashtra, India
 - **Website:** ${SITE_URL}
@@ -88,7 +89,7 @@ function buildLlmsTxt(products) {
 - Crochet flower bouquets and "forever flowers" that never wilt and need no water
 - Amigurumi plushies and crochet soft toys
 - Crochet keychains and small keepsakes
-- Custom crochet gifts made to order from a customer's reference image, colour palette or occasion
+- Custom crochet gifts made to order from a customer's reference image, colour palette or occasion (commission a piece: ${SITE_URL}/commission)
 
 Typical use cases: birthdays, anniversaries, Valentine's Day, Mother's Day, farewells, graduations, wedding and corporate gifting, and handmade gifts sent to family abroad.
 

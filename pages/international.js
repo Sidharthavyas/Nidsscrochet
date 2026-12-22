@@ -136,7 +136,7 @@ export default function International() {
           <p className={styles.kicker}>Worldwide shipping</p>
           <h1>Handmade Crochet Gifts from India, Shipped to You</h1>
           <p className={styles.intro}>
-            Every {BRAND} piece is crocheted by hand in {CITY}, India. Customers abroad, and families
+            Every {BRAND} piece is crocheted by hand in India. Customers abroad, and families
             sending gifts home, order with us on WhatsApp, pay securely online, and receive their
             bouquets, plushies and keychains by tracked courier.
           </p>
@@ -184,7 +184,7 @@ export default function International() {
 
         <section className={`${styles.copySection} ${guideStyles.section}`}>
           <h2>Paying from abroad</h2>
-          <div className={guideStyles.tableWrap}>
+          <div className={guideStyles.tableWrap} role="region" aria-label="Ways to pay from abroad" tabIndex={0}>
             <table className={guideStyles.table}>
               <thead>
                 <tr><th scope="col">Method</th><th scope="col">Best for</th><th scope="col">How it works</th></tr>

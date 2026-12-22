@@ -18,7 +18,7 @@ export default function SiteFooter({ onHome = false }) {
       <div className={styles.footerTop}>
         <div>
           <Link href="/" className={styles.footerBrand}>Nidsscrochet<span>·</span></Link>
-          <p>Small-batch crochet pieces, handmade in Mumbai and sent with care.</p>
+          <p>Crochet pieces made to order, by hand, in our Mumbai studio.</p>
         </div>
         <div className={styles.footerLinks}>
           <Link href="/collections">Collections</Link>
@@ -27,7 +27,7 @@ export default function SiteFooter({ onHome = false }) {
           <Link href="/collections/flowers">Crochet flowers</Link>
           <Link href="/collections/plushies">Crochet plushies</Link>
           <a href={anchor('shop')}>Shop</a>
-          <a href={anchor('custom')}>Custom orders</a>
+          <Link href="/commission">Commission a custom piece</Link>
           <Link href="/bulk-orders">Bulk &amp; corporate orders</Link>
           <Link href="/bulk-orders/wholesale">Wholesale for shops</Link>
           <Link href="/international">International orders</Link>
@@ -51,7 +51,7 @@ export default function SiteFooter({ onHome = false }) {
       </div>
       <div className={styles.footerBottom}>
         <span>© {new Date().getFullYear()} Nidsscrochet</span>
-        <span>Founded by Nidhi Tripathi · Handmade by our artisans in Mumbai, India</span>
+        <span>Made by hand by our artists in Mumbai and across India</span>
       </div>
     </footer>
   );

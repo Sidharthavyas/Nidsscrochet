@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { isValidPincode } from '../../../lib/address';
 import mongoose from 'mongoose';
 import { getAuth } from '@clerk/nextjs/server';
 import connectDB from '../../../lib/mongodb';
@@ -94,6 +95,8 @@ export default async function handler(req, res) {
     if (!isValidEmail(sanitizedCustomer.email)) return res.status(400).json({ success: false, message: 'A valid email address is required' });
     if (sanitizedCustomer.phone.replace(/\D/g, '').length < 10) return res.status(400).json({ success: false, message: 'A valid phone number is required' });
     if (!sanitizedCustomer.address) return res.status(400).json({ success: false, message: 'Delivery address is required' });
+    // Optional here so a checkout page opened before the field existed still works.
+    if (sanitizedCustomer.pincode && !isValidPincode(sanitizedCustomer.pincode)) return res.status(400).json({ success: false, message: 'Please enter a valid 6-digit PIN code' });
 
     const phoneDigits = sanitizedCustomer.phone.replace(/\D/g, '').slice(-10);
     const phoneAllowed = await enforceRateLimit(req, res, {

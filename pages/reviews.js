@@ -29,7 +29,7 @@ import { safeJsonLd } from '../lib/jsonLd';
 const CANONICAL = `${SITE_URL}/reviews`;
 const PAGE_TITLE = `${BRAND} Reviews | Customer Love for Handmade Crochet Gifts`;
 const PAGE_DESCRIPTION = clampMeta(
-  'Read what customers say about Nidsscrochet — handmade crochet bouquets, forever flowers and custom gifts handmade in Mumbai and delivered across India.'
+  'Read what customers say about Nidsscrochet — handmade crochet bouquets, forever flowers and custom gifts handmade in India and delivered across India.'
 );
 
 const REVIEW_FAQS = [
@@ -181,8 +181,8 @@ export default function ReviewsPage({ initialReviews, initialHasMore, stats }) {
         </section>
 
         <section className={home.trustStrip} aria-label="About these reviews">
-          <span><Scissors size={15} aria-hidden="true" /> Handmade in Mumbai</span>
-          <span><MapPin size={15} aria-hidden="true" /> Made in Mumbai</span>
+          <span><Scissors size={15} aria-hidden="true" /> Handmade in India</span>
+          <span><MapPin size={15} aria-hidden="true" /> Mumbai studio</span>
           <span><PackageCheck size={15} aria-hidden="true" /> Pan-India delivery</span>
           <span><Heart size={15} aria-hidden="true" /> Written by real customers</span>
         </section>

@@ -6,19 +6,15 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
-  Heart,
   Instagram,
-  MapPin,
   MessageCircle,
-  PackageCheck,
-  Scissors,
   Search,
   X,
-  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import SiteFooter from '@/components/SiteFooter';
+import CommissionCard from '@/components/CommissionCard';
 import TestimonialCard from '@/components/TestimonialCard';
 import { useCart } from '@/context/CartContext';
 import styles from '../styles/HomePremium.module.css';
@@ -36,10 +32,30 @@ import { safeJsonLd } from '../lib/jsonLd';
 import { INTERNATIONAL_COUNTRY_CODES, INTERNATIONAL_ORDER_SENTENCE, POLICY_URL } from '../lib/policy';
 import { SHIPPING_RATES_SENTENCE } from '../lib/shipping';
 import { getCollectionSeo } from '../lib/seo';
+import GiftComparison from '@/components/GiftComparison';
+import { GIFT_PAGES } from '../lib/gifts';
+import { heroForDay } from '../lib/hero';
+import { COMMISSION_PATH, COMMISSION_STEPS, commissionPathFor } from '../lib/commission';
 import { buildSearchIndex, searchProducts } from '../lib/search';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
+
+// Chosen by hand to show the range of the studio's best work. By slug, so a
+// rename in the admin does not drop a piece; missing ones are simply skipped.
+const GRAND_BOUQUET_SLUG = 'crochet-mixed-flower-bouquet-19-forever-flowers';
+const STORY_SLUG = 'custom-crochet-couple-dolls-handmade-personalized-amigurumi-couple-plu';
+const SIGNATURE_SLUGS = [
+  STORY_SLUG,
+  'bunny-in-bloom-custom-crochet-bouquet',
+  'handmade-crochet-blue-and-white-mixed-flower-bouquet',
+  'handmade-crochet-deer-plushie',
+  // Stands in when one of the four above is today's hero.
+  GRAND_BOUQUET_SLUG,
+];
+
+// One pen stroke under "one person": thin, full, thin.
+const PEN_STROKE = 'M1.0 16.8Q10.8 14.5 16.1 13.5Q21.4 12.5 26.9 11.5Q32.5 10.6 38.3 9.8Q44.1 8.9 50.2 8.2Q56.3 7.4 62.6 6.8Q68.9 6.2 75.5 5.7Q82.0 5.1 88.7 4.7Q95.4 4.3 102.3 4.0Q109.2 3.7 116.3 3.6Q123.3 3.4 130.5 3.4Q137.7 3.3 145.0 3.4Q152.3 3.5 159.7 3.7Q167.1 3.9 174.6 4.3Q182.1 4.6 187.4 4.9Q192.6 5.2 197.8 5.4Q202.9 5.7 207.9 5.9Q212.9 6.1 217.7 6.2Q222.6 6.3 227.3 6.4Q232.1 6.5 236.7 6.6Q241.3 6.6 245.8 6.6Q250.3 6.5 254.8 6.4Q259.2 6.3 263.5 6.1Q267.8 6.0 272.1 5.7Q276.3 5.5 280.5 5.1Q284.7 4.8 288.8 4.4Q292.9 4.0 296.9 3.5Q301.0 3.0 305.0 2.4Q309.0 1.8 309.0 2.0Q309.0 2.2 305.1 3.0Q301.1 3.7 297.0 4.3Q293.0 5.0 288.9 5.5Q284.8 6.1 280.6 6.6Q276.5 7.0 272.2 7.5Q268.0 7.9 263.6 8.2Q259.3 8.5 254.8 8.8Q250.4 9.1 245.9 9.3Q241.4 9.5 236.7 9.6Q232.1 9.8 227.3 9.8Q222.6 9.9 217.7 9.9Q212.8 9.9 207.8 9.9Q202.8 9.9 197.6 9.8Q192.5 9.7 187.2 9.5Q181.9 9.4 174.5 9.2Q167.0 9.0 159.6 8.9Q152.3 8.8 145.0 8.7Q137.7 8.7 130.6 8.7Q123.4 8.8 116.4 8.9Q109.4 9.0 102.5 9.2Q95.6 9.4 89.0 9.6Q82.3 9.9 75.8 10.2Q69.2 10.5 62.9 10.9Q56.6 11.3 50.6 11.7Q44.5 12.2 38.7 12.7Q32.8 13.2 27.2 13.8Q21.7 14.4 16.4 15.1Q11.1 15.8 6.1 16.5Z';
 
 const cleanCategoryName = (value = '') =>
   value
@@ -78,8 +94,7 @@ function ProductCard({ product, onAdd, added, hidden = false }) {
           ) : (
             <div className={styles.imagePlaceholder}><Sparkles size={24} /></div>
           )}
-          {product.featured && <span className={styles.productBadge}>Loved</span>}
-          {!available && <span className={styles.soldBadge}>Sold out</span>}
+          {!available && <span className={styles.productBadge}>By commission</span>}
         </div>
       </Link>
 
@@ -94,19 +109,24 @@ function ProductCard({ product, onAdd, added, hidden = false }) {
         </div>
       </div>
 
-      <button
-        type="button"
-        className={`${styles.addButton} ${added ? styles.addedButton : ''}`}
-        disabled={!available}
-        onClick={() => onAdd(product)}
-      >
-        {added ? <><Check size={16} /> Added to bag</> : available ? <>Add to bag <ArrowRight size={15} /></> : 'Sold out'}
-      </button>
+      {available ? (
+        <button
+          type="button"
+          className={`${styles.addButton} ${added ? styles.addedButton : ''}`}
+          onClick={() => onAdd(product)}
+        >
+          {added ? <><Check size={16} /> Added to bag</> : 'Add to bag'}
+        </button>
+      ) : (
+        <Link href={commissionPathFor(product.name)} className={styles.addButton} data-cta="card_commission_link">
+          Commission this
+        </Link>
+      )}
     </article>
   );
 }
 
-function CategoryTile({ title, eyebrow, image, className = '', href }) {
+function CategoryTile({ title, image, className = '', href }) {
   return (
     <Link href={href} className={`${styles.categoryTile} ${className}`}>
       {image ? (
@@ -116,7 +136,6 @@ function CategoryTile({ title, eyebrow, image, className = '', href }) {
       )}
       <span className={styles.categoryOverlay} />
       <span className={styles.categoryCopy}>
-        <span className={styles.categoryEyebrow}>{eyebrow}</span>
         <span className={styles.categoryTitle}>{title}</span>
         <span className={styles.categoryArrow}>Explore <ArrowRight size={14} /></span>
       </span>
@@ -124,7 +143,7 @@ function CategoryTile({ title, eyebrow, image, className = '', href }) {
   );
 }
 
-export default function Home({ initialProducts, initialCategories, initialBanner, initialReviews }) {
+export default function Home({ initialProducts, initialCategories, initialBanner, initialReviews, hero }) {
   const products = useMemo(() => initialProducts || [], [initialProducts]);
   const categories = useMemo(() => initialCategories || [], [initialCategories]);
   const banner = initialBanner || { text: '', active: false };
@@ -133,25 +152,24 @@ export default function Home({ initialProducts, initialCategories, initialBanner
   const [addedProductId, setAddedProductId] = useState(null);
   const [activeCategory, setActiveCategory] = useState('all');
 
-  const heroProduct = useMemo(() => {
-    const preferred = products.find((p) => /daisy|bouquet|flower|bloom/i.test(`${p.name} ${p.category}`) && productImage(p));
-    return preferred || products.find((p) => productImage(p)) || null;
-  }, [products]);
+  // `hero` is today's piece (lib/hero.js), chosen on the server so the page
+  // never swaps photos while it loads.
+  const heroProduct = useMemo(
+    () => products.find((p) => p.slug === hero?.slug) || products.find((p) => productImage(p)) || null,
+    [products, hero]
+  );
+  const heroImage = hero?.image || productImage(heroProduct);
 
   const secondHeroProduct = useMemo(() => {
-    return products.find((p) => p._id !== heroProduct?._id && /bouquet|flower|rose|bloom/i.test(`${p.name} ${p.category}`) && productImage(p))
-      || products.find((p) => p._id !== heroProduct?._id && productImage(p))
-      || null;
+    const others = products.filter((p) => p._id !== heroProduct?._id && productImage(p));
+    return others.find((p) => p.slug === STORY_SLUG) || others.find((p) => p.slug === GRAND_BOUQUET_SLUG) || others[0] || null;
   }, [products, heroProduct]);
 
   const featuredProducts = useMemo(() => {
-    const featured = products.filter((p) => p.featured && productImage(p));
-    const pool = featured.length >= 4 ? featured : products.filter((p) => productImage(p));
-    return pool
-      .slice()
-      .sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0))
-      .slice(0, 4);
-  }, [products]);
+    const chosen = SIGNATURE_SLUGS.map((slug) => products.find((p) => p.slug === slug)).filter(Boolean);
+    const others = products.filter((p) => p.featured && !chosen.includes(p));
+    return [...chosen, ...others].filter((p) => productImage(p) && p._id !== heroProduct?._id).slice(0, 4);
+  }, [products, heroProduct]);
 
   const realCategories = useMemo(() => {
     return categories
@@ -173,16 +191,20 @@ export default function Home({ initialProducts, initialCategories, initialBanner
   }, [categories, products, realCategories]);
 
   const catalogueProducts = useMemo(() => {
-    if (activeCategory === 'all') return products;
-    return products.filter((product) => product.category === activeCategory);
+    const list = activeCategory === 'all'
+      ? products
+      : products.filter((product) => product.category === activeCategory);
+    // Pieces that can be ordered online first; commission-only ones after.
+    return [...list].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
   }, [activeCategory, products]);
 
   // "All pieces": instant search over the catalogue already on the page (same
   // matching as the navbar search: synonyms, prefixes, one-letter typos) plus a
-  // "Show more" button — 8 at a time on phones, 12 on larger screens.
+  // "Show more" button — 7 at a time on phones, 11 on larger screens, so the
+  // commission card completes the last row.
   const [query, setQuery] = useState('');
-  const [pageSize, setPageSize] = useState(12);
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [pageSize, setPageSize] = useState(11);
+  const [visibleCount, setVisibleCount] = useState(11);
   const searchIndex = useMemo(
     () => buildSearchIndex(products.map((product) => ({ ...product, text: product.description || '' }))),
     [products]
@@ -198,7 +220,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
 
   useEffect(() => {
     const phone = window.matchMedia('(max-width: 700px)');
-    const apply = () => setPageSize(phone.matches ? 8 : 12);
+    const apply = () => setPageSize(phone.matches ? 7 : 11);
     apply();
     phone.addEventListener('change', apply);
     return () => phone.removeEventListener('change', apply);
@@ -244,7 +266,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     },
     {
       q: 'Are all Nidsscrochet pieces handmade?',
-      a: 'Yes. Every piece is crocheted by hand by our small team of artisans in Mumbai using yarn and handwork, not mass-production machinery. Small variations between pieces are normal and expected.',
+      a: 'Yes. Every piece is crocheted by hand by our team of artists in Mumbai and across India using yarn and handwork, not mass-production machinery. Small variations between pieces are normal and expected.',
     },
     {
       q: 'How long do custom crochet orders take?',
@@ -252,11 +274,11 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     },
     {
       q: 'Is crosia the same as crochet?',
-      a: 'Yes. Crosia is the common Indian word for crochet, used for both the craft and its hook. Nidsscrochet makes handmade crosia flowers, bouquets, plushies and keychains, all crocheted by hand in Mumbai.',
+      a: 'Yes. Crosia is the common Indian word for crochet, used for both the craft and its hook. Nidsscrochet makes handmade crosia flowers, bouquets, plushies and keychains, all crocheted by hand in India.',
     },
     {
       q: 'What is Nidsscrochet?',
-      a: 'Nidsscrochet is a handmade crochet studio founded in 2024 by Nidhi Tripathi in Mumbai, India, and now run with a small team of artisans. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India and international orders arranged on WhatsApp.',
+      a: 'Nidsscrochet is a handmade crochet studio founded in 2024 by Nidhi Tripathi in Mumbai, India, and now run with a team of artists. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India and international orders arranged on WhatsApp.',
     },
   ];
 
@@ -264,7 +286,8 @@ export default function Home({ initialProducts, initialCategories, initialBanner
   // engines use to understand "who is this business" rather than guessing.
   // Real product photography converts far better on WhatsApp/Instagram than a
   // text card, so prefer the hero image and fall back to the branded OG file.
-  const ogImage = productImage(heroProduct) || `${SITE_URL}/og-image.jpg`;
+  // Always the same piece: chat apps cache the preview, so it does not rotate.
+  const ogImage = productImage(products.find((p) => p.slug === GRAND_BOUQUET_SLUG)) || productImage(heroProduct) || `${SITE_URL}/og-image.jpg`;
 
   const storeSchema = {
     '@context': 'https://schema.org',
@@ -327,7 +350,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         url: `${SITE_URL}/`,
         parentOrganization: { '@id': `${SITE_URL}#organization` },
         description:
-          'Handcrafted crochet bouquets, forever flowers, plushies and custom gifts made by hand in Mumbai, India, delivered across India, with international orders on request.',
+          'Handcrafted crochet bouquets, forever flowers, plushies and custom gifts made by hand in India, delivered across India, with international orders on request.',
         areaServed: { '@type': 'Country', name: 'India' },
         currenciesAccepted: 'INR',
         paymentAccepted: 'UPI, Credit Card, Debit Card, Netbanking, Wallet, Cash on Delivery',
@@ -379,7 +402,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         <meta name="theme-color" content="#fffaf3" />
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://www.nidsscrochet.in/" />
-        <meta property="og:title" content="Nidsscrochet | Crochet pieces made to be loved for years" />
+        <meta property="og:title" content="Nidsscrochet | Crochet gifts, made for one person at a time" />
         <meta property="og:description" content="Handmade bouquets, forever flowers, plushies and custom crochet gifts from our Mumbai studio." />
         <meta property="og:image" content={ogImage} />
         <meta property="og:image:width" content="1200" />
@@ -389,7 +412,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         <meta property="og:locale" content="en_IN" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Nidsscrochet | Handmade crochet gifts" />
-        <meta name="twitter:description" content="Crochet bouquets, forever flowers, plushies and custom gifts handmade in Mumbai." />
+        <meta name="twitter:description" content="Crochet bouquets, forever flowers, plushies and custom gifts handmade in India." />
         <meta name="twitter:image" content={ogImage} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(storeSchema) }} />
       </Head>
@@ -401,53 +424,118 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           <div className={styles.saleBanner}><Sparkles size={14} /> {banner.text}</div>
         )}
 
+        <div className={styles.heroBand}>
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}><span /> Handmade in Mumbai · Est. 2024</p>
-            <h1>Crochet pieces made to be <em>loved</em> for years.</h1>
+            <p className={styles.eyebrow}>Made to order by 30+ artists across India</p>
+            <h1>
+              Crochet gifts, made for{' '}
+              <span className={styles.penWord}>
+                one person
+                <svg viewBox="0 0 300 26" aria-hidden="true" focusable="false"><path d={PEN_STROKE} /></svg>
+              </span>{' '}
+              at a time.
+            </h1>
             <p className={styles.heroDescription}>
-              Handmade bouquets, forever flowers and soft little keepsakes, crocheted by hand in Mumbai. Thoughtful gifts, custom colours and delivery across India — outside India? Just ask.
+              Tell us who it is for. You talk directly to the studio, we design the piece with you, and an artist makes it by hand.
             </p>
             <div className={styles.heroActions}>
-              <a href="#loved-most" className={styles.primaryButton}>Shop bestsellers <ArrowRight size={16} /></a>
-              <a href="#custom" className={styles.secondaryButton}>Create a custom piece</a>
-            </div>
-            <div className={styles.heroNote}>
-              <span className={styles.noteDots}><i>♡</i><i>✿</i><i>○</i></span>
-              <span>Made slowly, packed with care.<br />No machines. No mass production.</span>
+              <Link href={COMMISSION_PATH} className={styles.primaryButton} data-cta="homepage_hero_commission">Commission a piece</Link>
+              <Link href="/gifts" className={styles.secondaryButton} data-cta="homepage_hero_gifts">Find a gift</Link>
             </div>
           </div>
 
           <div className={styles.heroVisual}>
-            <div className={styles.heroSticker}><strong>100% handmade</strong><span>one stitch<br />at a time</span></div>
-            {heroProduct && productImage(heroProduct) ? (
+            {heroProduct && heroImage ? (
               <Link href={productPath(heroProduct)} className={styles.heroImageWrap}>
-                <Image src={productImage(heroProduct)} alt={heroProduct.name} fill priority sizes="(max-width: 900px) 100vw, 52vw" className={styles.heroImage} />
+                <Image src={heroImage} alt={heroProduct.name} fill priority sizes="(max-width: 900px) 100vw, 52vw" className={styles.heroImage} style={{ objectPosition: hero?.position }} />
+                <span className={styles.heroCaption}>{hero?.caption || heroProduct.name} <ArrowRight size={14} /></span>
               </Link>
             ) : <div className={styles.heroImageWrap} />}
-            <span className={styles.heroLabel}>Forever flowers ♡</span>
-            {secondHeroProduct && productImage(secondHeroProduct) && (
-              <Link href={productPath(secondHeroProduct)} className={styles.heroInset}>
-                <Image src={productImage(secondHeroProduct)} alt={secondHeroProduct.name} fill sizes="220px" className={styles.heroInsetImage} />
-              </Link>
-            )}
+          </div>
+        </section>
+        </div>
+
+        <section className={`${styles.section} ${styles.lovedSection}`} id="signature">
+          <div className={styles.sectionHeadingRow}>
+            <h2>From the studio</h2>
+            <button type="button" className={styles.textLink} onClick={() => chooseCategory('all')}>See all pieces <ArrowRight size={15} /></button>
+          </div>
+          <div className={styles.productGrid}>
+            {featuredProducts.map((product) => (
+              <ProductCard key={product._id} product={product} onAdd={handleAdd} added={addedProductId === product._id} />
+            ))}
           </div>
         </section>
 
-        <section className={styles.trustStrip} aria-label="Store benefits">
-          <span><Scissors size={15} /> Handmade in Mumbai</span>
-          <span><MapPin size={15} /> Made in Mumbai</span>
-          <span><PackageCheck size={15} /> Pan-India delivery</span>
-          <span><ShieldCheck size={15} /> Secure Razorpay checkout</span>
+        <section className={`${styles.section} ${styles.giftSection}`} id="gifts" aria-labelledby="gifts-heading">
+          <div className={styles.giftCopy}>
+            <h2 id="gifts-heading">Who is it for?</h2>
+            <ul className={styles.giftLinks}>
+              {GIFT_PAGES.map((page) => (
+                <li key={page.slug}><Link href={`/gifts/${page.slug}`} data-cta="homepage_gift_link">{page.nav} <ArrowRight size={16} /></Link></li>
+              ))}
+            </ul>
+          </div>
+          <div className={styles.giftCompare}>
+            <h3>A gift that stays, next to the usual ones</h3>
+            <GiftComparison short />
+          </div>
         </section>
+
+        <section className={styles.customSection} id="custom">
+          <div className={styles.customCopy}>
+            <h2>The best pieces begin with your story.</h2>
+            <p>A first bouquet, a grandmother’s favourite flower, the two of you as dolls. Tell us who it is for and we will design it with you.</p>
+            <div className={styles.heroActions}>
+              <Link href={COMMISSION_PATH} className={styles.primaryButton} data-cta="homepage_custom_order_button">Commission a piece</Link>
+              <a href={WHATSAPP_URL} data-cta="homepage_custom_whatsapp" target="_blank" rel="noopener noreferrer" className={styles.secondaryButton}>
+                Ask on WhatsApp <MessageCircle size={16} />
+              </a>
+            </div>
+          </div>
+          <div className={styles.customFacts}>
+            {COMMISSION_STEPS.map((step, index) => (
+              <div key={step.title}><span>{index + 1}</span><strong>{step.title}</strong><p>{step.text}</p></div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.storySection} id="story">
+          <div className={styles.storyVisual}>
+            {secondHeroProduct && productImage(secondHeroProduct) && (
+              <Image src={productImage(secondHeroProduct)} alt={`${secondHeroProduct.name}, handmade by Nidsscrochet`} fill sizes="(max-width: 800px) 100vw, 48vw" className={styles.storyImage} />
+            )}
+          </div>
+          <div className={styles.storyCopy}>
+            <h2>It began with one hook. Now it is many hands.</h2>
+            <p>Nidsscrochet started in Mumbai in 2024, when Nidhi Tripathi picked up a hook to make slow, handmade gifts. Today more than 30 crochet artists, in Mumbai and across India, work with us, one stitch at a time, on every petal, ear and tiny jumper.</p>
+            <p>What has not changed is how a piece begins: with you, telling us about somebody. You talk to the studio directly, and we make each piece only after it is ordered.</p>
+            <a href={INSTAGRAM_URL} data-cta="homepage_instagram_link" target="_blank" rel="noopener noreferrer" className={styles.textLink}><Instagram size={16} /> See what is on the hook now</a>
+          </div>
+        </section>
+
+        {/* Featured general reviews only — chosen by hand in the admin
+            "Customer love" tab. Hidden entirely until at least one exists. */}
+        {reviews.length > 0 && (
+          <section className={`${styles.section} ${styles.reviewSection}`} aria-labelledby="customer-love-heading">
+            <div className={styles.centerHeading}>
+              <h2 id="customer-love-heading">What people say when it arrives</h2>
+            </div>
+            <div className={styles.reviewGrid} data-count={reviews.length}>
+              {reviews.map((review) => <TestimonialCard key={review._id} review={review} />)}
+            </div>
+            <div className={styles.reviewMore}>
+              <Link href="/reviews" className={styles.textLink}>Read all reviews <ArrowRight size={15} /></Link>
+            </div>
+          </section>
+        )}
 
         <section className={styles.section} id="shop">
           <div className={styles.sectionHeadingRow}>
             <div>
-              <p className={styles.sectionKicker}>Find your favourite</p>
-              <h2>Shop by <em>feeling.</em></h2>
+              <h2>The collections</h2>
             </div>
-            <p className={styles.sectionIntro}>Little things that stay long after the occasion is over.</p>
           </div>
 
           <div className={styles.categoryGrid}>
@@ -455,7 +543,6 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               <CategoryTile
                 key={category._id}
                 title={cleanCategoryName(category.name)}
-                eyebrow={index === 0 ? 'For gifting' : index === 1 ? 'Made to keep' : 'Soft & sweet'}
                 image={productImage(category.products[0])}
                 className={index === 0 ? styles.categoryTall : ''}
                 href={`/collections/${slugify(category.name)}`}
@@ -463,7 +550,6 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             ))}
             <CategoryTile
               title="Gifts for someone special"
-              eyebrow="By person & occasion"
               image={productImage(products[3]) || productImage(products[0])}
               className={styles.categoryAccentTile}
               href="/gifts"
@@ -484,80 +570,10 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           )}
         </section>
 
-        <section className={`${styles.section} ${styles.lovedSection}`} id="loved-most">
-          <div className={styles.sectionHeadingRow}>
-            <div>
-              <p className={styles.sectionKicker}>The ones everyone asks about</p>
-              <h2>Loved <em>most.</em></h2>
-            </div>
-            <button type="button" className={styles.textLink} onClick={() => chooseCategory('all')}>See all pieces <ArrowRight size={15} /></button>
-          </div>
-          <div className={styles.productGrid}>
-            {featuredProducts.map((product) => (
-              <ProductCard key={product._id} product={product} onAdd={handleAdd} added={addedProductId === product._id} />
-            ))}
-          </div>
-        </section>
-
-        <section className={styles.customSection} id="custom">
-          <div className={styles.customDecor}>♡</div>
-          <div className={styles.customCopy}>
-            <p className={styles.sectionKicker}>Made especially for you</p>
-            <h2>Have something specific <em>in mind?</em></h2>
-            <p>Choose the flower, colours, character or occasion. Share your idea with us and we’ll turn it into a crochet piece that feels unmistakably yours.</p>
-            <a href={WHATSAPP_URL} data-cta="homepage_custom_order_button" target="_blank" rel="noopener noreferrer" className={styles.primaryButton}>
-              Start a custom order <MessageCircle size={16} />
-            </a>
-          </div>
-          <div className={styles.customFacts}>
-            <div><span>01</span><strong>Send your idea</strong><p>A reference, colour palette or simply the occasion.</p></div>
-            <div><span>02</span><strong>We plan it together</strong><p>We confirm the design, timeline and price with you.</p></div>
-            <div><span>03</span><strong>Made by hand</strong><p>Your piece is crocheted, checked and packed with care.</p></div>
-          </div>
-        </section>
-
-        <section className={styles.storySection} id="story">
-          <div className={styles.storyVisual}>
-            {secondHeroProduct && productImage(secondHeroProduct) && (
-              <Image src={productImage(secondHeroProduct)} alt="A handmade Nidsscrochet creation" fill sizes="(max-width: 800px) 100vw, 48vw" className={styles.storyImage} />
-            )}
-            <span className={styles.storyTag}><Heart size={14} fill="currentColor" /> Made one by one</span>
-          </div>
-          <div className={styles.storyCopy}>
-            <p className={styles.sectionKicker}>Behind every stitch</p>
-            <h2>Made slowly,<br />by <em>hand.</em></h2>
-            <p>Nidhi started Nidsscrochet in 2024 with a crochet hook and a love for slow, handmade gifts. Today it is a small studio of Mumbai artisans, and every bouquet, plushie and keepsake is shaped by hand using soft yarn, patient stitches and the kind of attention mass-made gifts simply cannot have.</p>
-            <div className={styles.storyList}>
-              <span><Scissors size={17} /> 100% handcrafted</span>
-              <span><Sparkles size={17} /> Custom colours available</span>
-              <span><Heart size={17} /> Thoughtful gifting</span>
-            </div>
-            <a href={INSTAGRAM_URL} data-cta="homepage_instagram_link" target="_blank" rel="noopener noreferrer" className={styles.textLink}><Instagram size={16} /> See what we’re making</a>
-          </div>
-        </section>
-
-        {/* Featured general reviews only — chosen by hand in the admin
-            "Customer love" tab. Hidden entirely until at least one exists. */}
-        {reviews.length > 0 && (
-          <section className={`${styles.section} ${styles.reviewSection}`} aria-labelledby="customer-love-heading">
-            <div className={styles.centerHeading}>
-              <p className={styles.sectionKicker}>Customer love</p>
-              <h2 id="customer-love-heading">Made by hand. <em>Loved in real life.</em></h2>
-            </div>
-            <div className={styles.reviewGrid} data-count={reviews.length}>
-              {reviews.map((review) => <TestimonialCard key={review._id} review={review} />)}
-            </div>
-            <div className={styles.reviewMore}>
-              <Link href="/reviews" className={styles.textLink}>Read all reviews <ArrowRight size={15} /></Link>
-            </div>
-          </section>
-        )}
-
         <section className={styles.section} id="all-pieces">
           <div className={styles.sectionHeadingRow}>
             <div>
-              <p className={styles.sectionKicker}>The whole little world</p>
-              <h2>{activeCategory === 'all' ? 'All pieces.' : `${cleanCategoryName(activeCategory)}.`}</h2>
+              <h2>{activeCategory === 'all' ? 'All pieces' : cleanCategoryName(activeCategory)}</h2>
             </div>
             {activeCategory !== 'all' && <button type="button" className={styles.textLink} onClick={() => setActiveCategory('all')}>View everything <ArrowRight size={15} /></button>}
           </div>
@@ -610,6 +626,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
                     hidden={index >= limit}
                   />
                 ))}
+                {!searching && <CommissionCard cta="homepage_grid_commission" />}
               </div>
               {searching ? (
                 <p className={styles.catalogueCount} aria-live="polite">
@@ -640,8 +657,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
 
         <section className={styles.faqSection}>
           <div className={styles.faqHeading}>
-            <p className={styles.sectionKicker}>Before you order</p>
-            <h2>A few useful <em>things.</em></h2>
+            <h2>Before you order</h2>
             <p>Need something else? Message us on WhatsApp and we’ll help.</p>
           </div>
           <div className={styles.faqList}>
@@ -654,13 +670,6 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           </div>
         </section>
 
-        <section className={styles.instagramSection}>
-          <div>
-            <p className={styles.sectionKicker}>More from the studio</p>
-            <h2>Follow the stitches.</h2>
-          </div>
-          <a href={INSTAGRAM_URL} data-cta="homepage_instagram_button" target="_blank" rel="noopener noreferrer" className={styles.secondaryButton}><Instagram size={16} /> @Nidsscrochet</a>
-        </section>
       </main>
 
       <SiteFooter onHome />
@@ -678,7 +687,7 @@ export async function getStaticProps() {
     };
 
     const [productsRaw, categoriesRaw, bannerRaw, reviewsRaw] = await Promise.all([
-      Product.find({ active: true }).sort({ featured: -1, createdAt: -1 }).limit(40).lean(),
+      Product.find({ active: true }).sort({ featured: -1, createdAt: -1 }).limit(100).lean(),
       Category.find({ active: true }).sort({ order: 1 }).lean(),
       Banner.findOne().sort({ updatedAt: -1 }).lean(),
       Testimonial.find({ approved: true, featured: true })
@@ -714,6 +723,7 @@ export async function getStaticProps() {
 
     return {
       props: {
+        hero: heroForDay(products),
         initialProducts: JSON.parse(JSON.stringify(products)),
         initialCategories: JSON.parse(JSON.stringify(categoriesRaw.map(serialize))),
         initialBanner: JSON.parse(JSON.stringify(bannerRaw ? serialize(bannerRaw) : { text: '', active: false })),

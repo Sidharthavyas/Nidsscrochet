@@ -19,6 +19,8 @@ export const AGGREGATE_METRICS = [
   'whatsapp_click',
   'instagram_click',
   'call_click',
+  'add_to_cart',
+  'checkout_started',
 ];
 
 const AnalyticsDailyCountSchema = new mongoose.Schema(

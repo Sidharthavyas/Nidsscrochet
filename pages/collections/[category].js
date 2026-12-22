@@ -8,6 +8,7 @@ import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, MessageCircle } from 'lucide-react';
+import CommissionCard from '@/components/CommissionCard';
 import Navbar from '@/components/Navbar';
 import styles from '../../styles/Collection.module.css';
 import guideStyles from '../../styles/Guide.module.css';
@@ -30,6 +31,7 @@ import {
   WHATSAPP_DISPLAY,
   whatsappUrl,
 } from '../../lib/contact';
+import { COMMISSION_PATH } from '../../lib/commission';
 import { safeJsonLd } from '../../lib/jsonLd';
 import { guidesForCollection } from '../../lib/guides';
 import { excludedFromCollection, extraMembersFilter } from '../../lib/collectionMembership';
@@ -60,6 +62,8 @@ export default function CollectionPage({
   const canonical = `${SITE_URL}/collections/${slugify(category)}`;
   const count = products.length;
   const lowerPlural = seo.plural.toLowerCase();
+  // Pieces open for online orders first (the sort keeps the server's order).
+  const sortedProducts = [...products].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
 
   // A preset may supply a complete hand-written description; otherwise compose
   // one from its lead line plus the live product count and starting price.
@@ -173,23 +177,17 @@ export default function CollectionPage({
         </nav>
 
         <header className={styles.header}>
-          <p className={styles.kicker}>{seo.kicker}</p>
           <h1>{seo.h1}</h1>
+          {/* One line, so the pieces themselves start on the first phone
+              screen. The full introduction follows the grid. */}
           <p className={styles.intro}>
-            {seo.intro} Prices start at {formatPrice(priceRange.min)} and go up to{' '}
-            {formatPrice(priceRange.max)}, with delivery across India from {CITY}. Outside India? Ask on WhatsApp.
+            Made to order by hand in India, from {formatPrice(priceRange.min)}. Delivered across India.
           </p>
-          <div className={styles.metaRow}>
-            <span>{count} {count === 1 ? 'design' : 'designs'} available</span>
-            <span>Handmade in {CITY}</span>
-            <span>Pan-India delivery</span>
-            <span>Custom colours on request</span>
-          </div>
         </header>
 
         {count > 0 ? (
           <div className={styles.grid}>
-            {products.map((product) => {
+            {sortedProducts.map((product) => {
               const image = productImage(product);
               const hasSale = hasValidSale(product);
               return (
@@ -208,7 +206,7 @@ export default function CollectionPage({
                         sizes="(max-width: 560px) 50vw, (max-width: 1024px) 33vw, 25vw"
                       />
                     )}
-                    {product.stock <= 0 && <span className={styles.soldBadge}>Sold out</span>}
+                    {product.stock <= 0 && <span className={styles.soldBadge}>By commission</span>}
                   </div>
                   <h2 className={styles.cardName}>{product.name}</h2>
                   <p className={styles.cardPrice}>
@@ -220,6 +218,7 @@ export default function CollectionPage({
                 </Link>
               );
             })}
+            <CommissionCard cta="collection_grid_commission" fillRow />
           </div>
         ) : (
           <div className={styles.emptyState}>
@@ -243,7 +242,7 @@ export default function CollectionPage({
               each, depending on size, yarn and how many hours the piece takes to crochet by hand.{' '}
               {SHIPPING_RATES_SENTENCE}
             </p>
-            <div className={guideStyles.tableWrap}>
+            <div className={guideStyles.tableWrap} role="region" aria-label="Prices" tabIndex={0}>
               <table className={guideStyles.table}>
                 <thead>
                   <tr><th scope="col">{seo.singular.charAt(0).toUpperCase() + seo.singular.slice(1)}</th><th scope="col">Price</th></tr>
@@ -256,7 +255,7 @@ export default function CollectionPage({
                         <th scope="row"><Link href={productPath(product)}>{stripEmoji(product.name)}</Link></th>
                         <td>
                           {formatPrice(effectivePrice(product))}
-                          {product.stock <= 0 ? ' (sold out)' : ''}
+                          {product.stock <= 0 ? ' (by commission)' : ''}
                         </td>
                       </tr>
                     ))}
@@ -270,6 +269,7 @@ export default function CollectionPage({
             gives shoppers (and AI answer engines) a clear description of what
             these pieces actually are. */}
         <section className={styles.copySection}>
+          <p>{seo.intro} Outside India? Ask on WhatsApp.</p>
           {seo.about.map((block, index) =>
             index === 0 ? (
               <div key={block.h}>
@@ -292,14 +292,17 @@ export default function CollectionPage({
           </ul>
 
           <div className={styles.ctaRow}>
+            <Link href={COMMISSION_PATH} data-cta="collection_custom_order_button" className={styles.primaryButton}>
+              Commission a piece
+            </Link>
             <a
               href={WHATSAPP_URL}
-              data-cta="collection_custom_order_button"
+              data-cta="collection_whatsapp"
               target="_blank"
               rel="noopener noreferrer"
-              className={styles.primaryButton}
+              className={styles.secondaryButton}
             >
-              Start a custom order <MessageCircle size={16} />
+              Ask on WhatsApp <MessageCircle size={16} />
             </a>
             <Link href="/collections" className={styles.secondaryButton}>
               Browse all collections <ArrowRight size={15} />
@@ -312,7 +315,7 @@ export default function CollectionPage({
 
           {siblings.length > 0 && (
             <>
-              <h3>Also handmade in our {CITY} studio</h3>
+              <h3>Also from our {CITY} studio</h3>
               <p>
                 {siblings.map((sibling, index) => (
                   <span key={sibling.slug}>
@@ -321,7 +324,7 @@ export default function CollectionPage({
                     {` (${sibling.count} ${sibling.count === 1 ? 'design' : 'designs'})`}
                   </span>
                 ))}
-                {' — all crocheted by hand by our artisans and available to customise.'}
+                {' — all crocheted by hand by our artists and available to customise.'}
               </p>
               <div className={styles.ctaRow}>
                 {siblings.map((sibling) => (
@@ -443,7 +446,7 @@ export async function getStaticProps({ params }) {
       },
       {
         q: `Are these ${crochetPhrase(lower)} really handmade?`,
-        a: `Yes. Every piece is crocheted by hand by our artisans in ${CITY}. Nothing is machine-knitted or imported and resold, which is why small differences between two of the same design are expected.`,
+        a: `Yes. Every piece is crocheted by hand by our artists in Mumbai and across India. Nothing is machine-knitted or imported and resold, which is why small differences between two of the same design are expected.`,
       },
       {
         q: `Can I order ${crochetPhrase(lower)} in custom colours?`,

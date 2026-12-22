@@ -37,7 +37,12 @@ export default function BulkSegmentPage({ segment, products }) {
   const pageUrl = `${SITE_URL}${BULK_PATH}/${segment.slug}`;
   const photo = (slug) => products[slug] || null;
   const enquiryHref = `${BULK_PATH}?type=${encodeURIComponent(segment.slug)}#enquiry`;
-  const whatsappMessage = `Hi Nidsscrochet! I have a ${segment.nav.toLowerCase()} enquiry.`;
+  const isWholesale = segment.slug === 'wholesale';
+  // Shops get the catalogue in the first reply, so the message asks for what
+  // the studio needs to price it.
+  const whatsappMessage = isWholesale
+    ? 'Hi Nidsscrochet! Please send me your wholesale catalogue and prices.\n\nShop name:\nCity and country:\nPieces I am interested in:\nApproximate quantity:'
+    : `Hi Nidsscrochet! I have a ${segment.nav.toLowerCase()} enquiry.`;
   const heroPhotos = segment.heroSlugs.map(photo);
   const others = BULK_SEGMENTS.filter((s) => s.slug !== segment.slug);
 
@@ -140,18 +145,23 @@ export default function BulkSegmentPage({ segment, products }) {
             <h1>{segment.h1}</h1>
             <p className={styles.lead}>{segment.lead}</p>
             <div className={styles.ctaRow}>
-              <Link href={enquiryHref} className={styles.primaryButton} data-cta={`bulk_${segment.slug}_enquiry`}>
-                Get a quote <ArrowRight size={16} />
-              </Link>
               <a
-                className={styles.secondaryButton}
+                className={isWholesale ? styles.primaryButton : styles.secondaryButton}
+                style={isWholesale ? undefined : { order: 1 }}
                 href={whatsappUrl(whatsappMessage)}
-                data-cta={`bulk_${segment.slug}_whatsapp`}
+                data-cta={`bulk_${segment.slug.replace(/-/g, '_')}_whatsapp`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <MessageCircle size={16} /> WhatsApp {WHATSAPP_DISPLAY}
+                <MessageCircle size={16} /> {isWholesale ? 'Get the catalogue on WhatsApp' : `WhatsApp ${WHATSAPP_DISPLAY}`}
               </a>
+              <Link
+                href={enquiryHref}
+                className={isWholesale ? styles.secondaryButton : styles.primaryButton}
+                data-cta={`bulk_${segment.slug.replace(/-/g, '_')}_enquiry`}
+              >
+                Get a quote <ArrowRight size={16} />
+              </Link>
             </div>
             <p className={styles.smallNote}>Paid samples available · delivered across India</p>
           </div>

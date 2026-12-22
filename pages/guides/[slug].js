@@ -38,7 +38,7 @@ function Block({ block }) {
   }
   if (block.table) {
     return (
-      <div className={guideStyles.tableWrap}>
+      <div className={guideStyles.tableWrap} role="region" aria-label="Table" tabIndex={0}>
         <table className={guideStyles.table}>
           <thead>
             <tr>{block.table.head.map((cell, i) => <th key={i} scope="col">{cell}</th>)}</tr>
@@ -182,7 +182,7 @@ export default function GuidePage({ guide, products = [], prices = [], shopCards
           {prices.length > 0 && (
             <section className={`${styles.copySection} ${guideStyles.section}`}>
               <h2>Current prices</h2>
-              <div className={guideStyles.tableWrap}>
+              <div className={guideStyles.tableWrap} role="region" aria-label="Table" tabIndex={0}>
                 <table className={guideStyles.table}>
                   <thead>
                     <tr><th scope="col">Category</th><th scope="col">Designs</th><th scope="col">Price range</th></tr>

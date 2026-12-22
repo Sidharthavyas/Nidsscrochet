@@ -18,7 +18,7 @@ export default function SiteFooter({ onHome = false }) {
       <div className={styles.footerTop}>
         <div>
           <Link href="/" className={styles.footerBrand}>Nidsscrochet<span>·</span></Link>
-          <p>Crochet pieces made to order, by hand, in our Mumbai studio.</p>
+          <p>Crochet pieces made to order, by hand, by our artists across India.</p>
         </div>
         <div className={styles.footerLinks}>
           <Link href="/collections">Collections</Link>

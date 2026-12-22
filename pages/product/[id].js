@@ -22,7 +22,7 @@ import Product from '../../models/Product';
 import Review from '../../models/Review';
 import Testimonial from '../../models/Testimonial';
 import TestimonialCard from '@/components/TestimonialCard';
-import { toPublicTestimonial } from '../../lib/testimonials';
+import { summarizeRatings, toPublicTestimonial } from '../../lib/testimonials';
 import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
 import { PHONE_HREF, WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
 import { leadTimeFor, shippingForProduct, SHIPPING_RATES_SENTENCE, tierShippingFor } from '../../lib/shipping';
@@ -392,6 +392,7 @@ export default function ProductPage({
   reviewStats: initialStats,
   relatedProducts = [],
   storeReviews = [],
+  storeStats = null,
 }) {
   const router = useRouter();
   const { addToCart } = useCart();
@@ -1223,7 +1224,12 @@ const handleBuyNow = useCallback(() => {
                 // No reviews for this exact piece yet: an empty grey star row reads
                 // as "nobody has bought this". Point at the shop's real reviews instead.
                 <Link href="/reviews" className={styles.ratingLink}>
-                  Read what customers say
+                  {storeStats ? (
+                    <>
+                      <span className={styles.starFilled} aria-hidden="true">★</span>
+                      {` ${storeStats.average.toFixed(1)} from ${storeStats.count} shop reviews`}
+                    </>
+                  ) : 'Read what customers say'}
                 </Link>
               )}
 
@@ -1431,7 +1437,8 @@ const handleBuyNow = useCallback(() => {
             Customer Reviews
           </h2>
 
-          {/* Review Summary */}
+          {/* Review Summary: only once this piece has reviews of its own */}
+          {reviewStats.reviewCount > 0 && (
           <div className={styles.reviewSummary}>
             <div className={styles.reviewSummaryLeft}>
               <div className={styles.reviewBigRating}>
@@ -1510,6 +1517,114 @@ const handleBuyNow = useCallback(() => {
               })}
             </div>
           </div>
+          )}
+
+          {/* ★ FIX 8: review cards — no animation on mobile for smooth scrolling */}
+          {reviews.length > 0 ? (
+            <div className={styles.reviewList}>
+              {reviews.map((review, idx) => {
+                const cardContent = (
+                  <>
+                    <div className={styles.reviewCardHeader}>
+                      <div className={styles.reviewAvatar}>
+                        {review.name?.charAt(0)?.toUpperCase() || '?'}
+                      </div>
+                      <div className={styles.reviewMeta}>
+                        <span className={styles.reviewAuthor}>
+                          {review.name}
+                        </span>
+                        <span className={styles.reviewDate}>
+                          {new Date(review.createdAt).toLocaleDateString('en-IN', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </span>
+                      </div>
+                      <div className={styles.reviewCardStars}>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <span
+                            key={star}
+                            className={
+                              star <= review.rating
+                                ? styles.starFilled
+                                : styles.starEmpty
+                            }
+                          >
+                            ★
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    {review.comment && (
+                      <p className={styles.reviewComment}>
+                        {review.comment}
+                      </p>
+                    )}
+                  </>
+                );
+
+                return isMobile ? (
+                  <div
+                    key={review._id || idx}
+                    className={styles.reviewCard}
+                  >
+                    {cardContent}
+                  </div>
+                ) : (
+                  <motion.div
+                    key={review._id || idx}
+                    className={styles.reviewCard}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: '-30px' }}
+                    transition={{
+                      duration: 0.3,
+                      delay: Math.min(idx * 0.05, 0.3),
+                    }}
+                  >
+                    {cardContent}
+                  </motion.div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className={styles.noReviews}>
+              {storeReviews.length > 0 ? (
+                <>
+                  <p>
+                    {storeStats
+                      ? `Customers rate Nidsscrochet ${storeStats.average.toFixed(1)} out of 5 across ${storeStats.count} shop reviews. This piece is still waiting for its first.`
+                      : 'What customers say about Nidsscrochet. This piece is still waiting for its first review.'}
+                  </p>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                      gap: '16px',
+                      marginTop: '16px',
+                      textAlign: 'left',
+                    }}
+                  >
+                    {storeReviews.map((review) => (
+                      <TestimonialCard key={review._id} review={review} />
+                    ))}
+                  </div>
+                  <p style={{ marginTop: '14px' }}>
+                    <Link href="/reviews">Read all customer reviews →</Link>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <span>✨</span>
+                  <p>
+                    No reviews yet. Be the first to review this
+                    product!
+                  </p>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Review Form — gated behind auth */}
           <div className={styles.reviewFormWrapper}>
@@ -1633,112 +1748,6 @@ const handleBuyNow = useCallback(() => {
             </form>
             </SignedIn>
           </div>
-
-          {/* ★ FIX 8: review cards — no animation on mobile for smooth scrolling */}
-          {reviews.length > 0 ? (
-            <div className={styles.reviewList}>
-              {reviews.map((review, idx) => {
-                const cardContent = (
-                  <>
-                    <div className={styles.reviewCardHeader}>
-                      <div className={styles.reviewAvatar}>
-                        {review.name?.charAt(0)?.toUpperCase() || '?'}
-                      </div>
-                      <div className={styles.reviewMeta}>
-                        <span className={styles.reviewAuthor}>
-                          {review.name}
-                        </span>
-                        <span className={styles.reviewDate}>
-                          {new Date(review.createdAt).toLocaleDateString('en-IN', {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric',
-                          })}
-                        </span>
-                      </div>
-                      <div className={styles.reviewCardStars}>
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <span
-                            key={star}
-                            className={
-                              star <= review.rating
-                                ? styles.starFilled
-                                : styles.starEmpty
-                            }
-                          >
-                            ★
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    {review.comment && (
-                      <p className={styles.reviewComment}>
-                        {review.comment}
-                      </p>
-                    )}
-                  </>
-                );
-
-                return isMobile ? (
-                  <div
-                    key={review._id || idx}
-                    className={styles.reviewCard}
-                  >
-                    {cardContent}
-                  </div>
-                ) : (
-                  <motion.div
-                    key={review._id || idx}
-                    className={styles.reviewCard}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-30px' }}
-                    transition={{
-                      duration: 0.3,
-                      delay: Math.min(idx * 0.05, 0.3),
-                    }}
-                  >
-                    {cardContent}
-                  </motion.div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className={styles.noReviews}>
-              {storeReviews.length > 0 ? (
-                <>
-                  <p>
-                    No reviews for this piece yet — here is what customers say
-                    about Nidsscrochet:
-                  </p>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                      gap: '16px',
-                      marginTop: '16px',
-                      textAlign: 'left',
-                    }}
-                  >
-                    {storeReviews.map((review) => (
-                      <TestimonialCard key={review._id} review={review} />
-                    ))}
-                  </div>
-                  <p style={{ marginTop: '14px' }}>
-                    <Link href="/reviews">Read all customer reviews →</Link>
-                  </p>
-                </>
-              ) : (
-                <>
-                  <span>✨</span>
-                  <p>
-                    No reviews yet. Be the first to review this
-                    product!
-                  </p>
-                </>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Modals — only mount when needed */}
@@ -1819,7 +1828,7 @@ export async function getStaticProps({ params }) {
       return { notFound: true, revalidate: 60 };
     }
 
-    const [reviewsRaw, relatedRaw, storeReviewsRaw] = await Promise.all([
+    const [reviewsRaw, relatedRaw, storeReviewsRaw, storeAgg] = await Promise.all([
       // Public fields only: the reviewer's account ID must never reach page props.
       Review.find({ productId: product._id }).select('-clerkUserId').sort({ createdAt: -1 }).lean(),
       Product.find({
@@ -1838,6 +1847,10 @@ export async function getStaticProps({ params }) {
         .limit(3)
         .select('name rating comment photo verifiedPurchase createdAt')
         .lean(),
+      Testimonial.aggregate([
+        { $match: { approved: true } },
+        { $group: { _id: null, count: { $sum: 1 }, average: { $avg: '$rating' } } },
+      ]),
     ]);
 
     const reviewCount = reviewsRaw.length;
@@ -1861,6 +1874,9 @@ export async function getStaticProps({ params }) {
           reviewCount === 0
             ? JSON.parse(JSON.stringify(storeReviewsRaw.map(toPublicTestimonial).filter(Boolean)))
             : [],
+        // Shop-wide rating, always labelled as such. Never put it in this
+        // product's structured data: it is not a rating of this piece.
+        storeStats: reviewCount === 0 ? summarizeRatings(storeAgg[0]?.count, storeAgg[0]?.average) : null,
         reviewStats: { averageRating, reviewCount, distribution },
         error: null,
       },

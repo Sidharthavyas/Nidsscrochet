@@ -31,7 +31,7 @@
 
 .section { width:min(1120px,calc(100% - 48px)); margin:0 auto; padding:70px 0; border-top:1px solid var(--line); }
 .section h2 { margin:0 0 36px; font-size:clamp(1.9rem,3.2vw,2.7rem); line-height:1.1; letter-spacing:-.03em; }
-.steps { margin:0; padding:0; list-style:none; counter-reset:step; display:grid; grid-template-columns:repeat(3,1fr); gap:40px; }
+.steps { margin:0; padding:0; list-style:none; counter-reset:step; display:grid; grid-template-columns:repeat(4,1fr); gap:32px; }
 .steps li { counter-increment:step; }
 .steps li::before { content:counter(step); display:block; margin-bottom:14px; color:var(--rose); font-family:Georgia,serif; font-size:1.5rem; }
 .steps h3 { margin:0 0 9px; font-size:1.3rem; }
@@ -58,6 +58,7 @@
 .gridCardLink { margin-top:16px; display:inline-flex; align-items:center; gap:7px; font-size:.82rem; font-weight:600; }
 
 @media (max-width:900px) {
+  .steps { grid-template-columns:repeat(2,1fr); }
   .hero { grid-template-columns:1fr; padding:34px 0 60px; gap:30px; }
   .heroImage { display:none; }
   .examples { grid-template-columns:1fr 1fr; gap:26px 14px; }

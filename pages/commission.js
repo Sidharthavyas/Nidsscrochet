@@ -17,7 +17,7 @@ import Product from '../models/Product';
 import { SITE_URL, productPath } from '../lib/slug';
 import { BRAND } from '../lib/seo';
 import { safeJsonLd } from '../lib/jsonLd';
-import { COMMISSION_EXAMPLES, COMMISSION_FAQS, COMMISSION_PATH, COMMISSION_STEPS } from '../lib/commission';
+import { COMMISSION_EXAMPLES, COMMISSION_FAQS, COMMISSION_PATH, COMMISSION_STEPS, PROCESS_NAME } from '../lib/commission';
 
 const TITLE = 'Commission a Custom Crochet Piece, Made by Hand | Nidsscrochet';
 const DESCRIPTION =
@@ -106,7 +106,7 @@ export default function CommissionPage({ examples = [] }) {
         </section>
 
         <section className={styles.section} aria-labelledby="how-heading">
-          <h2 id="how-heading">How a commission works</h2>
+          <h2 id="how-heading">{PROCESS_NAME}: how a commission works</h2>
           <ol className={styles.steps}>
             {COMMISSION_STEPS.map((step) => (
               <li key={step.title}>

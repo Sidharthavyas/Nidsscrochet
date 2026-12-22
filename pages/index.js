@@ -35,7 +35,7 @@ import { getCollectionSeo } from '../lib/seo';
 import GiftComparison from '@/components/GiftComparison';
 import { GIFT_PAGES } from '../lib/gifts';
 import { heroForDay } from '../lib/hero';
-import { COMMISSION_PATH, COMMISSION_STEPS, commissionPathFor } from '../lib/commission';
+import { COMMISSION_PATH, COMMISSION_STEPS, PROCESS_NAME, commissionPathFor } from '../lib/commission';
 import { buildSearchIndex, searchProducts } from '../lib/search';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
@@ -486,7 +486,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         <section className={styles.customSection} id="custom">
           <div className={styles.customCopy}>
             <h2>The best pieces begin with your story.</h2>
-            <p>A first bouquet, a grandmother’s favourite flower, the two of you as dolls. Tell us who it is for and we will design it with you.</p>
+            <p>A first bouquet, a grandmother’s favourite flower, the two of you as dolls. Tell us who it is for and we will design it with you. We call it {PROCESS_NAME}.</p>
             <div className={styles.heroActions}>
               <Link href={COMMISSION_PATH} className={styles.primaryButton} data-cta="homepage_custom_order_button">Commission a piece</Link>
               <a href={WHATSAPP_URL} data-cta="homepage_custom_whatsapp" target="_blank" rel="noopener noreferrer" className={styles.secondaryButton}>

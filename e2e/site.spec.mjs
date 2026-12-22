@@ -90,6 +90,21 @@ test('pages do not say every piece is made in Mumbai', async ({ request }) => {
     const text = (await (await request.get(path)).text())
       .replace(/<script id="__NEXT_DATA__"[\s\S]*?<\/script>/, '') // product descriptions from the database
       .replace(/<!-- -->/g, '');
-    expect(text, path).not.toMatch(/artists in Mumbai(?! and across India)|HANDMADE IN MUMBAI|(made|crocheted) by hand in Mumbai/);
+    expect(text, path).not.toMatch(/artists in Mumbai(?! and across India)|HANDMADE IN MUMBAI|(made|crocheted) by hand in Mumbai|by hand, in our Mumbai/);
+  }
+});
+
+test('a piece with no reviews shows the shop rating, labelled as the shop\'s, never an empty table', async ({ request }) => {
+  const html = await (await request.get('/product/handmade-crochet-daisy-forever-flower')).text();
+  const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ');
+  expect(text).not.toMatch(/\b0\s+reviews/);
+  expect(text).toMatch(/\d\.\d from \d+ shop reviews/);
+  expect(html).not.toContain('aggregateRating'); // a shop rating is not a rating of this piece
+});
+
+test('The Story Brief is explained on the homepage and commission page', async ({ request }) => {
+  for (const path of ['/', '/commission']) {
+    const html = await (await request.get(path)).text();
+    for (const words of ['The Story Brief', 'You see it being made', 'It arrives with its story']) expect(html, path).toContain(words);
   }
 });

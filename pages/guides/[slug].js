@@ -78,6 +78,9 @@ export default function GuidePage({ guide, products = [], prices = [], shopCards
         author: { '@type': 'Person', name: 'Nidhi Tripathi', jobTitle: 'Founder and Crochet Artist', worksFor: { '@id': `${SITE_URL}#organization` } },
         publisher: { '@id': `${SITE_URL}#organization` },
         isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}#website` },
+        ...(guide.sources?.length && {
+          citation: guide.sources.map((source) => ({ '@type': 'WebPage', name: source.label, url: source.href })),
+        }),
       },
       {
         '@type': 'BreadcrumbList',
@@ -255,6 +258,20 @@ export default function GuidePage({ guide, products = [], prices = [], shopCards
               ))}
             </div>
           </section>
+
+          {guide.sources?.length > 0 && (
+            <section className={`${styles.copySection} ${guideStyles.section}`}>
+              <h2>Sources</h2>
+              <ul className={guideStyles.list}>
+                {guide.sources.map((source) => (
+                  <li key={source.href}>
+                    {source.claim}{' '}
+                    <a href={source.href} target="_blank" rel="noopener" className={guideStyles.sourceLink}>{source.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className={`${styles.copySection} ${guideStyles.section}`}>
             <h2>More guides</h2>

@@ -136,3 +136,10 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.sourceLink {
+  color: #b93561;
+  font-weight: 600;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}

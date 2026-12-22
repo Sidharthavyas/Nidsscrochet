@@ -22,9 +22,9 @@ const CONTENT_UPDATED = {
   reviews: '2026-10-26',
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
   terms: '2026-12-14',
-  privacy: '2026-12-11',
+  privacy: '2026-12-21',
   gifts: '2026-12-19',         // premium gift hub + person/occasion pages
-  guides: '2026-12-15',        // crosia guide: what is crosia, crosia needle
+  guides: '2026-12-22',        // outside sources added to five guides
   international: '2026-12-14',  // trust section, Saudi + Singapore pages, gifts to India
 };
 

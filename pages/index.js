@@ -297,6 +297,8 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         sameAs: [
           'https://www.instagram.com/nidsscrochet/',
           'https://www.youtube.com/@nidsscrochet',
+          // Independent directory of Indian makers that lists this shop.
+          'https://giftexpertideas.com/makers/nidsscrochet/',
         ],
         contactPoint: [
           {

@@ -34,7 +34,7 @@ import { SHIPPING_RATES_SENTENCE } from '../lib/shipping';
 import { getCollectionSeo } from '../lib/seo';
 import GiftComparison from '@/components/GiftComparison';
 import { GIFT_PAGES } from '../lib/gifts';
-import { heroForDay } from '../lib/hero';
+import { heroForDay, storyForDay } from '../lib/hero';
 import { COMMISSION_PATH, COMMISSION_STEPS, PROCESS_NAME, commissionPathFor } from '../lib/commission';
 import { buildSearchIndex, searchProducts } from '../lib/search';
 
@@ -143,7 +143,7 @@ function CategoryTile({ title, image, className = '', href }) {
   );
 }
 
-export default function Home({ initialProducts, initialCategories, initialBanner, initialReviews, hero }) {
+export default function Home({ initialProducts, initialCategories, initialBanner, initialReviews, hero, story }) {
   const products = useMemo(() => initialProducts || [], [initialProducts]);
   const categories = useMemo(() => initialCategories || [], [initialCategories]);
   const banner = initialBanner || { text: '', active: false };
@@ -160,10 +160,12 @@ export default function Home({ initialProducts, initialCategories, initialBanner
   );
   const heroImage = hero?.image || productImage(heroProduct);
 
-  const secondHeroProduct = useMemo(() => {
-    const others = products.filter((p) => p._id !== heroProduct?._id && productImage(p));
-    return others.find((p) => p.slug === STORY_SLUG) || others.find((p) => p.slug === GRAND_BOUQUET_SLUG) || others[0] || null;
-  }, [products, heroProduct]);
+  // The story photo rotates daily too, always on a different piece from the hero.
+  const storyProduct = useMemo(
+    () => products.find((p) => p.slug === story?.slug) || products.find((p) => p._id !== heroProduct?._id && productImage(p)) || null,
+    [products, story, heroProduct]
+  );
+  const storyImage = story?.image || productImage(storyProduct);
 
   const featuredProducts = useMemo(() => {
     const chosen = SIGNATURE_SLUGS.map((slug) => products.find((p) => p.slug === slug)).filter(Boolean);
@@ -503,8 +505,8 @@ export default function Home({ initialProducts, initialCategories, initialBanner
 
         <section className={styles.storySection} id="story">
           <div className={styles.storyVisual}>
-            {secondHeroProduct && productImage(secondHeroProduct) && (
-              <Image src={productImage(secondHeroProduct)} alt={`${secondHeroProduct.name}, handmade by Nidsscrochet`} fill sizes="(max-width: 800px) 100vw, 48vw" className={styles.storyImage} />
+            {storyImage && (
+              <Image src={storyImage} alt={`${storyProduct.name}, handmade by Nidsscrochet`} fill sizes="(max-width: 800px) 100vw, 48vw" className={styles.storyImage} style={{ objectPosition: story?.position }} />
             )}
           </div>
           <div className={styles.storyCopy}>
@@ -724,6 +726,7 @@ export async function getStaticProps() {
     return {
       props: {
         hero: heroForDay(products),
+        story: storyForDay(products),
         initialProducts: JSON.parse(JSON.stringify(products)),
         initialCategories: JSON.parse(JSON.stringify(categoriesRaw.map(serialize))),
         initialBanner: JSON.parse(JSON.stringify(bannerRaw ? serialize(bannerRaw) : { text: '', active: false })),

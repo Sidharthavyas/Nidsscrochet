@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { commissionMessage, commissionUrl, commissionPathFor, readableDate } from '../lib/commission.js';
+import { commissionMessage, commissionUrl, commissionPathFor } from '../lib/commission.js';
 import { formatIndianAddress, isValidPincode, splitIndianAddress } from '../lib/address.js';
 
 test('an empty brief still opens WhatsApp with a greeting', () => {
@@ -8,18 +8,13 @@ test('an empty brief still opens WhatsApp with a greeting', () => {
 });
 
 test('only answered questions appear in the message', () => {
-  const text = commissionMessage({ type: 'Bouquet', occasion: ' My  parents ', date: '2027-02-14' });
-  assert.match(text, /Piece: Bouquet\nFor: My parents\nNeeded by: 14 February 2027$/);
-  assert.doesNotMatch(text, /Budget|Idea|Delivery/);
-});
-
-test('impossible dates are dropped', () => {
-  assert.equal(readableDate('2027-02-31'), '');
-  assert.equal(readableDate('soon'), '');
+  const text = commissionMessage({ type: 'Bouquet', recipient: ' A  parent ' });
+  assert.match(text, /Piece: Bouquet\nFor: A parent$/);
+  assert.doesNotMatch(text, /When|Inspired/);
 });
 
 test('special characters survive in links', () => {
-  const url = new URL(commissionUrl({ details: 'Roses & lilies #1 100%' }));
+  const url = new URL(commissionUrl({ piece: 'Roses & lilies #1 100%' }));
   assert.match(url.searchParams.get('text'), /Roses & lilies #1 100%/);
   assert.equal(commissionPathFor('Rose & Sunflower'), '/commission?piece=Rose%20%26%20Sunflower#start');
 });

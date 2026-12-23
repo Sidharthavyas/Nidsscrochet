@@ -42,15 +42,13 @@ test('UAT-02 custom order: the brief arrives in WhatsApp complete', async ({ pag
   await rejectCookies(page);
   await main(page).getByRole('link', { name: 'Commission a piece' }).first().click();
   await expect(page).toHaveURL(/\/commission/);
-  await page.getByRole('button', { name: 'Couple or portrait doll' }).click();
-  await page.getByLabel('Who is it for, and what is the occasion?').fill('My parents, 30th anniversary');
-  await page.getByLabel('Your idea').fill('Blue sari & grey kurta, 50% bigger than the photo');
-  await page.getByLabel('Needed by').fill('2027-02-14');
-  await page.getByLabel('Delivery city').fill('Pune');
-  await page.getByLabel(/Budget/).selectOption('₹3,000 to ₹6,000');
+  const form = page.locator('#start');
+  await expect(form.locator('input, textarea, select')).toHaveCount(0); // taps only, nothing to type
+  for (const choice of ['Couple dolls', 'A parent', 'A friend', 'In a month or more']) await form.getByRole('button', { name: choice }).click();
   const { number, text } = await whatsappMessage(page.locator('[data-cta="commission_form"]'));
   expect(number).toBe(STUDIO);
-  for (const part of ['Couple or portrait doll', '30th anniversary', 'Blue sari & grey kurta, 50% bigger', '14 February 2027', 'Pune', '₹3,000 to ₹6,000']) expect(text).toContain(part);
+  for (const part of ['Piece: Couple dolls', 'For: A friend', 'When: In a month or more']) expect(text).toContain(part);
+  expect(text).not.toContain('A parent'); // the later tap replaces the earlier one
 });
 
 test('UAT-03 likes a piece but wants it changed', async ({ page }) => {

@@ -1,19 +1,24 @@
 // components/CommissionForm.js
-// Short brief that opens WhatsApp with the message already written. Nothing is
-// saved or sent to our server (see lib/commission.js). The submit control is a
-// real wa.me link, so AnalyticsTracker counts it like every other WhatsApp tap.
+// Three optional taps, then WhatsApp opens with them written out. No typing and
+// nothing saved or sent to our server (see lib/commission.js). The submit
+// control is a real wa.me link, so AnalyticsTracker counts it like every other
+// WhatsApp tap.
 
 import { useState } from 'react';
 import { MessageCircle, X } from 'lucide-react';
 import styles from '../styles/Commission.module.css';
-import { BUDGETS, PIECE_TYPES, commissionUrl } from '../lib/commission';
+import { PIECE_TYPES, RECIPIENTS, TIMINGS, commissionUrl } from '../lib/commission';
 
-const EMPTY = { type: '', occasion: '', details: '', date: '', city: '', budget: '' };
+const QUESTIONS = [
+  { key: 'type', label: 'What would you like made?', options: PIECE_TYPES },
+  { key: 'recipient', label: 'Who is it for?', options: RECIPIENTS },
+  { key: 'timing', label: 'When do you need it?', options: TIMINGS },
+];
 
 export default function CommissionForm({ piece = '', onClearPiece }) {
-  const [answers, setAnswers] = useState(EMPTY);
-  const set = (key) => (event) => setAnswers((prev) => ({ ...prev, [key]: event.target.value }));
-  const toggleType = (type) => setAnswers((prev) => ({ ...prev, type: prev.type === type ? '' : type }));
+  const [answers, setAnswers] = useState({});
+  // Tapping the chosen answer again clears it.
+  const toggle = (key, value) => setAnswers((prev) => ({ ...prev, [key]: prev[key] === value ? '' : value }));
 
   return (
     <div className={styles.form}>
@@ -24,51 +29,24 @@ export default function CommissionForm({ piece = '', onClearPiece }) {
         </p>
       )}
 
-      <fieldset className={styles.types}>
-        <legend>What would you like made?</legend>
-        <div>
-          {PIECE_TYPES.map((type) => (
-            <button
-              key={type}
-              type="button"
-              className={styles.chip}
-              aria-pressed={answers.type === type}
-              onClick={() => toggleType(type)}
-            >
-              {type}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <label className={styles.formField}>
-        <span>Who is it for, and what is the occasion?</span>
-        <input type="text" value={answers.occasion} onChange={set('occasion')} maxLength={120} placeholder="My parents, 30th anniversary" />
-      </label>
-
-      <label className={styles.formField}>
-        <span>Your idea</span>
-        <textarea rows={3} value={answers.details} onChange={set('details')} maxLength={600} placeholder="Colours, flowers, a character, a memory…" />
-      </label>
-
-      <div className={styles.formRow}>
-        <label className={styles.formField}>
-          <span>Needed by</span>
-          <input type="date" value={answers.date} onChange={set('date')} />
-        </label>
-        <label className={styles.formField}>
-          <span>Delivery city</span>
-          <input type="text" value={answers.city} onChange={set('city')} maxLength={80} placeholder="Mumbai" />
-        </label>
-      </div>
-
-      <label className={styles.formField}>
-        <span>Budget <em>(optional)</em></span>
-        <select value={answers.budget} onChange={set('budget')}>
-          <option value="">Please guide me</option>
-          {BUDGETS.map((budget) => <option key={budget}>{budget}</option>)}
-        </select>
-      </label>
+      {QUESTIONS.map(({ key, label, options }) => (
+        <fieldset key={key} className={styles.types}>
+          <legend>{label}</legend>
+          <div>
+            {options.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={styles.chip}
+                aria-pressed={answers[key] === option}
+                onClick={() => toggle(key, option)}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
 
       <a
         href={commissionUrl({ ...answers, piece })}
@@ -80,7 +58,7 @@ export default function CommissionForm({ piece = '', onClearPiece }) {
         Continue on WhatsApp <MessageCircle size={17} />
       </a>
       <p className={styles.formNote}>
-        WhatsApp opens with your brief written out. You can edit it and add photos before you send. Nothing you type here is saved on this website.
+        Not sure? Skip any of these. Send us a photo or a voice note in the chat and we will take it from there.
       </p>
     </div>
   );

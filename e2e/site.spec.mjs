@@ -108,3 +108,26 @@ test('The Story Brief is explained on the homepage and commission page', async (
     for (const words of ['The Story Brief', 'You see it being made', 'It arrives with its story']) expect(html, path).toContain(words);
   }
 });
+
+test('Google descriptions are whole sentences on every page in the sitemap', async ({ request }) => {
+  const xml = await (await request.get('/sitemap.xml')).text();
+  const paths = [...new Set([...xml.matchAll(/<loc>https?:\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1] || '/'))];
+  expect(paths.length).toBeGreaterThan(50);
+  const cut = [];
+  for (let i = 0; i < paths.length; i += 8) {
+    await Promise.all(paths.slice(i, i + 8).map(async (path) => {
+      const html = await (await request.get(path)).text();
+      const text = html.match(/<meta name="description" content="([^"]*)"/)?.[1] || '';
+      if (!text || text.includes('…')) cut.push(`${path}: ${text}`);
+    }));
+  }
+  expect(cut).toEqual([]);
+});
+
+test('bulk pages all quote the same minimum order', async ({ request }) => {
+  for (const path of ['/bulk-orders', '/bulk-orders/wholesale', '/bulk-orders/corporate-gifts', '/bulk-orders/return-gifts', '/llms.txt']) {
+    const text = (await (await request.get(path)).text()).replace(/<!-- -->/g, '');
+    expect(text, path).toContain('20 soft toys, 30 single flowers, 40 keychains or 40 dolls');
+    expect(text, path).not.toMatch(/\b(12|25)[ -]pieces?\b/);
+  }
+});

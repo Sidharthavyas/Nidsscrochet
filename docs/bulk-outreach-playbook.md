@@ -1,7 +1,8 @@
 # Bulk order outreach playbook
 
 Written 20 Nov 2026. Terms used below match the website (lib/bulkOrders.js):
-minimum 12 pieces for shops (mixed designs) and 25 for gifting, wholesale prices
+minimum 20 soft toys, 30 single flowers, 40 keychains or 40 dolls (mixed
+designs, updated 24 Dec 2026), wholesale prices
 quoted per order, paid sample adjusted against the order, 300+ pieces a month.
 
 ## Does cold outreach work?
@@ -56,7 +57,7 @@ brand colours.
 For {company}'s New Year / Women's Day gifting, a crochet piece in your colours
 stays on people's desks and bags long after the day, unlike another mug.
 
-From 25 pieces; up to 100 in 2–3 weeks. Happy to send a paid sample first,
+From 20 soft toys, 30 flowers or 40 keychains; up to 100 in 2–3 weeks. Happy to send a paid sample first,
 adjusted against the order.
 
 Ideas and photos: https://www.nidsscrochet.in/bulk-orders/corporate-gifts
@@ -72,7 +73,7 @@ Hi {shop name} team! I love {something specific from their store/Instagram}.
 
 We're Nidsscrochet, a Mumbai studio making handmade crochet plushies,
 keychains and forever flowers. We supply shops at wholesale prices, starting
-from just 12 pieces with mixed designs, so you can test what sells.
+from 20 soft toys or 40 keychains with mixed designs, so you can test what sells.
 
 Catalogue and terms: https://www.nidsscrochet.in/bulk-orders/wholesale
 
@@ -82,7 +83,7 @@ Could I drop by with a few samples this week?
 
 Hi {name}, I'm {your name} from Nidsscrochet. We make handmade crochet return
 gifts (keychains, single forever flowers, mini plushies) in the couple's theme
-colours, from 25 pieces. Guests actually keep them.
+colours, from 30 flowers or 40 keychains. Guests actually keep them.
 
 https://www.nidsscrochet.in/bulk-orders/return-gifts
 

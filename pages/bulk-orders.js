@@ -31,6 +31,7 @@ import {
   ENQUIRY_PRODUCTS,
   PROCESS,
   WHY_US,
+  MIN_ORDER_FROM,
 } from '../lib/bulkOrders';
 
 const PAGE_URL = `${SITE_URL}${BULK_PATH}`;
@@ -214,7 +215,7 @@ export default function BulkOrders({ products }) {
                 <MessageCircle size={16} /> WhatsApp {WHATSAPP_DISPLAY}
               </a>
             </div>
-            <p className={styles.smallNote}>From 12 pieces · paid samples available · delivered across India</p>
+            <p className={styles.smallNote}>From {MIN_ORDER_FROM} pieces · paid samples available · delivered across India</p>
           </div>
           <div className={styles.heroCollage} aria-hidden="true">
             {heroPhotos.map((product, index) => (

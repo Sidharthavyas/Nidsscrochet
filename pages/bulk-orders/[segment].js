@@ -17,7 +17,7 @@ import { BRAND } from '../../lib/seo';
 import { SITE_URL, productPath } from '../../lib/slug';
 import { safeJsonLd } from '../../lib/jsonLd';
 import { WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
-import { BULK_PATH, BULK_SEGMENTS, BULK_TERMS, PROCESS, getBulkSegment } from '../../lib/bulkOrders';
+import { BULK_PATH, BULK_SEGMENTS, BULK_TERMS, MIN_ORDER_FROM, PROCESS, getBulkSegment } from '../../lib/bulkOrders';
 
 function ProductPhoto({ product, sizes, priority = false }) {
   if (!product?.image) return <span className={styles.photoFallback} />;
@@ -73,7 +73,7 @@ export default function BulkSegmentPage({ segment, products }) {
           '@type': 'Offer',
           eligibleQuantity: {
             '@type': 'QuantitativeValue',
-            minValue: segment.minimum,
+            minValue: MIN_ORDER_FROM,
             unitText: 'pieces',
           },
           availability: 'https://schema.org/InStock',

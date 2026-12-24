@@ -4,6 +4,7 @@
 // homepage alone cannot do that job. Copy for the commercial categories lives in
 // lib/seo.js so the visible page, the metadata and the JSON-LD stay in sync.
 
+import { withEnding } from '../../lib/metaDescription';
 import Head from 'next/head';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -67,12 +68,14 @@ export default function CollectionPage({
 
   // A preset may supply a complete hand-written description; otherwise compose
   // one from its lead line plus the live product count and starting price.
-  const metaDescription = clampMeta(
-    seo.metaDescription ||
-      `${seo.metaLead} ${count} ${count === 1 ? 'design' : 'designs'} from ${formatPrice(
-        priceRange.min
-      )}, India-wide delivery, international orders on request.`
-  );
+  const startingFrom = `${count} ${count === 1 ? 'design' : 'designs'} from ${formatPrice(priceRange.min)}`;
+  const metaDescription = seo.metaDescription
+    ? clampMeta(seo.metaDescription)
+    : withEnding(seo.metaLead, [
+        `${startingFrom}, India-wide delivery, international orders on request.`,
+        `${startingFrom}, India-wide delivery.`,
+        `${startingFrom}.`,
+      ]);
 
   const schema = {
     '@context': 'https://schema.org',

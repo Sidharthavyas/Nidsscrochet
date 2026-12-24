@@ -23,6 +23,7 @@ import Review from '../../models/Review';
 import Testimonial from '../../models/Testimonial';
 import TestimonialCard from '@/components/TestimonialCard';
 import { summarizeRatings, toPublicTestimonial } from '../../lib/testimonials';
+import { productMeta } from '../../lib/metaDescription';
 import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
 import { PHONE_HREF, WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
 import { leadTimeFor, shippingForProduct, SHIPPING_RATES_SENTENCE, tierShippingFor } from '../../lib/shipping';
@@ -648,26 +649,11 @@ const handleBuyNow = useCallback(() => {
     const lastSpace = preview.lastIndexOf(' ');
     return `${preview.slice(0, lastSpace > 110 ? lastSpace : 180).trim()}…`;
   })();
-  const seoDescription = (() => {
-    // The title already carries the name and price, so the snippet leads with
-    // what the piece actually is. The blurb is trimmed to leave room for the
-    // fixed tail (price, where it is made, delivery) so that part is never cut
-    // at ~158 characters. "International orders on request" invites leads
-    // without promising every country.
-    const tail = `${formatMoney(effectivePrice(product))} · Premium handmade gift · Pan-India delivery from ${CITY}; international orders on request.`;
-    const room = 158 - tail.length - 1;
-    let blurb = shortDescription.replace(/…$/, '');
-    if (blurb.length > room) {
-      const cut = blurb.slice(0, room);
-      const lastSpace = cut.lastIndexOf(' ');
-      const trimmed = cut.slice(0, lastSpace > room / 2 ? lastSpace : room - 1).replace(/[,;:\s]+$/, '');
-      // A cut that lands right after a full sentence needs no ellipsis ("tulip.…").
-      blurb = /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}…`;
-    } else if (!/[.!?…]$/.test(blurb)) {
-      blurb = `${blurb}.`;
-    }
-    return `${blurb} ${tail}`;
-  })();
+  const seoDescription = productMeta({
+    name: product.name,
+    description: normalizedDescription,
+    price: formatMoney(effectivePrice(product)),
+  });
   const canonicalPath = productPath(product);
   const productUrl = `${SITE_URL}${canonicalPath}`;
   const collectionSeo = getCollectionSeo(product.category);

@@ -47,12 +47,12 @@ const ProductSchema = new mongoose.Schema(
     images: {
       type: [{ type: String, maxlength: 2048 }],
       default: [],
-      validate: { validator: (value) => value.length <= 5, message: 'Maximum 5 images allowed' },
+      validate: { validator: (value) => value.length <= 6, message: 'Maximum 6 images allowed' },
     },
     cloudinaryIds: {
       type: [{ type: String, maxlength: 255 }],
       default: [],
-      validate: { validator: (value) => value.length <= 5, message: 'Maximum 5 image IDs allowed' },
+      validate: { validator: (value) => value.length <= 6, message: 'Maximum 6 image IDs allowed' },
     },
     cloudinaryId: { type: String, default: '', maxlength: 255 },
     price: {

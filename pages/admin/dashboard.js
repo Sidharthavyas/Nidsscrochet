@@ -68,7 +68,7 @@ import {
 } from 'lucide-react';
 import { MAKING_TIME_OPTIONS } from '../../lib/shipping';
 
-const MAX_IMAGES = 5;
+const MAX_IMAGES = 6;
 // Vercel refuses request bodies over ~4.5 MB before the API route runs, and the
 // browser only sees an unparseable 413 when that happens. Keep the whole
 // multipart payload comfortably underneath it.
@@ -1503,7 +1503,7 @@ function AdminDashboard() {
 
                       {/* NEW: Multiple Image Upload */}
                       <div className={styles.formGroup}>
-                        <label>Product Images * (Max 5)</label>
+                        <label>Product Images * (Max {MAX_IMAGES})</label>
                         <input
                           type="file"
                           accept="image/*"
@@ -1511,7 +1511,7 @@ function AdminDashboard() {
                           onChange={handleImageChange}
                           required={!editingProduct && imagePreviews.length === 0}
                         />
-                        <small>Upload up to 5 images for your product</small>
+                        <small>Upload up to {MAX_IMAGES} images for your product</small>
 
                         {/* Image Previews */}
                         {imagePreviews.length > 0 && (

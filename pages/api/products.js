@@ -13,7 +13,7 @@ import { pingIndexNow } from '../../lib/indexnow';
 import { ALLOWED_MAKING_DAYS } from '../../lib/shipping';
 
 const unlinkFile = promisify(fs.unlink);
-const MAX_IMAGES = 5;
+const MAX_IMAGES = 6;
 const MAX_PRICE = 10_000_000;
 
 // Vercel rejects request bodies larger than ~4.5 MB before the function ever

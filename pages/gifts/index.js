@@ -15,6 +15,7 @@ import { SITE_URL } from '../../lib/slug';
 import { BRAND } from '../../lib/seo';
 import { WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../../lib/contact';
 import { safeJsonLd } from '../../lib/jsonLd';
+import { SHARE_HEIGHT, SHARE_WIDTH, shareImage } from '../../lib/share';
 import GiftComparison from '@/components/GiftComparison';
 import { GIFT_HUB, GIFT_PAGES, selectGiftProducts } from '../../lib/gifts';
 
@@ -74,7 +75,9 @@ export default function GiftsHub({ tiles = [] }) {
         <meta property="og:title" content={`${GIFT_HUB.h1} | ${BRAND}`} />
         <meta property="og:description" content={GIFT_HUB.metaDescription} />
         <meta property="og:site_name" content={BRAND} />
-        {tiles[0]?.image && <meta property="og:image" content={tiles[0].image} />}
+        {tiles[0]?.image && <meta property="og:image" content={shareImage(tiles[0].image)} />}
+        {tiles[0]?.image && <meta property="og:image:width" content={String(SHARE_WIDTH)} />}
+        {tiles[0]?.image && <meta property="og:image:height" content={String(SHARE_HEIGHT)} />}
         <meta name="twitter:card" content="summary_large_image" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       </Head>
@@ -94,7 +97,7 @@ export default function GiftsHub({ tiles = [] }) {
           <p className={styles.intro}>{GIFT_HUB.intro}</p>
         </header>
 
-        <div className={styles.hubGrid}>
+        <div className={`${styles.hubGrid} ${styles.hubGridTen}`}>
           {tiles.map((tile) => (
             <Link key={tile.slug} href={`/gifts/${tile.slug}`} className={styles.hubTile} data-cta="gift_hub_tile">
               {tile.image && (

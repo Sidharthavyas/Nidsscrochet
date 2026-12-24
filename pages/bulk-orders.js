@@ -19,6 +19,7 @@ import { BRAND, BULK_ORDERS_SEO } from '../lib/seo';
 import { SITE_URL, productPath } from '../lib/slug';
 import { safeJsonLd } from '../lib/jsonLd';
 import { BUSINESS_EMAIL, WHATSAPP_DISPLAY, whatsappUrl } from '../lib/contact';
+import { shareImage } from '../lib/share';
 import {
   AUDIENCES,
   BULK_FAQS,
@@ -176,7 +177,7 @@ export default function BulkOrders({ products }) {
         <meta property="og:description" content={BULK_ORDERS_SEO.description} />
         <meta property="og:site_name" content={BRAND} />
         <meta property="og:locale" content="en_IN" />
-        {heroPhotos[0]?.image && <meta property="og:image" content={heroPhotos[0].image} />}
+        {heroPhotos[0]?.image && <meta property="og:image" content={shareImage(heroPhotos[0].image)} />}
         <meta name="twitter:card" content="summary_large_image" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       </Head>

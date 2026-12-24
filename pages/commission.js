@@ -18,6 +18,7 @@ import { SITE_URL, productPath } from '../lib/slug';
 import { BRAND } from '../lib/seo';
 import { safeJsonLd } from '../lib/jsonLd';
 import { COMMISSION_EXAMPLES, COMMISSION_FAQS, COMMISSION_PATH, COMMISSION_STEPS, PROCESS_NAME } from '../lib/commission';
+import { shareImage } from '../lib/share';
 
 const TITLE = 'Commission a Custom Crochet Piece, Made by Hand | Nidsscrochet';
 const DESCRIPTION =
@@ -81,7 +82,7 @@ export default function CommissionPage({ examples = [] }) {
         <meta property="og:description" content={DESCRIPTION} />
         <meta property="og:site_name" content={BRAND} />
         <meta property="og:locale" content="en_IN" />
-        {hero && <meta property="og:image" content={hero.image} />}
+        {hero && <meta property="og:image" content={shareImage(hero.image)} />}
         <meta name="twitter:card" content="summary_large_image" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       </Head>

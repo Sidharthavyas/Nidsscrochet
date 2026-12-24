@@ -24,6 +24,7 @@ export default function SiteFooter({ onHome = false }) {
           <Link href="/collections">Collections</Link>
           <Link href="/gifts">Handmade gifts</Link>
           <Link href="/gifts/valentines-day">Valentine&apos;s Day gifts</Link>
+          <Link href="/gifts/birthday">Birthday gifts</Link>
           <Link href="/collections/flowers">Crochet flowers</Link>
           <Link href="/collections/plushies">Crochet plushies</Link>
           <a href={anchor('shop')}>Shop</a>

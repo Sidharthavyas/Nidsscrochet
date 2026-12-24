@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import CommissionCard from '@/components/CommissionCard';
 import Navbar from '@/components/Navbar';
+import { shareImage } from '../../lib/share';
 import styles from '../../styles/Collection.module.css';
 import guideStyles from '../../styles/Guide.module.css';
 
@@ -151,7 +152,7 @@ export default function CollectionPage({
         <meta property="og:site_name" content={BRAND} />
         <meta property="og:locale" content="en_IN" />
         {productImage(products[0]) && (
-          <meta property="og:image" content={productImage(products[0])} />
+          <meta property="og:image" content={shareImage(productImage(products[0]))} />
         )}
         {productImage(products[0]) && (
           <meta

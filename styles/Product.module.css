@@ -226,7 +226,8 @@
 .quietLinks a:hover, .quietLinks button:hover, .moreLinks a:hover, .moreLinks button:hover { color: var(--rose-deep); }
 .promiseList { margin: 24px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .promiseList li { padding: 13px 0; border-bottom: 1px solid var(--line); font-size: .9rem; line-height: 1.5; }
-.promiseList a { color: var(--rose-deep); text-decoration: underline; text-underline-offset: 3px; }
+.promiseList a, .promiseList button { color: var(--rose-deep); text-decoration: underline; text-underline-offset: 3px; }
+.promiseList button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 .moreLinks { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 14px 0 0; }
 
 .stickyBar { display: none; }

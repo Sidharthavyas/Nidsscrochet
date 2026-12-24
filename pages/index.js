@@ -37,6 +37,7 @@ import { GIFT_PAGES } from '../lib/gifts';
 import { heroForDay, storyForDay } from '../lib/hero';
 import { COMMISSION_PATH, COMMISSION_STEPS, PROCESS_NAME, commissionPathFor } from '../lib/commission';
 import { buildSearchIndex, searchProducts } from '../lib/search';
+import { shareImage } from '../lib/share';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
 const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
@@ -406,7 +407,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         <meta property="og:url" content="https://www.nidsscrochet.in/" />
         <meta property="og:title" content="Nidsscrochet | Crochet gifts, made for one person at a time" />
         <meta property="og:description" content="Handmade bouquets, forever flowers, plushies and custom crochet gifts from our Mumbai studio." />
-        <meta property="og:image" content={ogImage} />
+        <meta property="og:image" content={shareImage(ogImage)} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content="Handmade crochet bouquets and plushies by Nidsscrochet, Mumbai" />
@@ -415,7 +416,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Nidsscrochet | Handmade crochet gifts" />
         <meta name="twitter:description" content="Crochet bouquets, forever flowers, plushies and custom gifts handmade in India." />
-        <meta name="twitter:image" content={ogImage} />
+        <meta name="twitter:image" content={shareImage(ogImage)} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(storeSchema) }} />
       </Head>
 

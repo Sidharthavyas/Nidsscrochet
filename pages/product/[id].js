@@ -38,8 +38,9 @@ import {
 import { safeJsonLd } from '../../lib/jsonLd';
 import { extraCollectionsFor } from '../../lib/collectionMembership';
 import { giftPagesForProduct } from '../../lib/gifts';
+import { SHARE_HEIGHT, SHARE_WIDTH, hintFor, shareImage } from '../../lib/share';
 import { trackViewItem } from '../../lib/analyticsClient';
-import { INTERNATIONAL_ORDER_SENTENCE, merchantReturnPolicySchema } from '../../lib/policy';
+import { INTERNATIONAL_ORDER_SENTENCE, INTERNATIONAL_PATH, merchantReturnPolicySchema } from '../../lib/policy';
 
 const moneyNumber = (value) => Number.parseFloat(String(value ?? '').replace(/[^\d.]/g, '')) || 0;
 const formatMoney = (value) => `₹${moneyNumber(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -742,6 +743,20 @@ const handleBuyNow = useCallback(() => {
     }
   };
 
+  // On phones the share sheet opens, so a hint can go to any chat or app.
+  const handleHint = async () => {
+    const hint = hintFor(product.name, productUrl);
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share(hint);
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${hint.text} ${hint.url}`)}`, '_blank', 'noopener,noreferrer');
+  };
+
   const nextImage = () =>
     setCurrentImageIndex((p) => (p + 1) % productImages.length);
   const prevImage = () =>
@@ -784,9 +799,9 @@ const handleBuyNow = useCallback(() => {
           property="og:description"
           content={`${shortDescription} ${formatMoney(effectivePrice(product))}.`}
         />
-        <meta property="og:image" content={productImages[0]} />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="1200" />
+        <meta property="og:image" content={shareImage(productImages[0])} />
+        <meta property="og:image:width" content={String(SHARE_WIDTH)} />
+        <meta property="og:image:height" content={String(SHARE_HEIGHT)} />
         <meta
           property="og:image:alt"
           content={productImageAlt(product, 0, collectionSeo.singular)}
@@ -815,7 +830,7 @@ const handleBuyNow = useCallback(() => {
           name="twitter:description"
           content={shortDescription}
         />
-        <meta name="twitter:image" content={productImages[0]} />
+        <meta name="twitter:image" content={shareImage(productImages[0])} />
         <meta
           name="twitter:image:alt"
           content={productImageAlt(product, 0, collectionSeo.singular)}
@@ -1239,6 +1254,14 @@ const handleBuyNow = useCallback(() => {
                   <a href={whatsappUrgentUrl} data-cta="product_urgent_button" target="_blank" rel="noopener noreferrer">
                     Ask before you order
                   </a>
+                </li>
+                <li>
+                  Outside India?{' '}
+                  <Link href={INTERNATIONAL_PATH} data-cta="product_international_link">See how to order from abroad</Link>
+                </li>
+                <li>
+                  Hoping someone gives you this?{' '}
+                  <button type="button" onClick={handleHint}>Send them a hint</button>
                 </li>
               </ul>
 

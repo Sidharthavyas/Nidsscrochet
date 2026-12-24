@@ -96,6 +96,19 @@ test('photo gallery opens and closes with the keyboard', async ({ page }) => {
   await expect(gallery).toHaveCount(0);
 });
 
+test('a hint opens WhatsApp with the piece and no phone number', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    window.open = (url) => { window.openedUrl = url; };
+  });
+  await page.goto(PIECES.elephant);
+  await rejectCookies(page);
+  await page.getByRole('button', { name: 'Send them a hint' }).click();
+  const url = new URL(await page.evaluate(() => window.openedUrl));
+  expect(url.origin + url.pathname).toBe('https://wa.me/');
+  expect(url.searchParams.get('text')).toContain(`${PIECES.elephant}?utm_source=hint`);
+});
+
 test('works at 200% zoom size (640px) and on a small 320px phone', async ({ page }) => {
   for (const width of [320, 640, 768, 1024]) {
     await page.setViewportSize({ width, height: 800 });

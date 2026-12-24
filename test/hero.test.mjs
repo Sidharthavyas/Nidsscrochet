@@ -18,6 +18,14 @@ test('a week shows every piece once, then starts again', () => {
   assert.equal(week[7], week[0]);
 });
 
+test('the chosen photo is used wherever it sits, and the main photo if it was deleted', () => {
+  const { slug, photo } = HERO_PIECES[0];
+  const day = at('2026-12-22T12:00:00+05:30');
+  const chosen = `https://example.com/${photo}.jpg`;
+  assert.equal(heroForDay([{ slug, images: ['main.jpg', 'other.jpg', chosen] }], day).image, chosen);
+  assert.equal(heroForDay([{ slug, images: ['main.jpg', 'other.jpg'] }], day).image, 'main.jpg');
+});
+
 test('missing pieces are skipped and dates before the start still work', () => {
   assert.equal(heroForDay([]), null);
   assert.ok(heroForDay(products.slice(2, 3), at('2026-01-01T00:00:00Z')));

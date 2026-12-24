@@ -18,6 +18,7 @@ import { SITE_URL, productPath } from '../../lib/slug';
 import { safeJsonLd } from '../../lib/jsonLd';
 import { WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
 import { BULK_PATH, BULK_SEGMENTS, BULK_TERMS, MIN_ORDER_FROM, PROCESS, getBulkSegment } from '../../lib/bulkOrders';
+import { shareImage } from '../../lib/share';
 
 function ProductPhoto({ product, sizes, priority = false }) {
   if (!product?.image) return <span className={styles.photoFallback} />;
@@ -122,7 +123,7 @@ export default function BulkSegmentPage({ segment, products }) {
         <meta property="og:description" content={segment.description} />
         <meta property="og:site_name" content={BRAND} />
         <meta property="og:locale" content="en_IN" />
-        {heroPhotos[0]?.image && <meta property="og:image" content={heroPhotos[0].image} />}
+        {heroPhotos[0]?.image && <meta property="og:image" content={shareImage(heroPhotos[0].image)} />}
         <meta name="twitter:card" content="summary_large_image" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />
       </Head>

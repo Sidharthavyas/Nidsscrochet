@@ -17,6 +17,8 @@ import { SITE_URL, productPath } from '../../lib/slug';
 import { BRAND, CITY, productImageAlt } from '../../lib/seo';
 import { WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
 import { safeJsonLd } from '../../lib/jsonLd';
+import { SHARE_HEIGHT, SHARE_WIDTH, shareImage } from '../../lib/share';
+import { INTERNATIONAL_PATH } from '../../lib/policy';
 import { COMMISSION_PATH } from '../../lib/commission';
 import { GIFT_PAGES, getGiftPage, selectGiftProducts } from '../../lib/gifts';
 
@@ -35,6 +37,7 @@ export default function GiftPage({ slug, products = [] }) {
   if (!page) return null;
 
   const canonical = `${SITE_URL}/gifts/${page.slug}`;
+  const shareImg = shareImage(productImage(products[0]));
   const related = page.related.map(getGiftPage).filter(Boolean);
   const whatsappHref = whatsappUrl(
     `Hi Nidsscrochet! I'm looking for a handmade gift (${page.nav.toLowerCase()}). Can you help me choose?`
@@ -101,7 +104,9 @@ export default function GiftPage({ slug, products = [] }) {
         <meta property="og:description" content={page.metaDescription} />
         <meta property="og:site_name" content={BRAND} />
         <meta property="og:locale" content="en_IN" />
-        {productImage(products[0]) && <meta property="og:image" content={productImage(products[0])} />}
+        {shareImg && <meta property="og:image" content={shareImg} />}
+        {shareImg && <meta property="og:image:width" content={String(SHARE_WIDTH)} />}
+        {shareImg && <meta property="og:image:height" content={String(SHARE_HEIGHT)} />}
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={`${page.h1} | ${BRAND}`} />
         <meta name="twitter:description" content={page.metaDescription} />
@@ -126,7 +131,8 @@ export default function GiftPage({ slug, products = [] }) {
           <p className={styles.intro}>
             {page.orderByShort
               ? <strong>{page.orderByShort}</strong>
-              : <>Made to order by hand in India. Delivered across India.</>}
+              : <>Made to order by hand in India. Delivered across India.</>}{' '}
+            <Link href={INTERNATIONAL_PATH} data-cta="gift_page_international">Ordering from abroad?</Link>
           </p>
         </header>
 

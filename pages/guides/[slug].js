@@ -16,6 +16,8 @@ import { safeJsonLd } from '../../lib/jsonLd';
 import { SITE_URL, productPath, slugify } from '../../lib/slug';
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
+import { shareImage } from '../../lib/share';
+import { buildPriceList, fillPrices, priceRangeText } from '../../lib/priceList';
 import { WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../../lib/contact';
 
 const OG_IMAGE = `${SITE_URL}/brand/nidsscrochet-heart-profile-1080.png`;
@@ -59,6 +61,7 @@ function Block({ block }) {
 
 export default function GuidePage({ guide, products = [], prices = [], shopCards = [] }) {
   const url = `${SITE_URL}/guides/${guide.slug}`;
+  const photo = products[0]?.image || shopCards[0]?.image;
   const others = GUIDES.filter((g) => g.slug !== guide.slug);
 
   const schema = {
@@ -74,8 +77,8 @@ export default function GuidePage({ guide, products = [], prices = [], shopCards
         inLanguage: 'en-IN',
         datePublished: guide.published,
         dateModified: guide.updated,
-        image: OG_IMAGE,
-        author: { '@type': 'Person', name: 'Nidhi Tripathi', jobTitle: 'Founder and Crochet Artist', worksFor: { '@id': `${SITE_URL}#organization` } },
+        image: photo || OG_IMAGE,
+        author: { '@type': 'Person', '@id': `${SITE_URL}/about#nidhi`, url: `${SITE_URL}/about`, name: 'Nidhi Tripathi', jobTitle: 'Founder and Crochet Artist', worksFor: { '@id': `${SITE_URL}#organization` } },
         publisher: { '@id': `${SITE_URL}#organization` },
         isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}#website` },
         ...(guide.sources?.length && {
@@ -115,7 +118,8 @@ export default function GuidePage({ guide, products = [], prices = [], shopCards
         <meta property="og:url" content={url} />
         <meta property="og:title" content={guide.title} />
         <meta property="og:description" content={guide.description} />
-        <meta property="og:image" content={OG_IMAGE} />
+        <meta property="og:image" content={photo ? shareImage(photo) : OG_IMAGE} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta property="og:site_name" content={BRAND} />
         <meta property="og:locale" content="en_IN" />
         <meta property="article:published_time" content={guide.published} />
@@ -140,10 +144,30 @@ export default function GuidePage({ guide, products = [], prices = [], shopCards
             <h1>{guide.h1}</h1>
             <p className={styles.intro}>{guide.intro}</p>
             <p className={guideStyles.byline}>
-              By Nidhi Tripathi, founder of {BRAND} · Updated{' '}
+              By <Link href="/about">Nidhi Tripathi</Link>, founder of {BRAND} · Updated{' '}
               <time dateTime={guide.updated}>{formatDate(guide.updated)}</time>
             </p>
           </header>
+
+          {/* The numbers first: people arrive here asking what a piece costs. */}
+          {prices.length > 0 && (
+            <section className={`${styles.copySection} ${guideStyles.section}`}>
+              <h2>Crochet price list</h2>
+              <p>{prices.length > 1 && 'Tap a type to see every piece. '}Prices come from the shop and update automatically. Custom pieces are quoted for you.</p>
+              <div className={guideStyles.priceList}>
+                {prices.map((group) => (
+                  <details key={group.kind} open={prices.length === 1}>
+                    <summary><strong>{group.kind}</strong> <span>{priceRangeText(group)}</span></summary>
+                    <ul>
+                      {group.items.map((item) => (
+                        <li key={item.href}><Link href={item.href}>{item.name}</Link> <span>{formatPrice(item.price)}</span></li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
 
           {guide.sections.slice(0, 1).map((section) => (
             <section key={section.h2} className={`${styles.copySection} ${guideStyles.section}`}>
@@ -178,29 +202,6 @@ export default function GuidePage({ guide, products = [], prices = [], shopCards
               {section.blocks.map((block, i) => <Block key={i} block={block} />)}
             </section>
           ))}
-
-          {prices.length > 0 && (
-            <section className={`${styles.copySection} ${guideStyles.section}`}>
-              <h2>Current prices</h2>
-              <div className={guideStyles.tableWrap} role="region" aria-label="Table" tabIndex={0}>
-                <table className={guideStyles.table}>
-                  <thead>
-                    <tr><th scope="col">Category</th><th scope="col">Designs</th><th scope="col">Price range</th></tr>
-                  </thead>
-                  <tbody>
-                    {prices.map((row) => (
-                      <tr key={row.category}>
-                        <th scope="row"><Link href={`/collections/${row.slug}`}>{row.category}</Link></th>
-                        <td>{row.count}</td>
-                        <td>{row.min === row.max ? formatPrice(row.min) : `${formatPrice(row.min)} – ${formatPrice(row.max)}`}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p>Prices are taken from the shop and update automatically. Custom pieces are quoted individually.</p>
-            </section>
-          )}
 
           {products.length > 0 && (
             <section className={`${styles.copySection} ${guideStyles.section}`}>
@@ -299,6 +300,13 @@ const effectivePrice = (doc) => {
   return sale > 0 && regular > 0 && sale < regular ? sale : regular;
 };
 
+/** Live prices written into the intro and answers, on the page and in its FAQ schema. */
+const withPrices = (guide, list) => ({
+  ...guide,
+  intro: fillPrices(guide.intro, list),
+  faqs: guide.faqs.map((item) => ({ ...item, a: fillPrices(item.a, list) })),
+});
+
 export async function getStaticProps({ params }) {
   const guide = getGuide(params.slug);
   if (!guide) return { notFound: true };
@@ -306,7 +314,7 @@ export async function getStaticProps({ params }) {
   // The featured products are a bonus: if the database is unreachable the
   // guide still renders without them and retries a minute later.
   let products = [];
-  let prices = [];
+  let list = [];
   let shopCards = [];
   try {
     // Shop strip: starting price and a photo for the three main collections.
@@ -317,9 +325,10 @@ export async function getStaticProps({ params }) {
       { slug: 'keychains', label: 'Crochet keychains' },
     ];
     const shopDocs = await Product.find({ active: true })
-      .select('category price salePrice image images featured')
+      .select('_id slug name category price salePrice image images featured')
       .sort({ featured: -1, createdAt: -1 })
       .lean();
+    list = buildPriceList(shopDocs.map((doc) => ({ name: doc.name, price: effectivePrice(doc), href: productPath(doc) })));
     shopCards = SHOP.map((card) => {
       const docs = shopDocs.filter((d) => slugify(d.category) === card.slug);
       const values = docs.map(effectivePrice).filter((v) => v > 0);
@@ -327,20 +336,6 @@ export async function getStaticProps({ params }) {
       return { ...card, min: Math.min(...values), image: docs[0].images?.[0] || docs[0].image || null };
     }).filter(Boolean);
 
-    // Live price table: designs and price range per category, from the catalogue.
-    if (guide.priceTable?.length) {
-      await connectDB();
-      const docs = await Product.find({ active: true, category: { $in: guide.priceTable } })
-        .select('category price salePrice')
-        .lean();
-      prices = guide.priceTable
-        .map((category) => {
-          const values = docs.filter((d) => d.category === category).map(effectivePrice).filter((v) => v > 0);
-          if (!values.length) return null;
-          return { category, slug: slugify(category), count: values.length, min: Math.min(...values), max: Math.max(...values) };
-        })
-        .filter(Boolean);
-    }
     if (guide.products?.length) {
       await connectDB();
       const docs = await Product.find({ slug: { $in: guide.products }, active: true })
@@ -360,7 +355,7 @@ export async function getStaticProps({ params }) {
     }
   } catch (error) {
     console.error(`guides/${params.slug} products error:`, error.message);
-    return { props: { guide, products: [], prices: [], shopCards: [] }, revalidate: 60 };
+    return { props: { guide: withPrices(guide, []), products: [], prices: [], shopCards: [] }, revalidate: 60 };
   }
-  return { props: { guide, products, prices, shopCards }, revalidate: 3600 };
+  return { props: { guide: withPrices(guide, list), products, prices: guide.priceList === true ? list : list.filter((g) => guide.priceList?.includes(g.kind)), shopCards }, revalidate: 3600 };
 }

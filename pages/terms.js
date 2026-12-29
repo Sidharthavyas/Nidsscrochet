@@ -62,6 +62,8 @@ export default function Terms() {
         <meta property="og:type" content="website" />
         <meta property="og:url" content={URL} />
         <meta property="og:title" content={TITLE} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.jpg`} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta property="og:description" content={DESCRIPTION} />
         <meta property="og:site_name" content={BRAND} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />

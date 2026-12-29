@@ -34,7 +34,7 @@ const MARKET_BY_CODE = Object.fromEntries(INTERNATIONAL_MARKETS.map((m) => [m.co
 
 const PAGE_URL = `${SITE_URL}${INTERNATIONAL_PATH}`;
 const TITLE = `Handmade Crochet Gifts from India, Shipped Worldwide | ${BRAND}`;
-const DESCRIPTION = `Order handmade crochet bouquets, plushies and keychains from ${CITY}, India, and get them shipped to the UAE, USA, Canada, Australia, Saudi Arabia, Singapore and more. Pay in your own currency; shipping is quoted before you pay.`;
+const DESCRIPTION = `Handmade crochet bouquets, plushies and keychains from ${CITY}, shipped to the UAE, USA, Canada, Australia and more. Shipping is quoted before you pay.`;
 const ORDER_MESSAGE = "Hi Nidsscrochet! I'm outside India and would love to order. My country and city: ";
 
 const STEPS = [
@@ -117,6 +117,8 @@ export default function International() {
         <meta property="og:type" content="website" />
         <meta property="og:url" content={PAGE_URL} />
         <meta property="og:title" content={TITLE} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.jpg`} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta property="og:description" content={DESCRIPTION} />
         <meta property="og:site_name" content={BRAND} />
         <meta property="og:locale" content="en_IN" />

@@ -83,6 +83,8 @@ export default function ShippingAndReturns() {
         <meta property="og:type" content="website" />
         <meta property="og:url" content={POLICY_URL} />
         <meta property="og:title" content={TITLE} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.jpg`} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta property="og:description" content={DESCRIPTION} />
         <meta property="og:site_name" content={BRAND} />
         <meta property="og:locale" content="en_IN" />

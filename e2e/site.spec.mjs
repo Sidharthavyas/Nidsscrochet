@@ -32,6 +32,7 @@ test('sitemap pages, search details and internal links', async ({ request }) => 
     const canonical = decode(html.match(/<link rel="canonical" href="([^"]*)"/)?.[1] || '');
     if (!title) problems.push(`${path}: no title`);
     if (!description) problems.push(`${path}: no description`);
+    if (!/<meta property="og:image" content="https:/.test(html)) problems.push(`${path}: no photo for shared links`);
     if (canonical.replace(/\/$/, '') !== `${LIVE}${path}`.replace(/\/$/, '')) problems.push(`${path}: canonical is ${canonical}`);
     if (/<meta name="robots" content="[^"]*noindex/.test(html)) problems.push(`${path}: noindex but in the sitemap`);
     if ((html.match(/<h1[\s>]/g) || []).length !== 1) problems.push(`${path}: not exactly one h1`);
@@ -130,4 +131,21 @@ test('bulk pages all quote the same minimum order', async ({ request }) => {
     expect(text, path).toContain('20 soft toys, 30 single flowers, 40 keychains or 40 dolls');
     expect(text, path).not.toMatch(/\b(12|25)[ -]pieces?\b/);
   }
+});
+
+test('price answers give real numbers, on the page and in the FAQ data', async ({ request }) => {
+  for (const path of ['/guides/handmade-crochet-price-india', '/guides/crochet-gifts-in-mumbai']) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).not.toContain('{price:');
+    expect(html, path).toMatch(/"text":"[^"]*cost ₹[\d,]+ to ₹[\d,]+/);
+  }
+});
+
+test('the business data on the homepage has delivery, returns and the founder', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]));
+  const org = blocks.flatMap((b) => b['@graph'] || [b]).find((node) => node['@id']?.endsWith('#organization'));
+  expect(org.hasShippingService.shippingConditions.map((c) => c.shippingRate.value)).toEqual([70, 60, 0]);
+  expect(org.hasMerchantReturnPolicy.returnPolicyCategory).toContain('MerchantReturnNotPermitted');
+  expect((await request.get(new URL(org.founder.url).pathname)).status()).toBe(200);
 });

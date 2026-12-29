@@ -27,10 +27,7 @@ const effectivePrice = (product) => {
 
 export default function CollectionsHub({ collections, totalProducts }) {
   const canonical = `${SITE_URL}/collections`;
-  const description = `Browse every Nidsscrochet collection — ${collections
-    .map((c) => cleanName(c.name).toLowerCase())
-    .slice(0, 5)
-    .join(', ')} and more. ${totalProducts} handmade crochet pieces, crocheted in India and delivered across India; international orders on request.`;
+  const description = `Shop ${totalProducts} handmade crochet pieces: bouquets, flowers, plushies, keychains, dolls and custom gifts. Crocheted by hand in India, delivered across India.`;
 
   const schema = {
     '@context': 'https://schema.org',
@@ -72,6 +69,8 @@ export default function CollectionsHub({ collections, totalProducts }) {
         <meta property="og:type" content="website" />
         <meta property="og:url" content={canonical} />
         <meta property="og:title" content="All Crochet Collections | Nidsscrochet" />
+        <meta property="og:image" content={`${SITE_URL}/og-image.jpg`} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta property="og:description" content={description} />
         <meta property="og:site_name" content="Nidsscrochet" />
         <script

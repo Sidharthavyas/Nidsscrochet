@@ -26,7 +26,7 @@ import { summarizeRatings, toPublicTestimonial } from '../../lib/testimonials';
 import { productMeta } from '../../lib/metaDescription';
 import { SITE_URL, isObjectId, slugify, productPath } from '../../lib/slug';
 import { PHONE_HREF, WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
-import { leadTimeFor, shippingForProduct, SHIPPING_RATES_SENTENCE, tierShippingFor } from '../../lib/shipping';
+import { calendarDays, leadTimeFor, shippingForProduct, SHIPPING_RATES_SENTENCE, tierShippingFor } from '../../lib/shipping';
 import { commissionPathFor } from '../../lib/commission';
 import {
   CITY,
@@ -905,8 +905,8 @@ const handleBuyNow = useCallback(() => {
                         '@type': 'ShippingDeliveryTime',
                         handlingTime: {
                           '@type': 'QuantitativeValue',
-                          minValue: leadTimeFor(product).min,
-                          maxValue: leadTimeFor(product).max,
+                          minValue: calendarDays(leadTimeFor(product).min),
+                          maxValue: calendarDays(leadTimeFor(product).max),
                           unitCode: 'DAY',
                         },
                         transitTime: {

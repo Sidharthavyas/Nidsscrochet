@@ -147,6 +147,7 @@ ${catalogueSection(products)}
 ${GIFT_PAGES.map((g) => `  - ${g.h1}: ${SITE_URL}/gifts/${g.slug}`).join('\n')}
 - Bulk & corporate orders: ${SITE_URL}/bulk-orders
 ${BULK_SEGMENTS.map((s) => `  - ${s.nav}: ${SITE_URL}/bulk-orders/${s.slug}`).join('\n')}
+- About the studio: ${SITE_URL}/about
 - Customer reviews: ${SITE_URL}/reviews
 - Buying & care guides: ${SITE_URL}/guides
 ${GUIDES.map((g) => `  - ${g.h1}: ${SITE_URL}/guides/${g.slug}`).join('\n')}

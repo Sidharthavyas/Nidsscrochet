@@ -27,7 +27,7 @@ const PATH = '/send-gifts-to-india';
 const PAGE_URL = `${SITE_URL}${PATH}`;
 const TITLE = `Send Handmade Gifts to India from Abroad | Crochet Gifts | ${BRAND}`;
 const H1 = 'Send a Handmade Gift to India from Anywhere in the World';
-const DESCRIPTION = `Living abroad? Send handmade crochet bouquets, plushies and keychains to family and friends anywhere in India. Order on WhatsApp, pay from abroad in your own currency, free delivery in India from ₹${FREE_SHIPPING_FROM.toLocaleString('en-IN')}.`;
+const DESCRIPTION = `Living abroad? Send handmade crochet bouquets and plushies to family anywhere in India. Order on WhatsApp and pay from abroad in your own currency.`;
 const ORDER_MESSAGE = "Hi Nidsscrochet! I live abroad and want to send a gift to someone in India. I'm in (country): ";
 const FREE_FROM = `₹${FREE_SHIPPING_FROM.toLocaleString('en-IN')}`;
 
@@ -122,6 +122,8 @@ export default function SendGiftsToIndia() {
         <meta property="og:type" content="website" />
         <meta property="og:url" content={PAGE_URL} />
         <meta property="og:title" content={TITLE} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.jpg`} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta property="og:description" content={DESCRIPTION} />
         <meta property="og:site_name" content={BRAND} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />

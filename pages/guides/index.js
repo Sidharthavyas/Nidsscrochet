@@ -14,7 +14,7 @@ import { SITE_URL } from '../../lib/slug';
 
 const GUIDES_URL = `${SITE_URL}/guides`;
 const TITLE = `Crochet Buying & Care Guides | ${BRAND}`;
-const DESCRIPTION = `Honest guides from the ${BRAND} studio in Mumbai: crochet (crosia) vs real flowers, caring for crochet, gift ideas by occasion, and how to spot genuine handmade work.`;
+const DESCRIPTION = `Honest crochet guides from the ${BRAND} studio in Mumbai: live prices, how to wash and care for crochet, gift ideas and how to spot real handmade work.`;
 
 export default function GuidesIndex() {
   const schema = {
@@ -58,6 +58,8 @@ export default function GuidesIndex() {
         <meta property="og:type" content="website" />
         <meta property="og:url" content={GUIDES_URL} />
         <meta property="og:title" content={TITLE} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.jpg`} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta property="og:description" content={DESCRIPTION} />
         <meta property="og:site_name" content={BRAND} />
         <meta property="og:locale" content="en_IN" />

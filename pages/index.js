@@ -29,7 +29,7 @@ import Review from '../models/Review';
 import Testimonial from '../models/Testimonial';
 import { MAX_FEATURED_TESTIMONIALS, toPublicTestimonial } from '../lib/testimonials';
 import { safeJsonLd } from '../lib/jsonLd';
-import { INTERNATIONAL_COUNTRY_CODES, INTERNATIONAL_ORDER_SENTENCE, POLICY_URL } from '../lib/policy';
+import { INTERNATIONAL_COUNTRY_CODES, INTERNATIONAL_ORDER_SENTENCE, POLICY_URL, merchantReturnPolicySchema, shippingServiceSchema } from '../lib/policy';
 import { SHIPPING_RATES_SENTENCE } from '../lib/shipping';
 import { getCollectionSeo } from '../lib/seo';
 import GiftComparison from '@/components/GiftComparison';
@@ -312,12 +312,16 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         foundingDate: '2024',
         founder: {
           '@type': 'Person',
+          '@id': `${SITE_URL}/about#nidhi`,
+          url: `${SITE_URL}/about`,
           name: 'Nidhi Tripathi',
           jobTitle: 'Founder and Crochet Artist',
         },
         email: 'business@nidsscrochet.in',
         telephone: PHONE_SCHEMA,
         address: { '@type': 'PostalAddress', ...BUSINESS_ADDRESS_PARTS },
+        hasShippingService: shippingServiceSchema,
+        hasMerchantReturnPolicy: merchantReturnPolicySchema,
         // Official profiles, as clean URLs (no share-tracking parameters), so
         // search engines and AI assistants can tie them to this business.
         sameAs: [
@@ -514,6 +518,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
             <h2>It began with one hook. Now it is many hands.</h2>
             <p>Nidsscrochet started in Mumbai in 2024, when Nidhi Tripathi picked up a hook to make slow, handmade gifts. Today more than 30 crochet artists, in Mumbai and across India, work with us, one stitch at a time, on every petal, ear and tiny jumper.</p>
             <p>What has not changed is how a piece begins: with you, telling us about somebody. You talk to the studio directly, and we make each piece only after it is ordered.</p>
+            <Link href="/about" className={styles.textLink}>More about the studio <ArrowRight size={15} /></Link>
             <a href={INSTAGRAM_URL} data-cta="homepage_instagram_link" target="_blank" rel="noopener noreferrer" className={styles.textLink}><Instagram size={16} /> See what is on the hook now</a>
           </div>
         </section>

@@ -114,8 +114,9 @@ export const PIECES = {
 
 /** One page of each kind. */
 export const PAGES = [
-  '/', '/commission', '/gifts', '/gifts/valentines-day', '/gifts/birthday', '/gifts/for-girlfriend', '/collections',
+  '/', '/about', '/commission', '/gifts', '/gifts/valentines-day', '/gifts/birthday', '/gifts/for-girlfriend', '/collections',
   '/collections/bouquet', PIECES.elephant, PIECES.soldOut, '/guides', '/guides/crochet-gifts-vs-other-gifts',
+  '/guides/handmade-crochet-price-india', '/guides/crochet-gifts-in-mumbai',
   '/bulk-orders', '/bulk-orders/wholesale', '/international', '/send-gifts-to-india', '/reviews', '/search?q=rose', '/shipping-and-returns',
   '/terms', '/privacy-policy', '/cart', '/orders', '/no-such-page',
 ];

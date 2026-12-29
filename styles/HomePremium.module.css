@@ -192,6 +192,8 @@
 .storyCopy h2 { margin:0; font-size:clamp(2.1rem,3.6vw,3.4rem); }
 .storyCopy > p { margin:22px 0; color:var(--ink-soft); line-height:1.85; max-width:510px; font-size:.95rem; }
 
+.storyCopy .textLink { margin-right:26px; }
+
 .reviewSection { padding-top:75px; }
 .centerHeading { text-align:center; max-width:750px; margin:0 auto 46px; }
 .reviewGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }

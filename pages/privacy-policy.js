@@ -53,6 +53,7 @@ export default function PrivacyPolicy() {
           content="How Nidsscrochet collects, uses and protects your personal data under India's DPDP Act 2023, the EU and UK GDPR and the privacy laws of our customers' countries, including cookies, international orders, your rights and our Grievance Officer."
         />
         <link rel="canonical" href="https://www.nidsscrochet.in/privacy-policy" />
+        <meta property="og:image" content="https://www.nidsscrochet.in/og-image.jpg" />
         <meta name="robots" content="index, follow" />
       </Head>
 

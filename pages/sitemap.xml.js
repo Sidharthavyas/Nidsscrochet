@@ -19,7 +19,7 @@ const CONTENT_UPDATED = {
   collections: '2026-12-22',   // pieces first, commission invitation
   product: '2026-12-24',       // delivery promise + order buttons
   commission: '2026-12-22',
-  bulkOrders: '2026-12-24',    // terms, wholesale, buyer-type pages
+  bulkOrders: '2026-12-29',    // terms, wholesale, buyer-type pages
   reviews: '2026-10-26',
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
   terms: '2026-12-14',

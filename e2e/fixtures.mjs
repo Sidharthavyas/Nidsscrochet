@@ -116,6 +116,6 @@ export const PIECES = {
 export const PAGES = [
   '/', '/commission', '/gifts', '/gifts/valentines-day', '/gifts/birthday', '/gifts/for-girlfriend', '/collections',
   '/collections/bouquet', PIECES.elephant, PIECES.soldOut, '/guides', '/guides/crochet-gifts-vs-other-gifts',
-  '/bulk-orders', '/international', '/send-gifts-to-india', '/reviews', '/search?q=rose', '/shipping-and-returns',
+  '/bulk-orders', '/bulk-orders/wholesale', '/international', '/send-gifts-to-india', '/reviews', '/search?q=rose', '/shipping-and-returns',
   '/terms', '/privacy-policy', '/cart', '/orders', '/no-such-page',
 ];

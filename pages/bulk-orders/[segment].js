@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { ArrowRight, Check, MessageCircle } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import SiteFooter from '@/components/SiteFooter';
+import WholesaleQuote from '@/components/WholesaleQuote';
 import styles from '../../styles/BulkOrders.module.css';
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
@@ -17,7 +18,7 @@ import { BRAND } from '../../lib/seo';
 import { SITE_URL, productPath } from '../../lib/slug';
 import { safeJsonLd } from '../../lib/jsonLd';
 import { WHATSAPP_DISPLAY, whatsappUrl } from '../../lib/contact';
-import { BULK_PATH, BULK_SEGMENTS, BULK_TERMS, MIN_ORDER_FROM, PROCESS, getBulkSegment } from '../../lib/bulkOrders';
+import { BULK_PATH, BULK_SEGMENTS, BULK_TERMS, MIN_ORDER_FROM, PROCESS, WHOLESALE_TERMS, getBulkSegment, wholesaleMessage } from '../../lib/bulkOrders';
 import { shareImage } from '../../lib/share';
 
 function ProductPhoto({ product, sizes, priority = false }) {
@@ -37,12 +38,13 @@ function ProductPhoto({ product, sizes, priority = false }) {
 export default function BulkSegmentPage({ segment, products }) {
   const pageUrl = `${SITE_URL}${BULK_PATH}/${segment.slug}`;
   const photo = (slug) => products[slug] || null;
+  const terms = segment.slug === 'wholesale' ? [...BULK_TERMS, ...WHOLESALE_TERMS] : BULK_TERMS;
   const enquiryHref = `${BULK_PATH}?type=${encodeURIComponent(segment.slug)}#enquiry`;
   const isWholesale = segment.slug === 'wholesale';
   // Shops get the catalogue in the first reply, so the message asks for what
   // the studio needs to price it.
   const whatsappMessage = isWholesale
-    ? 'Hi Nidsscrochet! Please send me your wholesale catalogue and prices.\n\nShop name:\nCity and country:\nPieces I am interested in:\nApproximate quantity:'
+    ? wholesaleMessage()
     : `Hi Nidsscrochet! I have a ${segment.nav.toLowerCase()} enquiry.`;
   const heroPhotos = segment.heroSlugs.map(photo);
   const others = BULK_SEGMENTS.filter((s) => s.slug !== segment.slug);
@@ -157,7 +159,7 @@ export default function BulkSegmentPage({ segment, products }) {
                 <MessageCircle size={16} /> {isWholesale ? 'Get the catalogue on WhatsApp' : `WhatsApp ${WHATSAPP_DISPLAY}`}
               </a>
               <Link
-                href={enquiryHref}
+                href={isWholesale ? '#quote' : enquiryHref}
                 className={isWholesale ? styles.secondaryButton : styles.primaryButton}
                 data-cta={`bulk_${segment.slug.replace(/-/g, '_')}_enquiry`}
               >
@@ -175,23 +177,27 @@ export default function BulkSegmentPage({ segment, products }) {
           </div>
         </section>
 
-        {/* ---------- Terms at a glance ---------- */}
-        <section className={styles.section} aria-labelledby="terms-heading">
-          <p className={styles.kicker}>At a glance</p>
-          <h2 id="terms-heading">Bulk order terms</h2>
-          <table className={styles.terms}>
-            <tbody>
-              {BULK_TERMS.map(([label, value]) => (
-                <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        {/* ---------- Quick quote (shops only) ---------- */}
+        {isWholesale && (
+          <section id="quote" className={styles.quote} aria-labelledby="quote-heading">
+            <div>
+              <p className={styles.kicker}>Quick quote</p>
+              <h2 id="quote-heading">Get your price in two taps</h2>
+              <ul className={styles.checkList}>
+                <li><Check size={15} /> Mix designs within each type</li>
+                <li><Check size={15} /> The more you order, the bigger your discount</li>
+                <li><Check size={15} /> Price and timeline confirmed before you pay</li>
+                <li><Check size={15} /> Paid sample first, adjusted in your order</li>
+              </ul>
+            </div>
+            <WholesaleQuote />
+          </section>
+        )}
 
         {/* ---------- What we make ---------- */}
         <section className={styles.section} aria-labelledby="make-heading">
           <p className={styles.kicker}>What we make</p>
-          <h2 id="make-heading">Popular pieces for {segment.nav.toLowerCase()}</h2>
+          <h2 id="make-heading">Popular pieces for {isWholesale ? 'shops' : segment.nav.toLowerCase()}</h2>
           <div className={styles.capabilityGrid}>
             {segment.products.map((item) => {
               const product = photo(item.slug);
@@ -202,11 +208,25 @@ export default function BulkSegmentPage({ segment, products }) {
                   </div>
                   <h3>{item.title}</h3>
                   <p>{item.text}</p>
+                  {item.minimum && <p className={styles.minimum}>{item.minimum}</p>}
                   {product?.href && <Link href={product.href} className={styles.photoCredit}>Shown: {product.name}</Link>}
                 </article>
               );
             })}
           </div>
+        </section>
+
+        {/* ---------- Terms at a glance ---------- */}
+        <section className={styles.section} aria-labelledby="terms-heading">
+          <p className={styles.kicker}>At a glance</p>
+          <h2 id="terms-heading">Bulk order terms</h2>
+          <table className={styles.terms}>
+            <tbody>
+              {terms.map(([label, value]) => (
+                <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>
+              ))}
+            </tbody>
+          </table>
         </section>
 
         {/* ---------- Use cases ---------- */}

@@ -158,6 +158,18 @@ test('UAT-10 company asks for a bulk quote', async ({ page, site }) => {
   expect(site.sent('/api/bulk-enquiry')[0].body).toMatchObject({ name: 'Test Buyer', quantity: '50 keychains' });
 });
 
+test('UAT-10b shop asks for a wholesale price in two taps', async ({ page }) => {
+  await page.goto('/bulk-orders/wholesale');
+  await rejectCookies(page);
+  await page.getByRole('button', { name: 'Keychains from 40' }).click();
+  await page.getByRole('button', { name: 'Soft toys from 20' }).click();
+  await page.getByRole('button', { name: 'Soft toys from 20' }).click(); // changed their mind
+  await page.getByRole('button', { name: 'About 100 pieces' }).click();
+  const message = await whatsappMessage(page.getByRole('link', { name: 'Get my price on WhatsApp' }));
+  expect(message.number).toBe(STUDIO);
+  expect(message.text).toContain('Pieces: Keychains\nQuantity: About 100 pieces');
+});
+
 test('UAT-11 searches with a spelling mistake', async ({ page }) => {
   await page.goto('/');
   await rejectCookies(page);

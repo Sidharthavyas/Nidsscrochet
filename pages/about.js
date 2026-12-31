@@ -46,6 +46,7 @@ const FAQS = [
   { q: 'What is Nidsscrochet?', a: 'Nidsscrochet is a handmade crochet studio in Mumbai, India. It makes crochet bouquets, flowers, plushies, keychains, dolls and custom gifts to order, and delivers across India.' },
   { q: 'Who founded Nidsscrochet?', a: 'Crochet artist Nidhi Tripathi founded Nidsscrochet in Mumbai in 2024. More than 30 crochet artists, in Mumbai and across India, now work with the studio.' },
   { q: 'Is Nidsscrochet really handmade?', a: 'Yes. Every piece is crocheted by hand after it is ordered, so small differences between two pieces are normal. Nothing is machine-made or bought in for resale.' },
+  { q: 'How do I order and pay?', a: `Add a piece to your bag and check out securely with Razorpay: UPI, cards, netbanking and supported wallets. For a custom piece, message ${WHATSAPP_DISPLAY} on WhatsApp. We confirm the design, price and timeline before you order.` },
   { q: 'How do I contact Nidsscrochet?', a: `Message ${WHATSAPP_DISPLAY} on WhatsApp or write to business@nidsscrochet.in. You talk to the studio directly.` },
 ];
 
@@ -168,7 +169,7 @@ export default function AboutPage({ pieces = [] }) {
             </div>
           </section>
 
-          <section className={section}>
+          <section className={section} id="questions">
             <h2>Common questions</h2>
             <div className={styles.faqList}>
               {FAQS.map((item) => <details key={item.q}><summary>{item.q}</summary><p>{item.a}</p></details>)}

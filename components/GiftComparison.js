@@ -1,17 +1,14 @@
 // components/GiftComparison.js
 // Crochet next to the usual gifts, from lib/gifts.js. A table on larger
 // screens; on phones each question becomes a short list, so nothing has to
-// be scrolled sideways. `short` (homepage) keeps only the three key questions.
+// be scrolled sideways.
 
 import Link from 'next/link';
 import { GIFT_COMPARISON, GIFT_COMPARISON_PATH } from '../lib/gifts';
 import styles from '../styles/GiftComparison.module.css';
 
-const SHORT_ROWS = ['How long it stays', 'Made for them', 'How soon'];
-
-export default function GiftComparison({ short = false }) {
-  const { head } = GIFT_COMPARISON;
-  const rows = short ? GIFT_COMPARISON.rows.filter(([label]) => SHORT_ROWS.includes(label)) : GIFT_COMPARISON.rows;
+export default function GiftComparison() {
+  const { head, rows } = GIFT_COMPARISON;
   return (
     <>
       <table className={styles.table}>

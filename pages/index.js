@@ -5,8 +5,6 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Check,
-  ChevronRight,
-  Instagram,
   MessageCircle,
   Search,
   X,
@@ -19,7 +17,7 @@ import TestimonialCard from '@/components/TestimonialCard';
 import { useCart } from '@/context/CartContext';
 import styles from '../styles/HomePremium.module.css';
 import { productPath, slugify, SITE_URL } from '../lib/slug';
-import { BUSINESS_ADDRESS_PARTS, PHONE_SCHEMA, WHATSAPP_CUSTOM_ORDER_MESSAGE, WHATSAPP_DISPLAY, whatsappUrl } from '../lib/contact';
+import { BUSINESS_ADDRESS_PARTS, PHONE_SCHEMA, WHATSAPP_CUSTOM_ORDER_MESSAGE, whatsappUrl } from '../lib/contact';
 
 import connectDB from '../lib/mongodb';
 import Product from '../models/Product';
@@ -29,18 +27,25 @@ import Review from '../models/Review';
 import Testimonial from '../models/Testimonial';
 import { MAX_FEATURED_TESTIMONIALS, toPublicTestimonial } from '../lib/testimonials';
 import { safeJsonLd } from '../lib/jsonLd';
-import { INTERNATIONAL_COUNTRY_CODES, INTERNATIONAL_ORDER_SENTENCE, POLICY_URL, merchantReturnPolicySchema, shippingServiceSchema } from '../lib/policy';
-import { SHIPPING_RATES_SENTENCE } from '../lib/shipping';
+import { INTERNATIONAL_COUNTRY_CODES, POLICY_URL, merchantReturnPolicySchema, shippingServiceSchema } from '../lib/policy';
 import { getCollectionSeo } from '../lib/seo';
-import GiftComparison from '@/components/GiftComparison';
-import { GIFT_PAGES } from '../lib/gifts';
+import { GIFT_COMPARISON_PATH, GIFT_PAGES } from '../lib/gifts';
 import { heroForDay, storyForDay } from '../lib/hero';
-import { COMMISSION_PATH, COMMISSION_STEPS, PROCESS_NAME, commissionPathFor } from '../lib/commission';
+import { COMMISSION_PATH, COMMISSION_STEPS, commissionPathFor } from '../lib/commission';
 import { buildSearchIndex, searchProducts } from '../lib/search';
 import { shareImage } from '../lib/share';
 
 const WHATSAPP_URL = whatsappUrl(WHATSAPP_CUSTOM_ORDER_MESSAGE);
-const INSTAGRAM_URL = 'https://www.instagram.com/Nidsscrochet?igsh=cXp1NWFtNWplaHc3';
+
+// Questions people ask before ordering, answered in full on these pages.
+const HELP_LINKS = [
+  ['How to order and pay', '/about#questions'],
+  ['Delivery and returns', '/shipping-and-returns'],
+  ['Price list', '/guides/handmade-crochet-price-india'],
+  ['Crochet or fresh flowers?', GIFT_COMPARISON_PATH],
+  ['Caring for crochet', '/guides/how-to-care-for-crochet-flowers'],
+  ['Orders from abroad', '/international'],
+];
 
 // Chosen by hand to show the range of the studio's best work. By slug, so a
 // rename in the admin does not drop a piece; missing ones are simply skipped.
@@ -51,7 +56,7 @@ const SIGNATURE_SLUGS = [
   'bunny-in-bloom-custom-crochet-bouquet',
   'handmade-crochet-blue-and-white-mixed-flower-bouquet',
   'handmade-crochet-deer-plushie',
-  // Stands in when one of the four above is today's hero.
+  // Stands in when one of the four above is today's hero or story photo.
   GRAND_BOUQUET_SLUG,
 ];
 
@@ -73,7 +78,7 @@ const hasValidSale = (product) => {
 const effectivePrice = (product) => (hasValidSale(product) ? product.salePrice : product?.price);
 const formatPrice = (value) => `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-function ProductCard({ product, onAdd, added, hidden = false }) {
+function ProductCard({ product, onAdd, added, hidden = false, quiet = false }) {
   const image = productImage(product);
   const hasSale = hasValidSale(product);
   const available = product.stock > 0;
@@ -101,7 +106,7 @@ function ProductCard({ product, onAdd, added, hidden = false }) {
 
       <div className={styles.productMeta}>
         <div>
-          <p className={styles.productCategory}>{cleanCategoryName(product.category)}</p>
+          {!quiet && <p className={styles.productCategory}>{cleanCategoryName(product.category)}</p>}
           <Link href={productPath(product)} className={styles.productName} title={product.name}>{product.name}</Link>
         </div>
         <div className={styles.priceRow}>
@@ -110,7 +115,7 @@ function ProductCard({ product, onAdd, added, hidden = false }) {
         </div>
       </div>
 
-      {available ? (
+      {quiet ? null : available ? (
         <button
           type="button"
           className={`${styles.addButton} ${added ? styles.addedButton : ''}`}
@@ -171,8 +176,15 @@ export default function Home({ initialProducts, initialCategories, initialBanner
   const featuredProducts = useMemo(() => {
     const chosen = SIGNATURE_SLUGS.map((slug) => products.find((p) => p.slug === slug)).filter(Boolean);
     const others = products.filter((p) => p.featured && !chosen.includes(p));
-    return [...chosen, ...others].filter((p) => productImage(p) && p._id !== heroProduct?._id).slice(0, 4);
-  }, [products, heroProduct]);
+    return [...chosen, ...others].filter((p) => productImage(p) && p._id !== heroProduct?._id && p._id !== storyProduct?._id).slice(0, 4);
+  }, [products, heroProduct, storyProduct]);
+
+  // Each part of the page shows different pieces: these are already in the hero,
+  // the story photo or "From the studio".
+  const shownAbove = useMemo(
+    () => new Set([heroProduct, storyProduct, ...featuredProducts].filter(Boolean).map((p) => p._id)),
+    [heroProduct, storyProduct, featuredProducts]
+  );
 
   const realCategories = useMemo(() => {
     return categories
@@ -181,8 +193,17 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         products: products.filter((product) => product.category === category.name),
       }))
       .filter((category) => category.products.length > 0)
-      .slice(0, 3);
-  }, [categories, products]);
+      .slice(0, 3)
+      .map((category) => ({
+        ...category,
+        cover: category.products.find((p) => productImage(p) && !shownAbove.has(p._id)) || category.products[0],
+      }));
+  }, [categories, products, shownAbove]);
+
+  const giftCover = useMemo(() => {
+    const covers = new Set(realCategories.map((category) => category.cover._id));
+    return products.find((p) => productImage(p) && !shownAbove.has(p._id) && !covers.has(p._id)) || products[0];
+  }, [products, realCategories, shownAbove]);
 
   // Collections without a tile above still get a crawlable text link from the
   // homepage — "crochet flowers" had been ranking product pages instead of
@@ -197,17 +218,21 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     const list = activeCategory === 'all'
       ? products
       : products.filter((product) => product.category === activeCategory);
-    // Pieces that can be ordered online first; commission-only ones after.
-    return [...list].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
-  }, [activeCategory, products]);
+    // Pieces that can be ordered online first; commission-only ones after. In
+    // the full list, pieces already shown higher up wait until the end.
+    const seen = new Set(activeCategory === 'all'
+      ? [...shownAbove, giftCover?._id, ...realCategories.map((category) => category.cover._id)]
+      : []);
+    return [...list].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || Number(seen.has(a._id)) - Number(seen.has(b._id)));
+  }, [activeCategory, products, shownAbove, giftCover, realCategories]);
 
   // "All pieces": instant search over the catalogue already on the page (same
   // matching as the navbar search: synonyms, prefixes, one-letter typos) plus a
-  // "Show more" button — 7 at a time on phones, 11 on larger screens, so the
+  // "Show more" button — 3 to start on phones, 7 on larger screens, so the
   // commission card completes the last row.
   const [query, setQuery] = useState('');
-  const [pageSize, setPageSize] = useState(11);
-  const [visibleCount, setVisibleCount] = useState(11);
+  const [pageSize, setPageSize] = useState(7);
+  const [visibleCount, setVisibleCount] = useState(7);
   const searchIndex = useMemo(
     () => buildSearchIndex(products.map((product) => ({ ...product, text: product.description || '' }))),
     [products]
@@ -223,7 +248,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
 
   useEffect(() => {
     const phone = window.matchMedia('(max-width: 700px)');
-    const apply = () => setPageSize(phone.matches ? 7 : 11);
+    const apply = () => setPageSize(phone.matches ? 3 : 7);
     apply();
     phone.addEventListener('change', apply);
     return () => phone.removeEventListener('change', apply);
@@ -234,6 +259,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
 
   const limit = searching ? shownProducts.length : visibleCount;
   const remaining = Math.max(0, shownProducts.length - limit);
+  const nextCount = Math.min(pageSize === 3 ? 8 : 12, remaining);
 
   const handleAdd = (product) => {
     if (product.stock <= 0) return;
@@ -247,43 +273,6 @@ export default function Home({ initialProducts, initialCategories, initialBanner
     setQuery('');
     window.setTimeout(() => document.getElementById('all-pieces')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
-
-  // Homepage FAQ content lives in one place so the visible accordion and the
-  // FAQPage schema can never drift apart.
-  const homeFaqs = [
-    {
-      q: 'How do I order from Nidsscrochet?',
-      a: `Add a piece to your bag and check out securely with Razorpay. UPI, cards, netbanking and supported wallets are available. For custom pieces, message us directly on WhatsApp at ${WHATSAPP_DISPLAY} or on Instagram @Nidsscrochet.`,
-    },
-    {
-      q: 'Do you deliver across India?',
-      a: `Yes, Nidsscrochet ships pan-India from Mumbai. ${SHIPPING_RATES_SENTENCE} Some pieces are marked free shipping regardless of order value.`,
-    },
-    {
-      q: 'Do you ship crochet gifts outside India?',
-      a: INTERNATIONAL_ORDER_SENTENCE,
-    },
-    {
-      q: 'Can I request a custom crochet design?',
-      a: 'Yes. Send your idea, a reference image, colour preferences and the occasion through WhatsApp or Instagram. We confirm the design, price and timeline before you order. Custom pieces usually need 7 to 14 days to make.',
-    },
-    {
-      q: 'Are all Nidsscrochet pieces handmade?',
-      a: 'Yes. Every piece is crocheted by hand by our team of artists in Mumbai and across India using yarn and handwork, not mass-production machinery. Small variations between pieces are normal and expected.',
-    },
-    {
-      q: 'How long do custom crochet orders take?',
-      a: 'Custom pieces usually take around 7 to 14 days depending on complexity and current order volume. Bulk and corporate orders need more advance notice.',
-    },
-    {
-      q: 'Is crosia the same as crochet?',
-      a: 'Yes. Crosia is the common Indian word for crochet, used for both the craft and its hook. Nidsscrochet makes handmade crosia flowers, bouquets, plushies and keychains, all crocheted by hand in India.',
-    },
-    {
-      q: 'What is Nidsscrochet?',
-      a: 'Nidsscrochet is a handmade crochet studio founded in 2024 by Nidhi Tripathi in Mumbai, India, and now run with a team of artists. It sells crochet bouquets, forever flowers, amigurumi plushies, keychains and custom handmade gifts, with delivery across India and international orders arranged on WhatsApp.',
-    },
-  ];
 
   // A single @graph with stable @ids. This is what search engines and AI answer
   // engines use to understand "who is this business" rather than guessing.
@@ -384,15 +373,6 @@ export default function Home({ initialProducts, initialCategories, initialBanner
         publisher: { '@id': `${SITE_URL}#organization` },
         inLanguage: 'en-IN',
       },
-      {
-        '@type': 'FAQPage',
-        '@id': `${SITE_URL}#faq`,
-        mainEntity: homeFaqs.map((item) => ({
-          '@type': 'Question',
-          name: item.q,
-          acceptedAnswer: { '@type': 'Answer', text: item.a },
-        })),
-      },
     ],
   };
 
@@ -444,7 +424,7 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               at a time.
             </h1>
             <p className={styles.heroDescription}>
-              Tell us who it is for. You talk directly to the studio, we design the piece with you, and an artist makes it by hand.
+              Tell us who it is for. We design it with you, and an artist makes it by hand.
             </p>
             <div className={styles.heroActions} data-hero-actions>
               <Link href={COMMISSION_PATH} className={styles.primaryButton} data-cta="homepage_hero_commission">Commission a piece</Link>
@@ -470,74 +450,22 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           </div>
           <div className={styles.productGrid}>
             {featuredProducts.map((product) => (
-              <ProductCard key={product._id} product={product} onAdd={handleAdd} added={addedProductId === product._id} />
+              <ProductCard key={product._id} product={product} quiet />
             ))}
-          </div>
-        </section>
-
-        <section className={`${styles.section} ${styles.giftSection}`} id="gifts" aria-labelledby="gifts-heading">
-          <div className={styles.giftCopy}>
-            <h2 id="gifts-heading">Who is it for?</h2>
-            <ul className={styles.giftLinks}>
-              {GIFT_PAGES.map((page) => (
-                <li key={page.slug}><Link href={`/gifts/${page.slug}`} data-cta="homepage_gift_link">{page.nav} <ArrowRight size={16} /></Link></li>
-              ))}
-            </ul>
-          </div>
-          <div className={styles.giftCompare}>
-            <h3>A gift that stays, next to the usual ones</h3>
-            <GiftComparison short />
           </div>
         </section>
 
         <section className={styles.customSection} id="custom">
           <div className={styles.customCopy}>
             <h2>The best pieces begin with your story.</h2>
-            <p>A first bouquet, a grandmother’s favourite flower, the two of you as dolls. Tell us who it is for and we will design it with you. We call it {PROCESS_NAME}.</p>
-            <div className={styles.heroActions}>
-              <Link href={COMMISSION_PATH} className={styles.primaryButton} data-cta="homepage_custom_order_button">Commission a piece</Link>
-              <a href={WHATSAPP_URL} data-cta="homepage_custom_whatsapp" target="_blank" rel="noopener noreferrer" className={styles.secondaryButton}>
-                Ask on WhatsApp <MessageCircle size={16} />
-              </a>
-            </div>
+            <p>A grandmother’s favourite flower, or the two of you as dolls.</p>
+            <Link href={COMMISSION_PATH} className={styles.primaryButton} data-cta="homepage_custom_order_button">Commission a piece</Link>
           </div>
-          <div className={styles.customFacts}>
-            {COMMISSION_STEPS.map((step, index) => (
-              <div key={step.title}><span>{index + 1}</span><strong>{step.title}</strong><p>{step.text}</p></div>
-            ))}
-          </div>
+          {/* Titles only: each step is explained on /commission. */}
+          <ol className={styles.customSteps}>
+            {COMMISSION_STEPS.map((step) => <li key={step.title}>{step.title}</li>)}
+          </ol>
         </section>
-
-        <section className={styles.storySection} id="story">
-          <div className={styles.storyVisual}>
-            {storyImage && (
-              <Image src={storyImage} alt={`${storyProduct.name}, handmade by Nidsscrochet`} fill sizes="(max-width: 800px) 100vw, 48vw" className={styles.storyImage} style={{ objectPosition: story?.position }} />
-            )}
-          </div>
-          <div className={styles.storyCopy}>
-            <h2>It began with one hook. Now it is many hands.</h2>
-            <p>Nidsscrochet started in Mumbai in 2024, when Nidhi Tripathi picked up a hook to make slow, handmade gifts. Today more than 30 crochet artists, in Mumbai and across India, work with us, one stitch at a time, on every petal, ear and tiny jumper.</p>
-            <p>What has not changed is how a piece begins: with you, telling us about somebody. You talk to the studio directly, and we make each piece only after it is ordered.</p>
-            <Link href="/about" className={styles.textLink}>More about the studio <ArrowRight size={15} /></Link>
-            <a href={INSTAGRAM_URL} data-cta="homepage_instagram_link" target="_blank" rel="noopener noreferrer" className={styles.textLink}><Instagram size={16} /> See what is on the hook now</a>
-          </div>
-        </section>
-
-        {/* Featured general reviews only — chosen by hand in the admin
-            "Customer love" tab. Hidden entirely until at least one exists. */}
-        {reviews.length > 0 && (
-          <section className={`${styles.section} ${styles.reviewSection}`} aria-labelledby="customer-love-heading">
-            <div className={styles.centerHeading}>
-              <h2 id="customer-love-heading">What people say when it arrives</h2>
-            </div>
-            <div className={styles.reviewGrid} data-count={reviews.length}>
-              {reviews.map((review) => <TestimonialCard key={review._id} review={review} />)}
-            </div>
-            <div className={styles.reviewMore}>
-              <Link href="/reviews" className={styles.textLink}>Read all reviews <ArrowRight size={15} /></Link>
-            </div>
-          </section>
-        )}
 
         <section className={styles.section} id="shop">
           <div className={styles.sectionHeadingRow}>
@@ -551,32 +479,64 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               <CategoryTile
                 key={category._id}
                 title={cleanCategoryName(category.name)}
-                image={productImage(category.products[0])}
+                image={productImage(category.cover)}
                 className={index === 0 ? styles.categoryTall : ''}
                 href={`/collections/${slugify(category.name)}`}
               />
             ))}
             <CategoryTile
               title="Gifts for someone special"
-              image={productImage(products[3]) || productImage(products[0])}
+              image={productImage(giftCover)}
               className={styles.categoryAccentTile}
               href="/gifts"
             />
           </div>
           {moreCategories.length > 0 && (
-            <p className={styles.moreCollections}>
-              Also handmade:{' '}
-              {moreCategories.map((category, index) => (
-                <span key={category._id}>
-                  {index > 0 && ' · '}
-                  <Link href={`/collections/${slugify(category.name)}`}>
-                    {getCollectionSeo(category.name).anchor}
-                  </Link>
-                </span>
+            <ul className={`${styles.pillLinks} ${styles.morePills}`} aria-label="More collections">
+              {moreCategories.map((category) => (
+                <li key={category._id}><Link href={`/collections/${slugify(category.name)}`}>{getCollectionSeo(category.name).anchor.replace(/^./, (letter) => letter.toUpperCase())}</Link></li>
               ))}
-            </p>
+            </ul>
           )}
         </section>
+
+        <section className={`${styles.section} ${styles.giftSection}`} id="gifts" aria-labelledby="gifts-heading">
+          <h2 id="gifts-heading">Who is it for?</h2>
+          <ul className={styles.pillLinks}>
+            {GIFT_PAGES.map((page) => (
+              <li key={page.slug}><Link href={`/gifts/${page.slug}`} data-cta="homepage_gift_link">{page.nav}</Link></li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={styles.storySection} id="story">
+          <div className={styles.storyVisual}>
+            {storyImage && (
+              <Image src={storyImage} alt={`${storyProduct.name}, handmade by Nidsscrochet`} fill sizes="(max-width: 800px) 100vw, 48vw" className={styles.storyImage} style={{ objectPosition: story?.position }} />
+            )}
+          </div>
+          <div className={styles.storyCopy}>
+            <h2>It began with one hook. Now it is many hands.</h2>
+            <p>Nidhi Tripathi started Nidsscrochet in Mumbai in 2024. Today more than 30 crochet artists, in Mumbai and across India, work with us.</p>
+            <Link href="/about" className={styles.textLink}>More about the studio <ArrowRight size={15} /></Link>
+          </div>
+        </section>
+
+        {/* Featured general reviews only — chosen by hand in the admin
+            "Customer love" tab. Hidden entirely until at least one exists. */}
+        {reviews.length > 0 && (
+          <section className={`${styles.section} ${styles.reviewSection}`} aria-labelledby="customer-love-heading">
+            <div className={styles.centerHeading}>
+              <h2 id="customer-love-heading">What people say when it arrives</h2>
+            </div>
+            <div className={styles.reviewGrid} data-count={reviews.length}>
+              {reviews.map((review) => <TestimonialCard key={review._id} review={review} clampAt={90} />)}
+            </div>
+            <div className={styles.reviewMore}>
+              <Link href="/reviews" className={styles.textLink}>Read all reviews <ArrowRight size={15} /></Link>
+            </div>
+          </section>
+        )}
 
         <section className={styles.section} id="all-pieces">
           <div className={styles.sectionHeadingRow}>
@@ -644,8 +604,8 @@ export default function Home({ initialProducts, initialCategories, initialBanner
                 <div className={styles.catalogueMore}>
                   <p className={styles.catalogueCount} aria-live="polite">Showing {Math.min(limit, shownProducts.length)} of {shownProducts.length}</p>
                   {remaining > 0 && (
-                    <button type="button" className={styles.catalogueMoreButton} onClick={() => setVisibleCount((count) => count + pageSize)}>
-                      Show {Math.min(pageSize, remaining)} more {Math.min(pageSize, remaining) === 1 ? 'piece' : 'pieces'}
+                    <button type="button" className={styles.catalogueMoreButton} onClick={() => setVisibleCount((count) => count + nextCount)}>
+                      Show {nextCount} more {nextCount === 1 ? 'piece' : 'pieces'}
                     </button>
                   )}
                 </div>
@@ -663,20 +623,13 @@ export default function Home({ initialProducts, initialCategories, initialBanner
           )}
         </section>
 
-        <section className={styles.faqSection}>
-          <div className={styles.faqHeading}>
-            <h2>Before you order</h2>
-            <p>Need something else? Message us on WhatsApp and we’ll help.</p>
-          </div>
-          <div className={styles.faqList}>
-            {homeFaqs.map((item) => (
-              <details key={item.q}>
-                <summary>{item.q}<ChevronRight size={18} /></summary>
-                <p>{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        {/* The answers live on their own pages, so the homepage only points to them. */}
+        <nav className={styles.helpLinks} aria-labelledby="help-heading">
+          <h2 id="help-heading">Good to know</h2>
+          <ul className={styles.pillLinks}>
+            {HELP_LINKS.map(([label, href]) => <li key={href}><Link href={href} data-cta="homepage_help_link">{label}</Link></li>)}
+          </ul>
+        </nav>
 
       </main>
 

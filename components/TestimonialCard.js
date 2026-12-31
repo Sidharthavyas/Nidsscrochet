@@ -16,11 +16,11 @@ function formatMonth(value) {
   return date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 }
 
-export default function TestimonialCard({ review, showDate = false, priorityImage = false }) {
+export default function TestimonialCard({ review, showDate = false, priorityImage = false, clampAt = CLAMP_AT }) {
   const [expanded, setExpanded] = useState(false);
   const name = displayText(review.name);
   const comment = displayText(review.comment);
-  const isLong = comment.length > CLAMP_AT;
+  const isLong = comment.length > clampAt;
   const month = showDate ? formatMonth(review.createdAt) : '';
 
   return (
@@ -45,7 +45,8 @@ export default function TestimonialCard({ review, showDate = false, priorityImag
       </div>
 
       <blockquote className={styles.quoteBlock}>
-        <p className={`${home.reviewQuote} ${styles.quoteText} ${isLong && !expanded ? styles.quoteClamped : ''}`}>
+        <p className={`${home.reviewQuote} ${styles.quoteText} ${isLong && !expanded ? styles.quoteClamped : ''}`}
+          style={clampAt === CLAMP_AT ? undefined : { '--clamp-lines': 3 }}>
           “{comment}”
         </p>
       </blockquote>

@@ -184,7 +184,7 @@ test('UAT-11 searches with a spelling mistake', async ({ page }) => {
 test('UAT-12 is comparing crochet with flowers and chocolates', async ({ page }) => {
   await page.goto('/');
   await rejectCookies(page);
-  await main(page).getByRole('link', { name: 'Read the full comparison' }).click();
+  await main(page).getByRole('link', { name: 'Crochet or fresh flowers?' }).click();
   await expect(page.locator('h1')).toContainText('Crochet Gifts vs Flowers');
   await expect(page.getByRole('row', { name: /How soon/ })).toContainText('7 to 14 working days');
   await main(page).getByRole('link', { name: 'Commission a gift for one person' }).click();

@@ -103,11 +103,26 @@ test('a piece with no reviews shows the shop rating, labelled as the shop\'s, ne
   expect(html).not.toContain('aggregateRating'); // a shop rating is not a rating of this piece
 });
 
-test('The Story Brief is explained on the homepage and commission page', async ({ request }) => {
-  for (const path of ['/', '/commission']) {
-    const html = await (await request.get(path)).text();
-    for (const words of ['The Story Brief', 'You see it being made', 'It arrives with its story']) expect(html, path).toContain(words);
-  }
+test('the homepage names the four steps and the commission page explains them', async ({ request }) => {
+  const steps = ['Tell us the story', 'We design it with you', 'You see it being made', 'It arrives with its story'];
+  const home = await (await request.get('/')).text();
+  for (const words of steps) expect(home).toContain(words);
+  const commission = await (await request.get('/commission')).text();
+  for (const words of [...steps, 'The Story Brief', 'photo halfway']) expect(commission).toContain(words);
+});
+
+test('the homepage stays light, but still links to every piece, collection and gift page', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  const main = html.match(/<main[\s\S]*?<\/main>/)[0];
+  const xml = await (await request.get('/sitemap.xml')).text();
+  const paths = [...xml.matchAll(/<loc>https?:\/\/[^/<]+(\/(?:product|collections|gifts)\/[^<]+)<\/loc>/g)].map((m) => m[1]);
+  expect(paths.length).toBeGreaterThan(60);
+  expect(paths.filter((path) => !main.includes(`href="${path}"`))).toEqual([]);
+  // Paragraphs only: product names and links are not reading.
+  const words = [...main.matchAll(/<p[ >][\s\S]*?<\/p>/g)].map((m) => m[0].replace(/<[^>]+>/g, ' ')).join(' ').split(/\s+/).filter(Boolean);
+  expect(words.length).toBeLessThan(420);
+  // Every answer the homepage points to has to exist.
+  for (const [, href] of main.matchAll(/href="([^"]+)" data-cta="homepage_help_link"|data-cta="homepage_help_link" href="([^"]+)"/g)) if (href) expect((await request.get(href.split('#')[0])).status(), href).toBe(200);
 });
 
 test('Google descriptions are whole sentences on every page in the sitemap', async ({ request }) => {

@@ -343,3 +343,11 @@
 .guideLinks a:hover {
   text-decoration: underline;
 }
+
+/* A link on its own line under a paragraph (gift pages). */
+.copySection .textLink {
+  color: #b0305a;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

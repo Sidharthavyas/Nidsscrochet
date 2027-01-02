@@ -10,6 +10,7 @@ import { MessageCircle } from 'lucide-react';
 import CommissionCard from '@/components/CommissionCard';
 import Navbar from '@/components/Navbar';
 import styles from '../../styles/Collection.module.css';
+import guideStyles from '../../styles/Guide.module.css';
 
 import connectDB from '../../lib/mongodb';
 import Product from '../../models/Product';
@@ -20,6 +21,7 @@ import { safeJsonLd } from '../../lib/jsonLd';
 import { SHARE_HEIGHT, SHARE_WIDTH, shareImage } from '../../lib/share';
 import { INTERNATIONAL_PATH } from '../../lib/policy';
 import { COMMISSION_PATH } from '../../lib/commission';
+import { isOrderOpen } from '../../lib/orderDates';
 import { GIFT_PAGES, getGiftPage, selectGiftProducts } from '../../lib/gifts';
 
 const numericPrice = (value) => parseFloat(String(value || '').replace(/[^\d.]/g, '')) || 0;
@@ -32,7 +34,34 @@ const effectivePrice = (product) => (hasValidSale(product) ? product.salePrice :
 const formatPrice = (value) => `₹${numericPrice(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const productImage = (product) => product?.images?.[0] || product?.image || '';
 
-export default function GiftPage({ slug, products = [] }) {
+// What sits under a section heading: text, then an optional table and link.
+function SectionBody({ block }) {
+  return (
+    <>
+      <p>{block.p}</p>
+      {block.table && (
+        <div className={guideStyles.tableWrap} role="region" aria-label={block.h} tabIndex={0}>
+          <table className={guideStyles.table}>
+            <thead>
+              <tr>{block.table.head.map((cell) => <th key={cell} scope="col">{cell}</th>)}</tr>
+            </thead>
+            <tbody>
+              {block.table.rows.map(([first, ...rest]) => (
+                <tr key={first}>
+                  <th scope="row">{first}</th>
+                  {rest.map((cell) => <td key={cell}>{cell}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {block.link && <p><Link href={block.link.href} className={styles.textLink}>{block.link.label}</Link></p>}
+    </>
+  );
+}
+
+export default function GiftPage({ slug, products = [], orderOpen = true }) {
   const page = getGiftPage(slug);
   if (!page) return null;
 
@@ -129,7 +158,7 @@ export default function GiftPage({ slug, products = [] }) {
           {/* Short, so the pieces start on the first phone screen. The full
               introduction follows the grid. */}
           <p className={styles.intro}>
-            {page.orderByShort
+            {page.orderByShort && orderOpen
               ? <strong>{page.orderByShort}</strong>
               : <>Made to order by hand in India. Delivered across India.</>}{' '}
             <Link href={INTERNATIONAL_PATH} data-cta="gift_page_international">Ordering from abroad?</Link>
@@ -176,17 +205,17 @@ export default function GiftPage({ slug, products = [] }) {
 
         <section className={styles.copySection}>
           <p>{page.intro}</p>
-          {page.orderBy && <p><strong>{page.orderBy}</strong></p>}
+          {page.orderBy && <p><strong>{orderOpen ? page.orderBy : page.orderPassed}</strong></p>}
           {page.sections.map((block, index) =>
             index === 0 ? (
               <div key={block.h}>
                 <h2>{block.h}</h2>
-                <p>{block.p}</p>
+                <SectionBody block={block} />
               </div>
             ) : (
               <div key={block.h}>
                 <h3>{block.h}</h3>
-                <p>{block.p}</p>
+                <SectionBody block={block} />
               </div>
             )
           )}
@@ -264,7 +293,7 @@ export async function getStaticProps({ params }) {
       .lean();
     const products = selectGiftProducts(page, all);
     return {
-      props: { slug: page.slug, products: JSON.parse(JSON.stringify(products)) },
+      props: { slug: page.slug, products: JSON.parse(JSON.stringify(products)), orderOpen: isOrderOpen(page) },
       revalidate: 300,
     };
   } catch (error) {

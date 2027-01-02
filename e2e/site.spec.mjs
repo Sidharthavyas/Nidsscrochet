@@ -164,3 +164,19 @@ test('the business data on the homepage has delivery, returns and the founder', 
   expect(org.hasMerchantReturnPolicy.returnPolicyCategory).toContain('MerchantReturnNotPermitted');
   expect((await request.get(new URL(org.founder.url).pathname)).status()).toBe(200);
 });
+
+test('new occasion pages and the trends guide are live, linked and dated', async ({ request }) => {
+  const hub = await (await request.get('/gifts')).text();
+  const home = await (await request.get('/')).text();
+  for (const path of ['/gifts/womens-day', '/gifts/wedding-bouquet']) {
+    expect(hub, path).toContain(`href="${path}"`);
+    expect(home, path).toContain(`href="${path}"`);
+    expect((await (await request.get(path)).text()), path).toContain('/product/');
+  }
+  expect(await (await request.get('/guides')).text()).toContain('/guides/crochet-gift-trends-2027');
+  const valentine = await (await request.get('/gifts/valentines-day')).text();
+  for (const day of ['Rose Day, 7 February', 'Teddy Day, 10 February']) expect(valentine).toContain(day);
+  const trends = await (await request.get('/guides/crochet-gift-trends-2027')).text();
+  expect(trends).toContain('https://ppc.land/');
+  expect(trends).not.toContain('{price:');
+});

@@ -25,8 +25,8 @@ const CONTENT_UPDATED = {
   shipping: '2026-10-27',      // ₹70 / ₹60 / free from ₹1,600
   terms: '2026-12-14',
   privacy: '2026-12-22',
-  gifts: '2026-12-24',         // premium gift hub + person/occasion pages
-  guides: '2026-12-29',        // price list, Mumbai guide, washing steps
+  gifts: '2027-01-02',         // Valentine's week, Women's Day, wedding bouquets
+  guides: '2027-01-02',        // 2027 trends, bag charms
   international: '2026-12-14',  // trust section, Saudi + Singapore pages, gifts to India
 };
 

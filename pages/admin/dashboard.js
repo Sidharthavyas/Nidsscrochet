@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import ProtectedRoute from '../../components/ProtectedRoute';
 import AnalyticsOverview from '../../components/admin/AnalyticsOverview';
 import OrderShipmentPanel from '../../components/admin/OrderShipmentPanel';
+import CommissionPlacesPanel from '../../components/admin/CommissionPlacesPanel';
 import TestimonialsPanel from '../../components/admin/TestimonialsPanel';
 import {
   ALLOWED_FULFILLMENT_TRANSITIONS,
@@ -1110,6 +1111,9 @@ function AdminDashboard() {
             <button className={`${styles.tabBtn} ${activeTab === 'orders' ? styles.active : ''}`} onClick={() => setActiveTab('orders')}>
               <PackageOpen className={styles.tabIcon} size={18} /> <span>Orders</span>
             </button>
+            <button className={`${styles.tabBtn} ${activeTab === 'commissions' ? styles.active : ''}`} onClick={() => setActiveTab('commissions')}>
+              <CalendarDays className={styles.tabIcon} size={18} /> <span>Commissions</span>
+            </button>
             <button className={`${styles.tabBtn} ${activeTab === 'users' ? styles.active : ''}`} onClick={() => setActiveTab('users')}>
               <UsersRound className={styles.tabIcon} size={18} /> <span>Customers</span>
             </button>
@@ -2116,6 +2120,8 @@ function AdminDashboard() {
               </div>
             </section>
           )}
+
+          {activeTab === 'commissions' && <CommissionPlacesPanel onMessage={setMessage} />}
 
           {/* Orders Tab */}
           {activeTab === 'orders' && (

@@ -32,6 +32,7 @@ import { getCollectionSeo } from '../lib/seo';
 import { GIFT_COMPARISON_PATH, GIFT_PAGES } from '../lib/gifts';
 import { heroForDay, storyForDay } from '../lib/hero';
 import { COMMISSION_PATH, COMMISSION_STEPS, commissionPathFor } from '../lib/commission';
+import { loadPublicPlaces } from '../lib/commissionPlacesServer';
 import { buildSearchIndex, searchProducts } from '../lib/search';
 import { shareImage } from '../lib/share';
 
@@ -149,7 +150,7 @@ function CategoryTile({ title, image, className = '', href }) {
   );
 }
 
-export default function Home({ initialProducts, initialCategories, initialBanner, initialReviews, hero, story }) {
+export default function Home({ places, initialProducts, initialCategories, initialBanner, initialReviews, hero, story }) {
   const products = useMemo(() => initialProducts || [], [initialProducts]);
   const categories = useMemo(() => initialCategories || [], [initialCategories]);
   const banner = initialBanner || { text: '', active: false };
@@ -424,10 +425,12 @@ export default function Home({ initialProducts, initialCategories, initialBanner
               at a time.
             </h1>
             <p className={styles.heroDescription}>
-              Tell us who it is for. We design it with you, and an artist makes it by hand.
+              Tell us who it is for. We design it with you, and an artist makes it by hand.{places && ` We take ${places.limit} commissions a month.`}
             </p>
-            <div className={styles.heroActions} data-hero-actions>
-              <Link href={COMMISSION_PATH} className={styles.primaryButton} data-cta="homepage_hero_commission">Commission a piece</Link>
+            <div className={styles.heroActions} data-hero-actions data-places={places ? '' : undefined}>
+              <Link href={COMMISSION_PATH} className={styles.primaryButton} data-cta="homepage_hero_commission">
+                {places ? <>{places.button} <span>{places.status}</span></> : 'Commission a piece'}
+              </Link>
               <Link href="/gifts" className={styles.secondaryButton} data-cta="homepage_hero_gifts">Find a gift</Link>
             </div>
           </div>
@@ -684,6 +687,7 @@ export async function getStaticProps() {
 
     return {
       props: {
+        places: await loadPublicPlaces(),
         hero: heroForDay(products),
         story: storyForDay(products),
         initialProducts: JSON.parse(JSON.stringify(products)),

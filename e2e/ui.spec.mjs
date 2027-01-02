@@ -1,6 +1,9 @@
 // Layout and usability on every kind of page, phone and desktop.
 import { test, expect, PAGES, PIECES, isPhone, rejectCookies } from './fixtures.mjs';
 
+// The hero button changes its words while monthly commission places are showing.
+const HERO_COMMISSION = /^(Commission a piece|Reserve |Join the waiting list)/;
+
 for (const path of PAGES) {
   test(`layout: ${path}`, async ({ page }) => {
     await page.goto(path);
@@ -44,7 +47,7 @@ test('phones: fields use 16px text, so iPhones do not zoom in', async ({ page })
 
 test('phones: main buttons are at least 44px tall and on the first screen', async ({ page }) => {
   test.skip(!isPhone(page), 'phones only');
-  for (const [path, name] of [['/', 'Commission a piece'], [PIECES.elephant, 'Order on WhatsApp']]) {
+  for (const [path, name] of [['/', HERO_COMMISSION], [PIECES.elephant, 'Order on WhatsApp']]) {
     await page.goto(path);
     const box = await page.locator('main').getByRole('link', { name }).first().boundingBox();
     expect(box.height, name).toBeGreaterThanOrEqual(44);
@@ -128,12 +131,14 @@ test('phone homepage: headline first, framed photo, nothing over the buttons', a
   const main = page.locator('main');
   const heading = await box(main.locator('h1'));
   const photo = await box(main.locator('section').first().locator('img'));
-  const commission = await box(main.getByRole('link', { name: 'Commission a piece' }).first());
+  const commission = await box(main.getByRole('link', { name: HERO_COMMISSION }).first());
   const gift = await box(main.getByRole('link', { name: 'Find a gift' }).first());
   expect(heading.y).toBeLessThan(photo.y);
   expect(photo.x).toBeGreaterThan(8);
   expect(photo.y).toBeLessThan(commission.y);
-  expect(Math.abs(commission.y - gift.y)).toBeLessThan(2); // one row
+  // One row, or the gift link under the wider button while monthly places show.
+  if (await page.locator('[data-hero-actions][data-places]').count()) expect(gift.y).toBeGreaterThanOrEqual(commission.y + commission.height);
+  else expect(Math.abs(commission.y - gift.y)).toBeLessThan(2);
   const float = page.locator('[data-cta="floating_button"]');
   await expect(float).toBeHidden();
   await page.evaluate(() => window.scrollTo(0, 1500));

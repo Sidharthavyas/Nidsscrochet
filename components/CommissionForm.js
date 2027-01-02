@@ -58,7 +58,7 @@ export default function CommissionForm({ piece = '', onClearPiece }) {
         Continue on WhatsApp <MessageCircle size={17} />
       </a>
       <p className={styles.formNote}>
-        Not sure? Skip any of these. Send us a photo or a voice note in the chat and we will take it from there.
+        <strong>Nothing to pay until you approve the design and price.</strong> Not sure yet? Skip any of these and send us a photo or a voice note.
       </p>
     </div>
   );

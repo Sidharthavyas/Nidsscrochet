@@ -18,13 +18,14 @@ import { SITE_URL, productPath } from '../lib/slug';
 import { BRAND } from '../lib/seo';
 import { safeJsonLd } from '../lib/jsonLd';
 import { COMMISSION_EXAMPLES, COMMISSION_FAQS, COMMISSION_PATH, COMMISSION_STEPS, PROCESS_NAME } from '../lib/commission';
+import { loadPublicPlaces } from '../lib/commissionPlacesServer';
 import { shareImage } from '../lib/share';
 
 const TITLE = 'Commission a Custom Crochet Piece, Made by Hand | Nidsscrochet';
 const DESCRIPTION =
   'Commission a crochet bouquet, portrait doll or character, designed with you and made by hand by our artists. Share your idea on WhatsApp.';
 
-export default function CommissionPage({ examples = [] }) {
+export default function CommissionPage({ examples = [], places = null }) {
   const router = useRouter();
   const canonical = `${SITE_URL}${COMMISSION_PATH}`;
   const [piece, setPiece] = useState('');
@@ -97,6 +98,14 @@ export default function CommissionPage({ examples = [] }) {
             <p className={styles.lead}>
               Tell us who it is for. We design it with you, agree the price, then our artists make it by hand.
             </p>
+            {places && (
+              <div className={styles.places}>
+                <strong>{places.line}</strong>
+                <p>
+                  We limit custom designs to {places.limit} a month, so each one gets proper time. Your place is yours once we have agreed the design and you have paid the advance. Pieces from <Link href="/collections">our shop</Link> do not use a place.
+                </p>
+              </div>
+            )}
             {hero && (
               <div className={styles.heroImage}>
                 <Image src={hero.image} alt={`${hero.name}, handmade by ${BRAND}`} fill priority sizes="(max-width: 900px) 100vw, 45vw" />
@@ -171,7 +180,7 @@ export async function getStaticProps() {
         href: productPath(product),
       };
     }).filter(Boolean);
-    return { props: { examples: JSON.parse(JSON.stringify(examples)) }, revalidate: 3600 };
+    return { props: { examples: JSON.parse(JSON.stringify(examples)), places: await loadPublicPlaces() }, revalidate: 300 };
   } catch (error) {
     // Throw so ISR keeps the last good page.
     console.error('commission getStaticProps error:', error);

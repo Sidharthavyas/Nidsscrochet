@@ -40,7 +40,7 @@ test('UAT-01 anniversary gift: home, Find a gift, piece, WhatsApp', async ({ pag
 test('UAT-02 custom order: the brief arrives in WhatsApp complete', async ({ page }) => {
   await page.goto('/');
   await rejectCookies(page);
-  await main(page).getByRole('link', { name: 'Commission a piece' }).first().click();
+  await page.locator('[data-cta="homepage_hero_commission"]').click();
   await expect(page).toHaveURL(/\/commission/);
   const form = page.locator('#start');
   await expect(form.locator('input, textarea, select')).toHaveCount(0); // taps only, nothing to type

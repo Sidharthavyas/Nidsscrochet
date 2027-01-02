@@ -15,7 +15,7 @@ test('security headers are on every page', async ({ request }) => {
 
 test('private data is refused without a login', async ({ request }) => {
   for (const path of ['/api/orders', '/api/orders/user', '/api/users', '/api/user-profile', '/api/coupons', '/api/analytics/summary',
-    '/api/analytics/records', '/api/admin/internal-traffic', '/api/testimonials/admin', '/api/orders/shipment']) {
+    '/api/analytics/records', '/api/admin/internal-traffic', '/api/admin/commission-places', '/api/testimonials/admin', '/api/orders/shipment']) {
     expect((await request.get(path)).status(), path).toBe(401);
   }
   const forged = { headers: { cookie: 'nidss_admin_session=eyJhbGciOiJub25lIn0.eyJyb2xlIjoiYWRtaW4ifQ.' } };
@@ -23,7 +23,7 @@ test('private data is refused without a login', async ({ request }) => {
 });
 
 test('admin changes are refused without a login', async ({ request }) => {
-  for (const path of ['/api/products', '/api/banner', '/api/coupons', '/api/categories', '/api/testimonials/admin', '/api/products/inventory']) {
+  for (const path of ['/api/products', '/api/banner', '/api/coupons', '/api/categories', '/api/testimonials/admin', '/api/products/inventory', '/api/admin/commission-places']) {
     for (const method of ['POST', 'PUT', 'DELETE']) {
       expect((await request.fetch(path, { method, data: {} })).status(), `${method} ${path}`).toBe(401);
     }

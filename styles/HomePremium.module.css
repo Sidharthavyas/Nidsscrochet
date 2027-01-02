@@ -122,6 +122,14 @@
 .primaryButton:hover, .secondaryButton:hover { transform: translateY(-2px); }
 .primaryButton:hover { box-shadow: 0 16px 32px rgba(59, 23, 37, 0.18); }
 
+/* While monthly places are showing, the count sits inside the button and the second link steps back. */
+.heroActions[data-places] { gap:14px 26px; }
+.heroActions[data-places] .primaryButton { min-height:60px; padding:0 30px; gap:18px; font-size:.95rem; font-weight:600; white-space:nowrap; }
+.heroActions[data-places] .primaryButton span { padding-left:18px; border-left:1px solid rgba(255,255,255,.28); color:#f3cdbf; font:italic 400 1.06rem/1.5 Georgia,serif; transition:color .25s ease, border-color .25s ease; }
+.heroActions[data-places] .primaryButton:hover { background:#4f2033; }
+.heroActions[data-places] .primaryButton:hover span { color:#fff; border-color:rgba(255,255,255,.6); }
+.heroActions[data-places] .secondaryButton { padding:0 2px; border:0; background:none; font-weight:600; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:7px; }
+
 .heroVisual { position: relative; min-height: 580px; }
 .heroImageWrap { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; background: var(--blush); }
 .heroImage { object-fit: cover; }
@@ -301,6 +309,10 @@
   .primaryButton,.secondaryButton { width:100%; }
   .heroActions { margin-top:18px; gap:10px; }
   .heroActions > a { flex:1 1 auto; width:auto; padding:0 16px; white-space:nowrap; }
+  .heroActions[data-places] { flex-direction:column; align-items:stretch; gap:4px; }
+  .heroActions[data-places] .primaryButton { padding:0 14px; gap:14px; font-size:clamp(.78rem,3.7vw,.95rem); }
+  .heroActions[data-places] .primaryButton span { padding-left:14px; font-size:1.1em; }
+  .heroActions[data-places] .secondaryButton { align-self:center; }
   .section { width:calc(100% - 28px); padding:50px 0; }
   .reviewGrid, .reviewGrid[data-count] { margin:0 -14px; padding:0 14px 8px; }
   .sectionHeadingRow { margin-bottom:26px; gap:8px; }
